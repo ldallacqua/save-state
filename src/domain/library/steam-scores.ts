@@ -66,7 +66,13 @@ export const computerName = (given: string): string =>
  * A computer asking to be connected, as its code's page shows it. `privateGames`: it asks to read
  * which games are private, and to make games private, beside the scores.
  */
-export type SteamRequest = { code: string; computer: string; privateGames: boolean }
+export type SteamRequest = {
+  code: string
+  computer: string
+  privateGames: boolean
+  /** It asks to do here whatever is done in Steam: publish what it made private, archive, show. */
+  bothWays: boolean
+}
 
 /** A computer whose Steam is connected, as Settings lists it. Times in milliseconds. */
 export type SteamComputer = {

@@ -49,7 +49,7 @@ afterEach(() => {
 const CODE = '/api/v1/me/steam/codes/'
 const REQUEST = {
   status: 200,
-  json: { code: 'BCDF-GHJK', computer: 'DESKTOP-1', privateGames: false },
+  json: { code: 'BCDF-GHJK', computer: 'DESKTOP-1', privateGames: false, bothWays: false },
 }
 const refusal = (status: number, code: string) => ({
   status,
@@ -84,6 +84,22 @@ describe('connecting Steam', () => {
     expect(screen.getByText(/it can’t make a game public/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Allow' }))
     expect(await screen.findByText(/No games change until you confirm there/)).toBeInTheDocument()
+  })
+
+  it('says what a PC that keeps both sides in step may do, and what it may not', async () => {
+    const json = { ...REQUEST.json, privateGames: true, bothWays: true }
+    answers = { GET: { status: 200, json }, POST: { status: 200, json } }
+    renderWithIntl(<Connect />)
+    await screen.findByText('DESKTOP-1')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Read your games’ scores',
+      'Change those scores',
+      'See which of your games are private or archived',
+      'Make games private, and make public again the ones Steam made private',
+      'Archive games you hide by hand in Steam',
+      'Hide or show private and adult games everywhere you’re signed in',
+    ])
+    expect(screen.getByText(/it can’t bring back an archived game/)).toBeInTheDocument()
   })
 
   it('allows it, and moves to what came of that', async () => {

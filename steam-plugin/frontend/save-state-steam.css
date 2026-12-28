@@ -370,6 +370,9 @@
   background: rgba(0,0,0,.2); color: var(--ss-text);
 }
 .ss-set-games li { padding: 2px 0; }
+.ss-set-games li:has(small) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ss-set-games span { min-width: 0; overflow-wrap: anywhere; }
+.ss-set-games small { flex: none; font-size: 12px; color: #8b929a; }
 
 /* diagnóstico: estado em texto + ponto. O texto carrega o significado; a cor só reforça.
    Cheio = sabemos o estado. Anel vazado = ainda não deu para saber (tracejado a 8px vira borrão). */

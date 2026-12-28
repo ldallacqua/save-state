@@ -43,28 +43,42 @@ typed there would pass through code anyone can change. The account it reaches ho
    for a yes.
 8. **Private games' scores are synced like any other's, and nothing says so.** That answer has scores by app id
    alone; which apps are private is a request of its own, refused to a key without it.
-9. **Hidden in Steam becomes private here, and never the other way.** A computer can make a game private; only the
-   site makes one public. Otherwise a computer long off, with an old list, could show a game to everyone. Each app
-   is heard once (`steam_private_apps`): made public again here, it stays public, though the plugin still hides it.
-   An app of no game here waits in that table, and the game comes in private when it is added.
-10. **"Hide now" is a moment, not a state.** The owner: "o botão de panico esconde em todos os lugares." The account
-    keeps when it was last pressed (`users.hidden_at`), by the site or by a computer. Whoever has not seen that
-    moment yet hides, private and adult games alike, and remembers it. So a press reaches a computer turned on a
-    day later, and showing them again is each place's own choice: nothing shows again by itself.
-11. **Archived here is Hidden in Steam, for as long as it is archived.** The owner, 26 Dec 2026: "na steam não tem um
-    arquivar. Só tem o ocultar. Aí meio que a gente tem que garantir que aquele game nunca saia do ocultar." The
-    answer names archived apps apart from private ones, since showing private games again must not bring these
-    back. An app two games claim counts as archived only when both are. Hiding a game by hand in Steam does not
-    archive it here, and archiving does not make a game private.
+9. **What happens on one side happens on the other** (changed 28 Dec 2026; until then a computer could make a game
+   private and never public). The owner: "só precisamos garantir que o que acontece em um lado acontece no outro e
+   vice versa. E mantemos isso registrado no banco para sabermos o que trazer de volta depois." So:
+   - A game hidden in Steam becomes private here. Each app of a list is heard once (`steam_private_apps`): made
+     public again here, it stays public, and stops being hidden there, adult or not.
+   - Only a change the plugin saw happen makes a game public: marked private in Steam and then unmarked. A list
+     never does, so a computer long off cannot show an old game to everyone. And it only undoes what Steam did:
+     `entries.privacy_by` says who made a game private, and one I made private here stays so.
+   - An app of no game here waits in that table, and the game comes in private when it is added.
+10. **Hidden or shown is one state, the account's** (changed 28 Dec 2026; showing used to be each place's own).
+    The owner: "pode ser todos os lugares. Se a gente tiver que gerenciar estado local e a distância por causa do
+    oculto vai ficar complicado." `users.hide_private` is that state, for private and adult games alike, and
+    `users.hidden_at` when they were last hidden. To show them, a computer says which hiding it saw: if they were
+    hidden again since, a "show" that arrives late is ignored. One exception stays local: "Hide when Steam starts"
+    hides on that computer alone.
+11. **Archived here is Hidden in Steam, for as long as it is archived, and hidden by hand there is archived here.**
+    The owner, 26 Dec 2026: "na steam não tem um arquivar. Só tem o ocultar. Aí meio que a gente tem que garantir
+    que aquele game nunca saia do ocultar." So taking an archived game out of Hidden does not bring it back: only
+    this side does, and then it leaves Hidden. The games already in Hidden when a computer connects are counted, and
+    archived only after a yes. An app two games claim counts as archived only when both are. Archiving does not make
+    a game private.
+12. **What the plugin put in Hidden is written down here** (`steam_hidden_apps`), for each Steam user, with why. Any
+    connected computer can then take out what another put in, and none takes a game hidden by the plugin for one
+    hidden by hand.
+13. **A computer allowed before this is asked again** (`both_ways`). Its yes was to less: it goes on with scores
+    alone until allowed anew.
 
 ## Consequences
 
 - The plugin keeps its key in a file on the computer, which other programs of the same person can read. What it
-  opens is worth little, and Settings > Platforms takes it back.
+  opens is worth little, and Settings > Platforms takes it back. It can show the account's hidden games again and
+  make public what Steam made private, which `/connect` says before the yes.
 - A new thing to sync is a new route under the same key. If it opens more than the key was allowed, the words on
   `/connect` change with it, and computers already connected are asked again, as they were for private games.
 - The key can now tell which games are private or archived, and that is worth more than scores. It is still one file on the
   person's own computer, where the plugin hides those games and Steam itself lists them.
 - `steam_private_apps` keeps the Steam numbers of hidden games that are on no shelf, until the account is deleted.
-  `/privacy` says so.
+  `/privacy` says so, and that `steam_hidden_apps` keeps the Steam user's number.
 - The tables are additions, safe for the code already deployed.

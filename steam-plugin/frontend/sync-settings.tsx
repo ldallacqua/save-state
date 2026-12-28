@@ -6,7 +6,7 @@ import { DialogButton, Field } from 'millennium';
 import { type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ensureStyles } from './components';
 import { locale, strings } from './localization';
-import type { FirstPrivate } from './private-sync';
+import { changesGames, type FirstPrivate } from './private-sync';
 import {
   cancelConnect,
   compare,
@@ -63,29 +63,28 @@ function Counts({ of }: { of: readonly (readonly [string, number])[] }) {
   );
 }
 
-/** O que confirmar faz com os jogos privados, dito antes de fazer. */
-const privateSentence = ({ send, hidesNow }: FirstPrivate) => (
-  <>
-    {hidesNow && <span className="ss-sync-first">{text.hidesNow} </span>}
-    {send > 0 ? text.makePrivate(send, hidesNow) : text.privateNone}
-  </>
-);
-
 /** O botão de confirmar aponta para a frase do estado e para cá: o leitor de tela lê isto junto dele. */
 const TERMS = 'ss-sync-terms';
 const SAY = 'ss-sync-status';
-const PrivateTerms = ({ games, withSentence }: { games: FirstPrivate; withSentence?: boolean }) => (
+
+/** O que confirmar faz com os jogos privados e os arquivados, dito antes de fazer. */
+const PrivateTerms = ({ games }: { games: FirstPrivate }) => (
   <div id={TERMS} className={TERMS}>
-    {withSentence && <p className="ss-sync-said">{privateSentence(games)}</p>}
-    {games.later > 0 && <p>{games.send > 0 ? text.privateMore(games.later) : text.privateLater(games.later)}</p>}
-    <Counts of={[[text.toHide, games.take]]} />
-    <Counts of={[[text.toArchive, games.archive]]} />
-    {games.archive > 0 && <p>{text.archiveWhy(games.archive)}</p>}
+    {games.hidesNow && <p className="ss-sync-said">{text.hidesNow}</p>}
+    <Counts of={[[text.hiddenHere, games.hidden], [text.markedInSteam, games.marked], [text.toHide, games.take]]} />
+    <p>
+      {games.included && games.marked > 0 && `${text.markedIncluded} `}
+      {text.privateWhy} {text.unmarkWhy}
+    </p>
+    <Counts of={[[text.byHand, games.byHand], [text.toArchive, games.archive]]} />
+    {games.byHand + games.archive > 0 && <p>{text.archiveWhy}</p>}
+    {games.later > 0 && <p>{text.later(games.later)}</p>}
+    <p className="ss-sync-said">{text.everywhere}</p>
   </div>
 );
 
-const confirmLabel = ({ send, archive, hidesNow }: FirstPrivate) =>
-  archive > 0 || hidesNow ? text.confirmChanges : send > 0 ? text.makePrivateButton(send) : text.syncPrivate;
+/** Muda algo além das notas? */
+const changesMore = (games: FirstPrivate | null) => !!games && (games.hidesNow || changesGames(games));
 
 const Main = ({ disabled, onClick, terms, children }: { disabled?: boolean; onClick?: () => void; terms?: boolean; children: string }) => (
   // inline: o CSS dos botões da Steam ganharia de uma classe nossa
@@ -202,43 +201,24 @@ function screenOf(view: SyncView, now: number, askToLeave: () => void): Screen {
     case 'summary': {
       const first = view.first!;
       const { privateGames } = first;
-      if (!first.scores && privateGames) {
-        // As notas já andam sozinhas: falta só dizer o que muda com os privados.
-        return {
-          id: 'summary-private',
-          say: problem ?? privateSentence(privateGames),
-          problem: alarming,
-          body: !stuck && <PrivateTerms games={privateGames} withSentence={!!problem} />,
-          actions: (
-            <>
-              {!stuck && (
-                <Main key="main" disabled={view.busy} terms onClick={() => void confirmFirstSync()}>
-                  {view.busy ? text.saving : problem ? text.tryNow : confirmLabel(privateGames)}
-                </Main>
-              )}
-              {stuck ? leave : <Minor key="notnow" onClick={postpone}>{text.notNow}</Minor>}
-            </>
-          ),
-        };
-      }
-      const nothing =
-        !privateGames?.hidesNow && first.take + first.send + first.differ + first.waiting + (privateGames ? privateGames.send + privateGames.later + privateGames.take + privateGames.archive : 0) === 0;
+      const scores = first.take + first.send + first.differ + first.waiting > 0;
+      const nothing = !scores && !changesMore(privateGames) && !privateGames?.later;
       return {
         id: 'summary',
-        say: problem ?? (nothing ? text.nothingToDo(view.name) : text.willDo(view.name)),
+        say: problem ?? (nothing ? (first.scores ? text.nothingToDo(view.name) : text.nothingNow(view.name)) : text.willDo(view.name)),
         problem: alarming,
         body: !stuck && (
           <>
             <Counts of={[[text.toSteam, first.take], [text.toSaveState, first.send], [text.differ, first.differ], [text.stay, first.waiting]]} />
             {first.waiting > 0 && <p>{text.stayWhy}</p>}
-            {privateGames && <PrivateTerms games={privateGames} withSentence />}
+            {privateGames && <PrivateTerms games={privateGames} />}
           </>
         ),
         actions: (
           <>
             {!stuck && (
               <Main key="main" disabled={view.busy} terms={!!privateGames} onClick={() => void confirmFirstSync()}>
-                {view.busy ? text.saving : problem ? text.tryNow : text.startSyncing}
+                {view.busy ? text.saving : problem ? text.tryNow : changesMore(privateGames) ? text.confirmChanges : text.startSyncing}
               </Main>
             )}
             {stuck ? leave : <Minor key="notnow" onClick={postpone}>{text.notNow}</Minor>}

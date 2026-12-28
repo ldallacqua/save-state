@@ -11,11 +11,13 @@
 //
 // Um PC conectado antes de haver jogos privados continua com as notas (live) enquanto a pessoa permite
 // de novo no site: a tela (phase) e a sincronização andam separadas.
+import { onHideChosen, onPrivateMarks } from './adult-filter';
 import { subscribe } from './collections';
 import { reportScoreSync, type ScoreSyncKind } from './diagnostics';
 import {
-  firstPrivate, type FirstPrivate, forgetPrivate, getPrivateState, isPressWaiting, isPrivateOn, notePress, type PrivateAnswer,
-  privateFile, privateLibraryChanged, type PrivateState, readPrivate, sendPress, startPrivate, syncPrivate, takePrivateFile, unsentPrivate,
+  changesGames, firstPrivate, type FirstPrivate, forgetPrivate, getPrivateState, hasPrivateNews, isPressWaiting, isPrivateOn, isShowStale,
+  noteMarks, notePress, type PrivateAnswer, privateFile, privateLibraryChanged, type PrivateState, readPrivate, sendPress, startPrivate,
+  syncPrivate, takePrivateFile,
 } from './private-sync';
 import { plan, type Local, type Score } from './score-merge';
 import { applyScores, getScoresState, isScore, listScores, loadScores, subscribeEdits, subscribeScores } from './scores';
@@ -63,6 +65,10 @@ export interface SyncView {
   partly: boolean;
   /** A sincronização pedida no botão não teve resposta. */
   noAnswer: boolean;
+  /** Esconder ou mostrar ainda não chegou à conta, que não respondeu. */
+  pressWaiting: boolean;
+  /** Mostrar não valeu: os jogos tinham sido escondidos de novo em outro lugar. */
+  showStale: boolean;
   /** Acabou de desconectar: o Save State confirmou, ou não respondeu. */
   left: 'told' | 'untold' | null;
 }
@@ -72,7 +78,7 @@ const FILE_VERSION = 1;
 const EDIT_DELAY = 3000;
 const START_DELAY = 5000;
 const LIBRARY_GAP = 5 * 60_000;
-/** De quanto em quanto tempo olhar se alguém apertou "Esconder agora" em outro lugar, com a Steam à vista. */
+/** De quanto em quanto tempo olhar se alguém escondeu ou mostrou os jogos em outro lugar, com a Steam à vista. */
 const LOOK_EVERY = 60_000;
 /** Voltar para a janela olha na hora, mas não de novo tão cedo. */
 const LOOK_GAP = 5000;
@@ -142,6 +148,8 @@ function firstSync(): FirstSync | null {
   return { scores: true, take: take.size - differ, send: send.length, differ, waiting, privateGames };
 }
 
+const inSaveState = (app: number) => base.has(app);
+
 function countWaiting(): number {
   if (phase !== 'on') return 0;
   let n = 0;
@@ -157,6 +165,8 @@ function makeView(): SyncView {
         : failure;
   return {
     phase, live, name, code, until, busy, problem, lastAt, updated, moved, partly, noAnswer, left,
+    pressWaiting: isPressWaiting() && !!problem,
+    showStale: isShowStale(),
     privateGames: getPrivateState(),
     waiting: countWaiting(),
     first: firstSync(),
@@ -422,7 +432,7 @@ async function run(asked: boolean, alsoPrivate = false): Promise<void> {
     if (!valid()) return;
     settleCleared();
     scoresDone = true;
-    await syncPrivate(valid, library);
+    await syncPrivate(valid, library, inSaveState);
     if (!valid()) return;
     failure = null;
     failures = 0;
@@ -432,7 +442,7 @@ async function run(asked: boolean, alsoPrivate = false): Promise<void> {
     partly = false;
     noAnswer = false;
     await saveFile(true);
-    // Um "Esconder agora" apertado em outro lugar chega em até um minuto, com a Steam à vista.
+    // Esconder ou mostrar em outro lugar chega em até um minuto, com a Steam à vista.
     if (valid() && isPrivateOn() && isWatched()) schedule(LOOK_EVERY);
   } catch (e) {
     if (!valid()) return;
@@ -646,7 +656,7 @@ export async function confirmFirstSync(): Promise<void> {
   const first = firstSync()?.privateGames;
   if (answer) startPrivate(answer);
   go('on');
-  await run(true, !!first && first.send + first.take + first.archive > 0);
+  await run(true, !!first && changesGames(first));
 }
 
 export const syncNow = () => run(true);
@@ -685,12 +695,22 @@ export function noticeLibraryUse() {
   if (live && Date.now() - triedAt > LIBRARY_GAP) schedule(500);
 }
 
-/** "Esconder agora" foi apertado aqui: a conta fica sabendo, agora ou quando o Save State responder. */
-export function pressEverywhere() {
-  if (!live || !notePress()) return;
+/** Esconder ou mostrar aqui: a conta fica sabendo, agora ou quando o Save State responder. */
+function pressEverywhere(hide: boolean) {
+  const noted = notePress(hide);
+  if (live && noted) {
+    void saveFile();
+    failures = 0;
+    schedule(0);
+  }
+  changed();
+}
+
+/** Marcou ou desmarcou um jogo como privado na Steam. */
+function markEverywhere(marked: number[], unmarked: number[]) {
+  if (!noteMarks(marked, unmarked)) return;
   void saveFile();
-  failures = 0;
-  schedule(0);
+  if (live && !failure) schedule(EDIT_DELAY);
 }
 
 const windows = new Set<Window>();
@@ -722,18 +742,20 @@ export function watchWindow(win: Window | null | undefined) {
 }
 
 let noticing: ReturnType<typeof setTimeout> | undefined;
-/** O filtro ou os jogos mudaram: um jogo escondido agora ainda não está no Save State? */
+/** O filtro, os jogos ou Ocultos mudaram: há algo que o Save State ainda não sabe? */
 function noticeFilter() {
   noticing ??= setTimeout(() => {
     noticing = undefined;
     if (privateLibraryChanged()) void saveFile();
     if (!live || failure || (timer !== undefined && dueAt <= Date.now() + EDIT_DELAY)) return;
-    if (unsentPrivate().length) schedule(EDIT_DELAY);
+    if (hasPrivateNews(inSaveState)) schedule(EDIT_DELAY);
   }, 300);
 }
 
 export async function startScoreSync(): Promise<void> {
   subscribe(noticeFilter);
+  onHideChosen(pressEverywhere);
+  onPrivateMarks(markEverywhere);
   subscribeEdits((appid, score) => {
     if (!live && !recheck) return;
     if (score === null && (base.get(appid) ?? null) !== null) {

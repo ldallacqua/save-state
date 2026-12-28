@@ -186,6 +186,7 @@ describe('the OpenAPI document', () => {
       '/steam/connection',
       '/steam/scores',
       '/steam/private',
+      '/steam/hidden',
       '/me/steam/codes/{code}',
       '/me/steam/computers',
       '/me/steam/computers/{id}',

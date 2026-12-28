@@ -78,12 +78,18 @@ type PluginAnswer<T> = { ok: true; value: T } | Refusal | NotConnected
 export const forPlugin = async <T>(
   request: Request,
   run: (connection: SteamConnection) => Promise<T>,
-  { writes = false, privateGames = false }: { writes?: boolean; privateGames?: boolean } = {},
+  {
+    writes = false,
+    privateGames = false,
+    bothWays = false,
+  }: { writes?: boolean; privateGames?: boolean; bothWays?: boolean } = {},
 ): Promise<PluginAnswer<T>> => {
   try {
     const connection = await connectionOf(request)
     if (!connection) return { ok: false, reason: 'not-connected' }
-    if (privateGames && !connection.privateGames) return { ok: false, reason: 'not-allowed' }
+    if ((privateGames && !connection.privateGames) || (bothWays && !connection.bothWays)) {
+      return { ok: false, reason: 'not-allowed' }
+    }
     if (writes && !databaseIsDurable()) return { ok: false, reason: 'not-kept' }
     return { ok: true, value: await run(connection) }
   } catch (error) {

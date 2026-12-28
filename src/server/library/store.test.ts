@@ -574,6 +574,19 @@ describe('adult games (spec 3.13)', () => {
         .sort(),
     ).toEqual(['hatred', 'lula'])
   })
+
+  it('stay on their own account’s screen once it makes them public itself, and on no one else’s', async () => {
+    const erotic = await saveGame(db, game(9001, 'Lula', { themes: [42] }), { lineage: [] })
+    const entry = await createEntry(db, me, { primaryGameId: erotic, status: 'backlog' })
+    const adult = async (mine: boolean) =>
+      (await readLibrary(db, me, { mine })).games.map((each) => each.adult === true)
+    await updateEntry(db, me, entry, { private: false })
+    expect(await adult(true)).toEqual([true])
+    await updateEntry(db, me, entry, { private: true })
+    await updateEntry(db, me, entry, { private: false })
+    expect(await adult(true)).toEqual([false])
+    expect(await adult(false)).toEqual([true])
+  })
 })
 
 describe('a game only its own account sees (spec 11.1)', () => {

@@ -34,11 +34,11 @@ async function verifyEnglish(browser) {
     await open('settings-fresh');
     await page.locator(settingsReady).waitFor();
     assert.deepEqual(await page.locator('[data-field-label]').allTextContents(), [
-      'Exclusive status', 'Move to PLAYING on launch', 'Pause idle games', 'Sync with Save State',
-      'Status collections', 'Export game list', 'Game list images', 'Hide adult games', 'Also hide private games', 'Hide on other devices', 'Hide when Steam starts', 'Diagnostics',
+      'Exclusive status', 'Move to PLAYING on launch', 'Pause idle games',
+      'Status collections', 'Export game list', 'Game list images', 'Sync with Save State', 'Hide private games', 'Hide on other devices', 'Hide when Steam starts', 'Diagnostics',
     ]);
-    const privateCard = page.locator('[data-field]').filter({ has: page.getByText('Also hide private games', { exact: true }) });
-    assert.match(await privateCard.textContent(), /in the Library only, games you marked as private in Steam. .* Manage → Mark as Private.Show 2 games$/);
+    const privateCard = page.locator('[data-field]').filter({ has: page.getByText('Hide private games', { exact: true }) });
+    assert.match(await privateCard.textContent(), /^Hide private gamesHides adult games and games you marked private in Steam from the Library .* press Ctrl\+Shift\+A to show them\..*See the list \(3\)$/);
     const exportCard = page.locator('[data-field]').filter({ has: page.getByText('Export game list', { exact: true }) });
     assert.match(await exportCard.locator('[role="status"]').textContent(), /^Saves a CSV file .* Send it to an AI .* Hidden games are left out\.$/);
     assert.equal(await exportCard.locator('[data-dialog-button]').textContent(), 'Save CSV');

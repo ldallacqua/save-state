@@ -226,10 +226,11 @@ const answering = async (page: Page, address: string, status: number, json: unkn
 }
 
 const STEAM_CODE = '**/api/v1/me/steam/codes/**'
-const askedWith = (computer: string, privateGames = true) => ({
+const askedWith = (computer: string, privateGames = true, bothWays = false) => ({
   code: 'BCDF-GHJK',
   computer,
   privateGames,
+  bothWays,
 })
 
 /** Connecting Steam (ADR 013), in each state; the codes are made up, and answered here. */
@@ -248,6 +249,13 @@ const connectScenes: Scene[] = [
     name: 'asking',
     act: async (page) => {
       await answering(page, STEAM_CODE, 200, askedWith('DESKTOP-7Q2LK9'))
+      await page.locator('main dl').waitFor()
+    },
+  },
+  {
+    name: 'asking-both',
+    act: async (page) => {
+      await answering(page, STEAM_CODE, 200, askedWith('DESKTOP-7Q2LK9', true, true))
       await page.locator('main dl').waitFor()
     },
   },
@@ -873,6 +881,7 @@ const screens: Screen[] = [
     },
     scenes: sourceScenes,
   },
+  { name: 'settings-privacy-visitor', path: '/settings/privacy' },
   { name: 'consent', path: '/consent' },
   { name: 'connect-visitor', path: '/connect?code=BCDF-GHJK' },
   { name: 'connect', path: '/connect?code=BCDF-GHJK', who: 'owner', scenes: connectScenes },

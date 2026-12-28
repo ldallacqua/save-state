@@ -352,7 +352,12 @@ export const readLibrary = async (
       game.wantedStores = entry.wantedStores
     }
     if (entry.isPrivate) game.private = true
-    if (primary.adultsOnly || primary.themes.includes(EROTIC) || primary.adultOnSteam)
+    // Made public by its own account, it is on screen for that account though adult games are hidden.
+    const onPurpose = mine && !entry.isPrivate && entry.privacyBy === 'me'
+    if (
+      !onPurpose &&
+      (primary.adultsOnly || primary.themes.includes(EROTIC) || primary.adultOnSteam)
+    )
       game.adult = true
     if (primary.ages?.length) game.ages = primary.ages
     if (primary.releasedOn) {

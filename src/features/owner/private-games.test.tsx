@@ -35,7 +35,7 @@ function Setting() {
   )
 }
 
-const LABEL = 'Hide private games on your own shelf'
+const LABEL = 'Hide private games'
 const fetching = vi.fn<typeof fetch>()
 
 beforeEach(() => {
@@ -120,8 +120,6 @@ describe('PrivateGames', () => {
 
   it('is in Portuguese too', () => {
     renderWithIntl(<Setting />, 'pt-BR')
-    expect(
-      screen.getByRole('switch', { name: 'Esconder jogos privados na sua própria estante' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Esconder jogos privados' })).toBeInTheDocument()
   })
 })

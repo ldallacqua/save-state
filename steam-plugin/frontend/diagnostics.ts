@@ -15,7 +15,6 @@ import {
   getPrivateHookState,
   isHidingAdult,
   isHidingOnStart,
-  isHidingPrivate,
 } from './adult-filter';
 import { getAutoHoldState, getAutoPlayState } from './auto-hold';
 import { PLUGIN_VERSION } from './build-info.generated';
@@ -23,7 +22,7 @@ import { getExclusiveHookState, getStatusDefs, isExclusiveEnforced, readUserColl
 import { strings } from './localization';
 import { getPatchScan, missingPatchesFor, subscribePatchScan } from './patch-check';
 import { readPreference } from './preferences';
-import { getSteamHiddenInfo, isHidingInSteam } from './steam-hidden';
+import { getSteamHiddenInfo, hasHandHook, isHidingInSteam } from './steam-hidden';
 import { hasSteamKeyboardPause } from './steam-keyboard';
 
 const { common, diagnostics: text, labels, sync: syncText } = strings;
@@ -300,7 +299,7 @@ function adultCheck(): Check {
 function privateCheck(): Check {
   const id = 'private';
   const label = labels.private;
-  if (!isHidingPrivate()) return { id, label, tone: 'off', value: common.off };
+  if (!isHidingAdult()) return { id, label, tone: 'off', value: common.off };
   const state = getAdultFilterState();
   if (state === 'pending') return { id, label, tone: 'waiting', value: text.loading };
   if (state === 'failed') return { id, label, tone: 'error', value: text.unavailable, hint: text.adultUnavailable };
@@ -317,7 +316,7 @@ function hideInSteamCheck(): Check {
   const id = 'hideInSteam';
   const label = labels.hideInSteam;
   const { state, count } = getSteamHiddenInfo();
-  const note = `marked=${count}`;
+  const note = `marked=${count}${hasHandHook() ? '' : ' no-hide-hook'}`;
   if (state === 'stuck') return { id, label, tone: 'error', value: text.failed, hint: text.hideInSteamStuck, note };
   if (!isHidingInSteam()) return { id, label, tone: 'off', value: common.off };
   if (state === 'failed') return { id, label, tone: 'error', value: text.failed, hint: text.hideInSteamFailed, note };

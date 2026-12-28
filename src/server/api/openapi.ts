@@ -573,7 +573,7 @@ export const openApiDocument = () => {
         },
         post: {
           summary:
-            'Makes games hidden in Steam private, each app heard once, or hides everywhere at once. Nothing here makes a game public.',
+            'What was done in Steam, done here too: games hidden there become private, ones unmarked there are public again if Steam had made them private, ones put in its Hidden are archived; and hiding or showing everywhere.',
           security: STEAM,
           requestBody: { required: true, ...json('SteamPrivateChanges') },
           responses: {
@@ -581,6 +581,21 @@ export const openApiDocument = () => {
             400: REFUSALS[400],
             ...STEAM_REFUSALS,
             403: { description: 'Allowed for scores alone', ...json('Error') },
+            503: REFUSALS[503],
+          },
+        },
+      },
+      '/steam/hidden': {
+        post: {
+          summary:
+            'Notes what the plugin puts in Steam’s own Hidden and takes out, so any computer of the account can undo it. Empty, it only reads.',
+          security: STEAM,
+          requestBody: { required: true, ...json('SteamHiddenChanges') },
+          responses: {
+            200: { description: 'All the plugin put there', ...json('SteamHidden') },
+            400: REFUSALS[400],
+            ...STEAM_REFUSALS,
+            403: { description: 'Not allowed by its account', ...json('Error') },
             503: REFUSALS[503],
           },
         },

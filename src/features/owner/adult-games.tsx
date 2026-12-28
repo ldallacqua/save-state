@@ -7,14 +7,21 @@ import { useAdult } from '@/features/library/use-preference'
 import { SectionHead } from '@/features/settings/settings-section'
 import { Switch } from '@/ui/checkbox'
 
+import { setAdultOfAccount } from './hide-memory'
+
 /**
- * Adult games hidden or shown (spec 3.13). A choice of this device, not of
- * the account: it holds on every shelf seen in this browser. It is here, not
- * beside the shelf, so nothing on a shelf shows that anything is hidden.
+ * Adult games hidden or shown (spec 3.13), for whoever is not signed in: a choice of this device,
+ * on every shelf seen in this browser. Signed in, the account's one switch covers them
+ * (`PrivateGames`). It is here, not beside the shelf, so nothing on a shelf shows that anything is
+ * hidden.
  */
 export function AdultGames() {
   const t = useTranslations('AccountPage.adult')
   const [adult, setAdult] = useAdult()
+  const choose = (hidden: boolean) => {
+    setAdult(hidden ? 'hidden' : 'shown')
+    setAdultOfAccount(false)
+  }
   const switchId = useId()
   const bodyId = useId()
 
@@ -29,7 +36,7 @@ export function AdultGames() {
           id={switchId}
           checked={adult === 'hidden'}
           aria-describedby={bodyId}
-          onChange={(event) => setAdult(event.target.checked ? 'hidden' : 'shown')}
+          onChange={(event) => choose(event.target.checked)}
         />
         <label htmlFor={switchId} className="text-sm font-medium">
           {t('label')}

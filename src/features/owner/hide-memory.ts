@@ -41,3 +41,28 @@ export const rememberHidden = (hiddenAt: number | undefined): void => {
     // Known for as long as this page is open.
   }
 }
+
+/**
+ * Whether this browser's choice about adult games is the account's (spec 3.13). If not, it was made
+ * here signed out, or before one switch covered both.
+ */
+const ADULT_OF_ACCOUNT = 'shelf:adult-of-account'
+let ofAccount = false
+
+export const isAdultOfAccount = (): boolean => {
+  try {
+    return window.localStorage.getItem(ADULT_OF_ACCOUNT) === '1' || ofAccount
+  } catch {
+    return ofAccount
+  }
+}
+
+export const setAdultOfAccount = (its: boolean): void => {
+  ofAccount = its
+  try {
+    if (its) window.localStorage.setItem(ADULT_OF_ACCOUNT, '1')
+    else window.localStorage.removeItem(ADULT_OF_ACCOUNT)
+  } catch {
+    // Known for as long as this page is open.
+  }
+}

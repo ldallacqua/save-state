@@ -15,7 +15,7 @@ import { announceChange } from './library-change'
  * hears it, and with it every browser and every Steam that is connected to it. Here it holds
  * whatever the server answers: what did not reach it is kept, and told again until it does.
  *
- * Nothing shows again by itself anywhere. The switches in Settings show again, each what it hides.
+ * The switch in Settings shows again, and so does a connected Steam: the account has one state.
  */
 
 type Account = Omit<SignedIn, 'status'>
@@ -25,7 +25,7 @@ const LOOK_EVERY = 60_000
 /** Coming back to the page asks at once, but not again this soon. */
 const NOT_BEFORE = 5_000
 
-/** Takes off this screen what the server has no part in: adult games, and any words about a game. */
+/** Takes off this screen at once what the server has no part in: adult games, and words about a game. */
 const clearScreen = () => {
   writePreference(adultPreference, 'hidden')
   dismissNotice()
@@ -107,6 +107,7 @@ export const follow = (onHide: () => void): (() => void) => {
     const account = signedInAccount()
     if (event.key === adultPreference.storageKey && event.newValue === 'hidden') {
       writePreference(adultPreference, 'hidden')
+      if (account && !account.hidePrivate) accountChanged({ ...account, hidePrivate: true })
     } else if (event.key === HIDE_WAITS && account) {
       if (event.newValue === account.handle) {
         onHide()

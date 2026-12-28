@@ -6,6 +6,13 @@ import { encodeLibrary } from '@/domain/library/snapshot'
 
 import { accountChanged } from '@/features/owner/account'
 
+// No page here to draw on: only the account's part of hiding is asked about.
+vi.mock('./preferences', () => ({
+  adultPreference: {},
+  readPreference: () => 'shown',
+  writePreference: () => undefined,
+}))
+
 import { snapshotAddress } from './shelf-address'
 import { load } from './use-library'
 

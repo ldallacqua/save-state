@@ -1,19 +1,17 @@
 // Save State for Steam — botão de pânico.
 //
 // Fica no topo da lista de jogos, ao lado do botão de coleções (patch 7), e copia o visual dele.
-// Um clique liga "Esconder jogos adultos" na hora e sai da página de um jogo adulto, se estiver
-// aberta. Com os jogos privados sincronizados, vale para a conta inteira: o Save State e as outras
-// Steams conectadas escondem também. Enquanto os jogos estão escondidos o botão some: mostrar de novo
-// é pelas configurações ou por Ctrl+Shift+A (adult-hotkey.ts), e vale só neste PC.
+// Um clique liga "Esconder jogos privados" na hora e sai da página de um deles, se estiver aberta. Com a
+// conta do Save State, vale em todos os lugares, como nas configurações. Enquanto os jogos estão
+// escondidos o botão some: mostrar de novo é pelas configurações ou por Ctrl+Shift+A (adult-hotkey.ts).
 // Também some quando não há o que esconder ou o filtro não funciona nesta Steam.
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import { hasAdultGames, hideAdultNow, isAdultFilterAvailable, isHidingAdult } from './adult-filter';
+import { chooseHide, hasAdultGames, isAdultFilterAvailable, isHidingAdult, leaveFilteredPage } from './adult-filter';
 import { getVersion, subscribe } from './collections';
 import { Boundary, ensureStyles } from './components';
 import { markSeen } from './diagnostics';
 import { strings } from './localization';
 import { navigate } from './navigate';
-import { pressEverywhere } from './score-sync';
 
 const text = strings.panic;
 
@@ -40,8 +38,8 @@ function PanicButtonInner() {
         aria-label={text.label}
         title={text.label}
         onClick={() => {
-          hideAdultNow(navigate);
-          pressEverywhere();
+          chooseHide(true);
+          leaveFilteredPage(navigate);
         }}
       >
         <EyeOff />

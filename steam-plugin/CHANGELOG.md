@@ -2,9 +2,12 @@
 
 ## 0.4.0
 
-- **Sync with Save State** now covers private games. Games hidden here become private on savestate.gg, and private games there are hidden here, on every connected PC. The site asks you to allow it, and the first sync shows how many games will change and waits for your OK. A PC connected before this version keeps syncing scores alone until you allow it again.
-- The panic button now hides games on every connected device, and on savestate.gg. Showing them again holds only where you do it.
-- Games archived on Save State go to **Hidden** in Steam and stay there, even when you show hidden games again. Bringing one back on Save State takes it out, unless you had hidden it yourself.
+- **Sync with Save State** now covers private games, both ways. Games hidden or marked private here become private on savestate.gg, and private games there are hidden here, on every connected PC. A game made public there comes back here, and one you unmark in Steam becomes public there if it was Steam that made it private. The site asks you to allow it, and the first sync shows how many games will change and waits for your OK. A PC connected before this version keeps syncing scores alone until you allow it again.
+- Hiding or showing games holds everywhere: the setting, the panic button and **Ctrl+Shift+A** change every connected PC and savestate.gg. If this PC was offline and the games were hidden somewhere else in the meantime, they stay hidden and the setting tells you.
+- One setting, **Hide private games**, replaces **Hide adult games** and **Also hide private games**. If you had private games left out, a note tells you once that they are now included.
+- Games archived on Save State go to **Hidden** in Steam and stay there, even when you show hidden games again, until you bring them back on Save State. Hiding a game with Steam’s own **Hide** archives it there.
+- With a Save State account, any connected PC can take out of **Hidden** the games another one added.
+- **Hide when Steam starts** hides on that PC only, and no longer adds games to **Hidden**.
 
 ## 0.3.0
 
