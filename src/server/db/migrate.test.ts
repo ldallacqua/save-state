@@ -177,6 +177,45 @@ describe('settling accounts', () => {
   })
 })
 
+describe('the statuses the Steam plugin has too (0039)', () => {
+  it('rebuilds the games table and keeps all that hangs from it, and Retired reads as Played', async () => {
+    const before = migrationsBefore('0039_same-statuses')
+    const db = openDatabase({ kind: 'memory' })
+    try {
+      await migrateDatabase(db, before)
+      const me = await createTestAccount(db, 'lucas')
+      await db.run(sql`insert into platforms (igdb_id, key, name, short, family, shape, plastic)
+        values (6, 'pc', 'PC', 'PC', ${families[0]}, ${caseShapes[0]}, ${plastics[0]})`)
+      await db.run(sql`insert into entries (id, user_id, status, rating, notes, archived_at, is_private,
+          privacy_by, idle_minutes, added_at, created_at, updated_at)
+        values ('endless', ${me}, 'retired', 80, 'mine', 7, 1, 'steam', 30, 1, 2, 3)`)
+      await db.run(sql`insert into copies (id, entry_id, platform_id, format, created_at)
+        values ('copy', 'endless', 6, 'digital', 1)`)
+      await db.run(
+        sql`insert into tags (id, user_id, name, slug) values ('tag', ${me}, 'Co-op', 'co-op')`,
+      )
+      await db.run(sql`insert into entry_tags (entry_id, tag_id) values ('endless', 'tag')`)
+      const stored = () => db.all(sql`select * from entries`)
+      const was = await stored()
+
+      await migrateDatabase(db)
+
+      expect(await stored()).toEqual(was)
+      expect(await db.all(sql`select id from copies`)).toEqual([{ id: 'copy' }])
+      expect(await db.all(sql`select tag_id from entry_tags`)).toEqual([{ tag_id: 'tag' }])
+      expect(await db.all(sql`pragma foreign_key_check`)).toEqual([])
+      const [row] = await db.select({ status: entries.status }).from(entries)
+      expect(row?.status).toBe('played')
+      for (const status of ['up-next', 'on-hold', 'played'] as const) {
+        await db.update(entries).set({ status }).where(eq(entries.id, 'endless'))
+        expect((await db.select({ status: entries.status }).from(entries))[0]?.status).toBe(status)
+      }
+    } finally {
+      rmSync(before, { recursive: true, force: true })
+    }
+  })
+})
+
 describe('titles nothing matched, now spelled more ways (0011)', () => {
   it('are tried again at the next sync, and nothing else is', async () => {
     const before = migrationsBefore('0011_titles-again')

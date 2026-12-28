@@ -285,7 +285,7 @@
     stroke-width: 3;
   }
 
-  /* Retired: a matte square tag where Completed has its round foil seal. */
+  /* Up Next, On Hold, Played and Unsorted: a matte square tag where Completed has its round foil seal. */
   .game-tag {
     position: absolute;
     top: -0.25rem;

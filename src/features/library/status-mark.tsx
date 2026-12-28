@@ -1,11 +1,13 @@
 import {
+  ArrowRightToLineIcon,
   BookmarkIcon,
   CheckIcon,
   CircleDashedIcon,
   CircleSlashIcon,
   ClockIcon,
+  Gamepad2Icon,
   InboxIcon,
-  InfinityIcon,
+  PauseIcon,
   PlayIcon,
   type LucideIcon,
 } from 'lucide-react'
@@ -15,12 +17,16 @@ import { cn } from '@/ui/cn'
 
 const icons: Record<Status, LucideIcon> = {
   playing: PlayIcon,
+  // Picked to play soon.
+  'up-next': ArrowRightToLineIcon,
   backlog: CircleDashedIcon,
+  // Started, to come back to and finish.
+  'on-hold': PauseIcon,
   // One day, after the backlog.
   someday: ClockIcon,
   completed: CheckIcon,
-  // Done with a game that has no end.
-  retired: InfinityIcon,
+  // Played, with no goal left in it.
+  played: Gamepad2Icon,
   dropped: CircleSlashIcon,
   wishlist: BookmarkIcon,
   // Came in from a sync, waiting for me to place it.

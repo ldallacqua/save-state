@@ -78,6 +78,23 @@ describe('the trophy page’s backlog (issue 68)', () => {
     expect(backlog).toMatchObject({ backlog: 4, someday: 1, unsorted: 1, begun: 2 })
   })
 
+  it('counts a game up next or on hold as one to finish, with the backlog', () => {
+    const more = testLibrary(
+      [
+        ...library.games,
+        testGame('Balatro', { status: 'up-next', length: hours(10) }),
+        testGame('Control', { status: 'on-hold', length: hours(12), minutes: hours(9) }),
+        testGame('Rocket League', { status: 'played', length: hours(20) }),
+      ],
+      names,
+    )
+    const backlog = backlogOf(more, '2026-10-29')!
+    expect(backlog).toMatchObject({ backlog: 6, someday: 1, begun: 3, left: hours(54 + 10 + 3) })
+    expect(backlog.quickest[0]?.title).toBe('Control')
+    const only = testLibrary([testGame('Control', { status: 'on-hold' })], names)
+    expect(backlogOf(only)).toMatchObject({ backlog: 1, someday: 0 })
+  })
+
   it('estimates the hours left from IGDB’s times, less those played, of the games it has times for', () => {
     const backlog = backlogOf(library, '2026-10-29')!
     // Elden Ring 50, Inside 4, Vampire Survivors none past its time; Outer Wilds has no time.

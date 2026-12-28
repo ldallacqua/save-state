@@ -164,7 +164,7 @@ describe('series (issue 68)', () => {
       testGame('Tears of the Kingdom', { status: 'wishlist', franchises: [1] }),
       finished('Hades', '2025-03-01', { year: 2020, series: [20] }),
       finished('Hades II', '2025-04-01', { year: 2025, series: [20] }),
-      testGame('Mario Kart', { status: 'retired', series: [30] }),
+      testGame('Mario Kart', { status: 'played', series: [30] }),
       finished('Mario Kart 8', '2025-05-01', { series: [30] }),
       testGame('Metroid', { status: 'backlog', series: [40] }),
       testGame('Super Metroid', { status: 'backlog', series: [40] }),

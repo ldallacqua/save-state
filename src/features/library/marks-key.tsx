@@ -47,7 +47,7 @@ export function MarksKey({
           <Suspense
             fallback={
               <div aria-hidden="true" className="grid gap-3">
-                {Array.from({ length: 8 }, (_, line) => (
+                {Array.from({ length: 12 }, (_, line) => (
                   <span key={line} className="ghost h-8 w-full" />
                 ))}
               </div>

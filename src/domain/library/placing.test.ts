@@ -93,10 +93,12 @@ describe('the tally', () => {
   it('places games in every status but the one they wait in', () => {
     expect(placements).toEqual([
       'playing',
+      'up-next',
       'backlog',
+      'on-hold',
       'someday',
       'completed',
-      'retired',
+      'played',
       'dropped',
       'wishlist',
     ])

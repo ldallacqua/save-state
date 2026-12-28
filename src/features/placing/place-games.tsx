@@ -2,7 +2,7 @@
 
 import { ArchiveIcon, Trash2Icon } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import type { PlatformLabel } from '@/domain/library/adding'
 import {
@@ -82,7 +82,16 @@ const rowAction =
 const GHOST_ROWS = 7
 
 /** The statuses, in Portuguese, the wider language, so their ghosts wrap where they will. */
-const STATUS_GHOSTS = ['w-22', 'w-19', 'w-24', 'w-20', 'w-27', 'w-28', 'w-33']
+const STATUS_GHOSTS = ['w-22', 'w-24', 'w-19', 'w-22', 'w-24', 'w-20', 'w-24', 'w-28', 'w-33']
+
+/**
+ * Where a list wide enough for two lines of statuses, and not for one, breaks them: what is ahead
+ * on the first (Someday the last of it), the rest under it, in the same places on every row.
+ */
+const AHEAD = placements.indexOf('someday')
+const lineBreak = (
+  <span aria-hidden="true" className="-mt-1 hidden basis-full @3xl:block @7xl:hidden" />
+)
 
 /** The page beside the tally: the list on the left, or under it on a narrower window. */
 const PAGE = 'mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'
@@ -301,21 +310,23 @@ function Row({
           aria-label={t('statusOf', { title: game.title })}
           className={ROW.statuses}
         >
-          {placements.map((status) => (
-            <ToggleChip
-              key={status}
-              pressed={given === status}
-              tabIndex={tab}
-              className="min-h-9 gap-1 px-2.5 text-[0.8125rem] pointer-coarse:min-h-10"
-              onClick={() => onPlace(status)}
-            >
-              {/* The chip's tick takes the place of the icon, so pressing it does not widen it and wrap the row. */}
-              <StatusMark
-                status={status}
-                label={library(`status.${status}`)}
-                className={cn('gap-1', given === status && '[&>svg]:hidden')}
-              />
-            </ToggleChip>
+          {placements.map((status, at) => (
+            <Fragment key={status}>
+              <ToggleChip
+                pressed={given === status}
+                tabIndex={tab}
+                className="min-h-9 gap-1 px-2.5 text-[0.8125rem] pointer-coarse:min-h-10"
+                onClick={() => onPlace(status)}
+              >
+                {/* The chip's tick takes the place of the icon, so pressing it does not widen it and wrap the row. */}
+                <StatusMark
+                  status={status}
+                  label={library(`status.${status}`)}
+                  className={cn('gap-1', given === status && '[&>svg]:hidden')}
+                />
+              </ToggleChip>
+              {at === AHEAD ? lineBreak : null}
+            </Fragment>
           ))}
         </div>
         {/*
@@ -411,12 +422,11 @@ function GhostRow({ order }: { order: number }) {
       <Ghost order={order} className={cn('h-8 pointer-coarse:h-10', ROW.rating)} />
       <span className={ROW.foot}>
         <span className={ROW.statuses}>
-          {STATUS_GHOSTS.map((width) => (
-            <Ghost
-              key={width}
-              order={order}
-              className={cn('h-9 rounded-full pointer-coarse:h-10', width)}
-            />
+          {STATUS_GHOSTS.map((width, at) => (
+            <Fragment key={at}>
+              <Ghost order={order} className={cn('h-9 rounded-full pointer-coarse:h-10', width)} />
+              {at === AHEAD ? lineBreak : null}
+            </Fragment>
           ))}
         </span>
         <span className={ROW.actions}>
@@ -922,8 +932,21 @@ function PlacingList({ handle }: { handle: string }) {
             className="sticky top-14 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-accent bg-surface-raised p-3 shadow-panel"
           >
             <p className="text-sm font-semibold">{t('selected', { count: selected.size })}</p>
-            <span className="text-sm text-muted">{t('putThem')}</span>
-            <div className="flex flex-wrap gap-2">
+            <span className="text-sm text-muted max-sm:sr-only">{t('putThem')}</span>
+            {/* On a phone the bar would cover half the list with a button for each: a menu there. */}
+            <Select value="" onValueChange={(value) => void placeSelected(value as Status)}>
+              <SelectTrigger aria-label={t('putThem')} className="w-full sm:hidden">
+                <SelectValue placeholder={t('chooseStatus')} />
+              </SelectTrigger>
+              <SelectContent>
+                {placements.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {label(status)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="flex flex-wrap gap-2 max-sm:hidden">
               {placements.map((status) => (
                 <Button key={status} size="sm" onClick={() => void placeSelected(status)}>
                   <StatusMark status={status} label={label(status)} />

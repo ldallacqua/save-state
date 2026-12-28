@@ -1094,7 +1094,7 @@ const statusCounts = (db: Db, libraryId: string, hidePrivate: boolean) =>
 
 const tallyOf = (rows: readonly { status: string; count: number }[]): Tally => {
   const tally = emptyTally()
-  for (const row of rows) if (isStatus(row.status)) tally[row.status] = Number(row.count)
+  for (const row of rows) if (isStatus(row.status)) tally[row.status] += Number(row.count)
   return tally
 }
 

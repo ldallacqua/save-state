@@ -1,7 +1,7 @@
 import type { Palette } from '@/domain/color/palette'
 import { thumbnailOf, type Library, type LibraryGame } from '@/domain/library/library'
 import { COMMUNITY_FROM } from '@/domain/library/trophy-taste'
-import type { Day } from '@/domain/library/values'
+import type { Day, Status } from '@/domain/library/values'
 
 /**
  * What is still to play, on the trophy page (issue 68's backlog): the
@@ -48,9 +48,9 @@ export type WaitingCount = {
 }
 
 export type BacklogStats = {
-  /** In the backlog: games I mean to play. */
+  /** Games I mean to finish: up next, in the backlog, or on hold. */
   backlog: number
-  /** Someday: games I may play one day, after the backlog. */
+  /** Someday: games I may play one day, after those. */
   someday: number
   /** Brought by a sync and not placed yet: in neither. */
   unsorted: number
@@ -132,12 +132,15 @@ const countBy = (
     .slice(0, BACKLOG_RANKED)
 }
 
+/** What I mean to finish: picked to be next, in the backlog, or started and on hold. */
+const TO_CLEAR: ReadonlySet<Status> = new Set(['up-next', 'backlog', 'on-hold'])
+
 /**
  * The backlog of a library, `today` being the day the twelve months of pace
- * end on. None when nothing is in the backlog or Someday.
+ * end on. None when nothing waits in Up Next, the backlog, On Hold or Someday.
  */
 export const backlogOf = (library: Library, today?: Day): BacklogStats | undefined => {
-  const backlog = library.games.filter((game) => game.status === 'backlog')
+  const backlog = library.games.filter((game) => TO_CLEAR.has(game.status))
   const someday = library.games.filter((game) => game.status === 'someday')
   if (backlog.length === 0 && someday.length === 0) return undefined
   const waiting = [...backlog, ...someday]

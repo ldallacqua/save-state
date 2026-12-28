@@ -235,7 +235,7 @@ Phone:
 
 | Control | Does |
 | --- | --- |
-| Status row | One tap filters to a status. The commonest filter gets the shortest path. Unsorted is in it only while a shelf has unsorted games, and Someday and Retired only while it has a game in one (3.12). Not shown from 1536px, where the filters' column has the statuses (12), unless that column is hidden. |
+| Status row | One tap filters to a status. The commonest filter gets the shortest path. Unsorted is in it only while a shelf has unsorted games, and Up Next, On Hold, Someday and Played only while it has a game in one (3.12). Not shown from 1536px, where the filters' column has the statuses (12), unless that column is hidden. |
 | Filters | Opens the filter panel. Shows how many conditions are active. Not shown from 1536px, where the panel stands beside the library (12) and Hide filters takes its place. |
 | Group | None, platform, status, year |
 | Sort | The sort key and direction |
@@ -263,9 +263,11 @@ Phone:
 | --- | --- |
 | Backlog | Stands in the row |
 | Playing | Stands forward of the row, and its shelf's label carries a "playing" marker |
+| Up Next | A small matte square tag on the cover's corner, with an arrow to a line (3.12) |
+| On Hold | The same tag, with a pause sign (3.12) |
 | Someday | Stands set back from the row, toward the wall; in 2D, a little smaller and in shade (3.12) |
 | Completed | A small foil seal on the cover's corner |
-| Retired | A small matte square tag on the cover's corner, with an infinity sign (3.12) |
+| Played | The same tag, with a controller (3.12) |
 | Dropped | Leans against its neighbor |
 | Wishlist | An outlined placeholder with a faint cover, not a solid box |
 | Unsorted | A small matte square tag on the cover's corner, with an inbox, as the wall's mark: brought in by a sync, waiting to be placed (4.5) |
@@ -407,7 +409,7 @@ choice, it is not in the address, and it works in both 2D and 3D.
 | Group by | Shelves | Order |
 | --- | --- | --- |
 | Platform | One per platform I own games on, plus "Not owned" | By family, newest generation first |
-| Status | Playing, Backlog, Someday, Completed, Retired, Dropped, Wishlist, Unsorted | That order |
+| Status | Playing, Up Next, Backlog, On Hold, Someday, Completed, Played, Dropped, Wishlist, Unsorted | That order |
 | Year | One per release year | Newest first |
 | None | One shelf | |
 
@@ -568,7 +570,7 @@ explore the games behind it."
   in words, and the games I rated 1.5 points or more above IGDB's, and below, the widest first.
 - **Series** (phase 2, of all time). How far through each series or franchise on the shelf I
   am: those with two games or more and one finished, the most finished first, eight of them,
-  as a bar of finished over had. Wishlist games are not had, and a retired one had no end to
+  as a bar of finished over had. Wishlist games are not had, and a played one had no end to
   reach, so neither counts. A series and a franchise of the same name are one. Opened, a series
   lists its games by release with their status, and leads to them in the library. Beside the
   title, how many are finished whole. Only the games on the shelf are known: how many a series
@@ -606,15 +608,15 @@ explore the games behind it."
   finish, the oldest game finished, the platform I played most on (by the hours on each game's
   main copy), the best year and month, and the longest run of months. A record of a game
   carries its cover. A month or a year leads to its games.
-- **Still to play** (phase 4, of all time, after the vault). The backlog, the games I mean to
-  play, with Someday beside it; the hours left, IGDB's time for a normal playthrough less the
-  hours played, of the backlog's games IGDB has a time for, said as its estimate and of how
+- **Still to play** (phase 4, of all time, after the vault). The games I mean to
+  finish (Up Next, the backlog and On Hold), with Someday beside them; the hours left, IGDB's time for a normal playthrough less the
+  hours played, of those IGDB has a time for, said as its estimate and of how
   many; and the months they would take at the hours of what I finished in the last twelve
   months, rounded up. Where IGDB has hasty times shorter than its normal ones, both figures
   are ranges, from a hasty playthrough to a normal one ("34–54 hours", "8–12 months"; read
   out as "34 to 54"), said as "From IGDB's hasty to normal times, of 2 of 2 games", and on a
   phone each takes its row. A range is the margin the data has: one figure would claim a
-  precision IGDB's players' times do not have (4.7). Then six games each, three on a phone: the backlog's quickest to finish
+  precision IGDB's players' times do not have (4.7). Then six games each, three on a phone: their quickest to finish
   by that time (a game played past it has no end it can say), the best rated by IGDB's players
   of what is waiting (once ten rated it), and the released longest ago; and what is waiting by
   genre and by platform, five each. Every figure and game leads to its games. Games a sync
@@ -636,7 +638,7 @@ explore the games behind it."
   card**. A year's page is titled for it in the link too ("Ana's 2025 in games"). A filtered
   page has no card, since the card would say the whole period; a private shelf has none.
 
-Started is playing, finished or dropped; a retired game is out of it, since it had no end to
+Started is playing, finished or dropped; a played game is out of it, since it had no end to
 reach (3.12). What cannot be known yet (no ratings, nothing started, no hours, one year only)
 is left out, not shown as nothing: a shelf with no achievements read has no Achievements or
 vault. Achievements are Steam's alone so far, so they are not split by platform. Not among the
@@ -691,7 +693,7 @@ Single-key shortcuts are off while typing in a field, and can be turned off enti
 by the totals, at every width, so turning them back on never needs a key. Below 640px, `G` opens
 the phone's view menu, which holds the grouping.
 
-### 3.12 Someday and Retired
+### 3.12 Up Next, On Hold, Someday and Played
 
 **Built 25 Oct 2026.** The owner asked on 25 Oct 2026, of a game with no end: "qual status devo
 colocar em um jogo que não tem fim? Tipo path of exile. Joguei umas 200 horas e não estou
@@ -700,54 +702,66 @@ certeza que vou jogar em algum momento, Mas tem uns jogos meio maybe, talvez um 
 mas são menos prioridade que os do backlog." Then, of this section and of 3.13, 7.4 and 11.1:
 "Escreve tudo essas coisas no spec, mas não constroi nada ainda".
 
-Two statuses join the five, each for a game the others describe wrongly:
+**Changed 28 Dec 2026, to have the Steam plugin's statuses, by the same names.** The owner: "Os status
+da steam tem que ter os mesmos nomes do save state. Então não vamos sincronizar umas coisas estranhas
+com outras coisas que não fazem sentido." Up Next and On Hold joined, and Retired, first a game with
+no end only, became Played, which is wider. The plugin's Ignored did not come: such a game is archived
+(7.4), which is what hiding it in Steam does.
+
+Four statuses join the five, each for a game the others describe wrongly:
 
 | Status | For | Not |
 | --- | --- | --- |
+| **Up Next** (Próximos) | One of the few I picked to play soon | Backlog, which I mean to play, without saying when |
+| **On Hold** (Pausado) | A game I started, stopped, and mean to come back to and finish | Dropped, which I gave up on; Played, which has nothing left I want to do |
 | **Someday** (Algum dia) | A game I own and may play one day, after my backlog | Backlog, which I mean to play; Wishlist, which I do not own |
-| **Retired** (Aposentado) | A game with no end to reach that I am done with, having had what I wanted from it | Completed, which reached an end; Dropped, which I gave up on before having what I wanted |
+| **Played** (Já joguei) | A game I played with no goal left in it: endless, multiplayer, or left unfinished and fine as it is | Completed, which reached an end; Dropped, which I gave up on; On Hold, which I mean to finish |
 
 A game with a story and play after it (Path of Exile's campaign, then its endgame) is Completed
-once the story is done. Retired is for the rest: a game that never ends, multiplayer or endless,
+once the story is done. Played is for the rest: a game that never ends, multiplayer or endless,
 that I have stopped playing.
 
 **On the shelf,** never by color alone, as every status (3.2):
 
 | Status | On the shelf |
 | --- | --- |
+| Up Next | A small square tag on the cover's corner, matte, where Completed has a round foil seal, with an arrow to a line |
+| On Hold | The same tag, with a pause sign |
 | Someday | Stands set back from the row, toward the wall: the opposite of Playing. In 2D, a little smaller, and in shade. |
-| Retired | A small square tag on the cover's corner, matte, where Completed has a round foil seal |
+| Played | The same tag, with a controller |
 
-The wall and the list give each its own mark, and a box's name says its status in words, as
+Spine-out, in the compact view, a tag is not drawn, as a seal is not. The wall and the list give each its own mark, and a box's name says its status in words, as
 for the others.
 
 **The order,** everywhere statuses are listed (the status row, grouping, sorting, the editor,
-adding a game, the placing page and its tally): Playing, Backlog, Someday, Completed, Retired,
-Dropped, Wishlist, Unsorted. What I mean to play, then what I am done with, then what I do not
+adding a game, the placing page and its tally): Playing, Up Next, Backlog, On Hold,
+Someday, Completed, Played, Dropped, Wishlist, Unsorted. What I mean to play, then what I am done with, then what I do not
 own, then what waits.
 
-- **The status row** shows Someday and Retired only while the shelf has a game in one, as it
+- **The status row** shows the four only while the shelf has a game in one, as it
   does Unsorted: a shelf that never uses them looks as it does now.
-- **The placing page** (4.5) offers both among the others, as shapes and words; on a phone the
-  statuses wrap. What a sync brought in is where the two are needed most.
-- **Stats** (3.9): a retired game is not finished. It is not on the trophy wall, not counted in
+- **The placing page** (4.5) offers them among the others, as shapes and words; on a phone the
+  statuses wrap. What a sync brought in is where they are needed most.
+- **Stats** (3.9): a played game is not finished. It is not on the trophy wall, not counted in
   games finished, here or in the stats line, and never the longest game. The share of started
-  games that I finished leaves it out altogether: there was no end to reach, so it neither
+  games that I finished leaves it out altogether: I had no end in mind, so it neither
   raises nor lowers it. Its hours count in hours played and the most-played platform, as every
-  game's do. Someday is not started, as Backlog is not.
-- **Neither sets a date.** Completed alone sets the completion date.
-- **Filters:** `status:someday`, `status:retired`. The API, the MCP tools and `llms.txt` list
-  the seven. The starter shelf Backlog stays `status:backlog`, so Someday is out of it, which is
+  game's do. Someday and Up Next are not started, as Backlog is not; On Hold is, as
+  Playing is. What is still to play counts Up Next, Backlog and On Hold as games to finish.
+- **None sets a date.** Completed alone sets the completion date.
+- **Filters:** `status:up-next`, `status:on-hold`, `status:someday`, `status:played`, which
+  `status:retired`, its former name, still means. The API, the MCP tools and `llms.txt` list them
+  all. The starter shelf Backlog stays `status:backlog`, so the others are out of it, which is
   the point.
-- **A sync never sets either:** a game it adds still starts unsorted, or playing (4.4).
+- **A sync never sets any of them:** a game it adds still starts unsorted, or playing (4.4).
 
 **Done when**
 
-- Someday and Retired each show by posture or mark, and in words, in 2D, 3D, the wall and the
+- Each shows by posture or mark, and in words, in 2D, 3D, the wall and the
   list, in both themes.
 - Grouping and sorting by status give the order above, and the status row shows the two only
   while a game has one.
-- A retired game counts in hours played and in nothing finished, and leaves the share of
+- A played game counts in hours played and in nothing finished, and leaves the share of
   finished games as it was.
 
 ### 3.13 Hiding adult games
@@ -827,7 +841,7 @@ research.
   ranking. Rounds are named as tournaments name them: Round of 16, Quarterfinals, Semifinals,
   Final (Oitavas de final, Quartas de final, Semifinal, Final).
 - **Choosing who goes in.** The games come from the statuses I choose ("Games with the status"),
-  as chips with their counts: Backlog and Someday first (what is waiting, as the trophy wall's
+  as chips with their counts: Up Next, Backlog and Someday first (what is waiting, as the trophy wall's
   backlog counts it), and Wishlist, Playing and Dropped beside them; a status with no game is left
   out, nothing finished or unsorted is offered, and when none of the statuses kept has a game, every
   one that has is chosen. Covers in a grid, by title, each pressed to put it in or take it out, with
@@ -1189,7 +1203,7 @@ pagina e voltar pro organize seus jogos ai beleza".
   the rating takes a line of its own and the statuses wrap; on a phone the rating and the
   statuses take the row's whole width.
 - **On each row, my rating and a status, one tap each, saved at once,** with the controls the
-  editor uses: the rating out of ten, and Playing, Backlog, Someday, Completed, Retired,
+  editor uses: the rating out of ten, and Playing, Up Next, Backlog, On Hold, Someday, Completed, Played,
   Dropped, Wishlist as shapes and words, the one given shown pressed, with a tick. **A game given a status stays in
   the list for the rest of the visit,** so a wrong status is one tap to change and a rating can
   still be given; its pressed status, tapped again, takes it back to unsorted. If saving fails,
@@ -1557,7 +1571,7 @@ the next frame. There is no Apply button and no spinner.
 | IGDB rating | `igdb` | |
 | Playtime | `hours` | |
 | Completion date | `completed` | |
-| Status | `status` | Playing, Backlog, Someday, Completed, Retired, Dropped, Wishlist, Unsorted |
+| Status | `status` | Playing, Up Next, Backlog, On Hold, Someday, Completed, Played, Dropped, Wishlist, Unsorted |
 | Surprise me | `random` | A shuffle. The address keeps a seed, so a shared link shows the same order. Shuffling again picks a new seed. |
 
 Two more that the data makes cheap. Say if you do not want them:
@@ -2374,7 +2388,7 @@ Two additions the brief did not ask for, both small:
 | **Featured** (yes or no, per game) | Decides which boxes stand face-out. A shelf with a few covers showing reads far better than a wall of spines. |
 | **Notes public** (yes or no, per game) | The library is public and notes may not be meant to be |
 
-An entry's status is one of eight since 25 Oct 2026, with Someday and Retired (3.12); a
+An entry's status is one of ten since 28 Dec 2026 (3.12); a
 wishlist entry keeps the **platforms wanted** (7.5); an entry can be **archived** (7.4); and
 an entry can be **private** (11.1). A game's cached IGDB data says whether the ESRB rates it
 Adults Only (3.13).
@@ -2903,8 +2917,8 @@ Made on 25 Oct 2026 for the five sections not built yet (3.12, 3.13, 7.4, 7.5, 1
 
 | # | Decision | Alternative |
 | --- | --- | --- |
-| 15 | Someday and Retired are in the status row only while a game has one | Always there |
-| 16 | A retired game is out of the share of finished games altogether | Counted as finished, or as dropped |
+| 15 | Up Next, On Hold, Someday and Played are in the status row only while a game has one | Always there |
+| 16 | A played game (named Retired then) is out of the share of finished games altogether | Counted as finished, or as dropped |
 | 17 | Archiving asks nothing and offers Undo; removing still asks | Both ask |
 | 18 | An archived game's address is not found, to me too: I bring it back to look at it | Its own account sees its page, marked archived |
 | 19 | Adult is IGDB's Erotic theme or the ESRB's Adults Only | Also IGDB's keywords for sexual content, or a mark of my own per game |

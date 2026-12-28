@@ -17,11 +17,13 @@ export type DuelMemory = {
 }
 
 /** What is waiting to be played (as the trophy page's backlog counts it): the first choice. */
-export const WAITING: readonly Status[] = ['backlog', 'someday']
+export const WAITING: readonly Status[] = ['up-next', 'backlog', 'someday']
 
 /** The statuses a game to play next may have: never one finished, or not yet placed. */
 export const duelStatuses = [
+  'up-next',
   'backlog',
+  'on-hold',
   'someday',
   'wishlist',
   'playing',

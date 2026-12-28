@@ -12,8 +12,9 @@ import { Chapter, Kpi, Kpis, Panel, RankedHead, RankedRows, withFilter } from '.
 
 type Props = { stats: TrophyStats; handle: string; q?: string }
 
-/** What is waiting, in the filter language: the backlog and Someday. */
-const WAITING = 'status:backlog,someday'
+/** What I mean to finish, in the filter language, and with Someday, all that waits. */
+const TO_CLEAR = 'status:up-next,backlog,on-hold'
+const WAITING = `${TO_CLEAR},someday`
 
 /** What each list says of a game beside its title. */
 type Said = 'left' | 'rating' | 'year'
@@ -57,7 +58,7 @@ export function Backlog({ stats, handle, q, id }: Props & { id: string }) {
           label={t('inBacklog')}
           value={
             <Link
-              href={libraryHref(handle, { q: withFilter('status:backlog', q) })}
+              href={libraryHref(handle, { q: withFilter(TO_CLEAR, q) })}
               className="trophy-kpi-number trophy-kpi-link"
             >
               {format.number(backlog.backlog)}

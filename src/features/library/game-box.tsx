@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckIcon, InboxIcon, InfinityIcon, LockIcon } from 'lucide-react'
+import { CheckIcon, LockIcon } from 'lucide-react'
 import { memo, type CSSProperties, type KeyboardEvent } from 'react'
 
 import { fromHex, ledFrom } from '@/domain/color/palette'
@@ -12,6 +12,7 @@ import { caseShapes, GameCase, plastics, type CaseShape } from '@/ui/game-case'
 import { Cover } from './cover'
 import { SHELF_SIZES } from './opening-covers'
 import type { Density } from './preferences'
+import { StatusTag } from './status-tag'
 
 /** What a box is drawn as when nothing says otherwise: a game with no platform known. */
 const PLAIN_SHAPE: CaseShape = 'keepCase'
@@ -205,17 +206,7 @@ export const GameBox = memo(function GameBox({
           <CheckIcon />
         </span>
       ) : null}
-      {game.status === 'retired' && density === 'covers' ? (
-        <span className="game-tag" aria-hidden="true">
-          <InfinityIcon />
-        </span>
-      ) : null}
-      {/* Waiting to be placed, as the wall's inbox says: it stood as Backlog does (review 01, 55). */}
-      {game.status === 'unsorted' && density === 'covers' ? (
-        <span className="game-tag" aria-hidden="true">
-          <InboxIcon />
-        </span>
-      ) : null}
+      {density === 'covers' ? <StatusTag status={game.status} /> : null}
       {/* Only its own account sees it, and so only it ever sees this (spec 11.1). */}
       {game.private ? (
         <span className="game-lock" aria-hidden="true">

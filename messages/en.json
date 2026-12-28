@@ -554,10 +554,12 @@
     },
     "status": {
       "playing": "Playing",
+      "up-next": "Up Next",
       "backlog": "Backlog",
+      "on-hold": "On Hold",
       "someday": "Someday",
       "completed": "Completed",
-      "retired": "Retired",
+      "played": "Played",
       "dropped": "Dropped",
       "wishlist": "Wishlist",
       "unsorted": "Unsorted"
@@ -637,11 +639,13 @@
       "privateWords": "a lock: only you see it",
       "shelf": {
         "playing": "stands forward, a light above it",
+        "up-next": "a tag with an arrow: picked to play soon",
         "backlog": "a plain box, standing straight",
+        "on-hold": "a tag with a pause sign: started, to finish later",
         "completed": "a gold seal on its corner",
         "dropped": "leans against its neighbor",
         "someday": "set back, in shade",
-        "retired": "a tag with ∞, for a game with no end",
+        "played": "a tag with a controller: played, with no goal left",
         "wishlist": "an outline, its cover faint",
         "unsorted": "a tag with an inbox: came in from a sync, not placed yet",
         "digital": "the cover alone, with no case",
@@ -649,11 +653,13 @@
       },
       "wall": {
         "playing": "a play mark",
+        "up-next": "an arrow to a line: picked to play soon",
         "backlog": "a dashed circle",
+        "on-hold": "a pause sign: started, to finish later",
         "completed": "a check",
         "dropped": "a struck-out circle",
         "someday": "a clock",
-        "retired": "∞, for a game with no end",
+        "played": "a controller: played, with no goal left",
         "wishlist": "a bookmark; its cover faint, in a dashed outline",
         "platforms": "the platforms it's on, at the cover's foot when you point at it or Tab to it; on a touch screen, open the game to see them",
         "unsorted": "an inbox: came in from a sync, not placed yet"
@@ -1121,7 +1127,7 @@
     },
     "backlog": {
       "title": "Still to play",
-      "inBacklog": "In the backlog",
+      "inBacklog": "Still to finish",
       "someday": "{count, plural, =0 {Nothing for someday} other {# more for someday}}",
       "left": "Hours left",
       "hoursUnit": "{count, plural, one {hour} other {hours}}",
@@ -1209,7 +1215,7 @@
       },
       "backlog": {
         "nav": "Backlog",
-        "lede": "What waits in the backlog and Someday, and how long it would take at your pace."
+        "lede": "What waits in Up Next, the backlog, On Hold and Someday, and how long it would take at your pace."
       },
       "wall": {
         "nav": "Wall",
@@ -1851,6 +1857,7 @@
     "underAnHour": "{count, plural, one {Select the # game under an hour} other {Select the # games under an hour}}",
     "selected": "{count, plural, one {# game selected} other {# games selected}}",
     "putThem": "Give them a status:",
+    "chooseStatus": "Choose a status",
     "clear": "Clear the selection",
     "statusOf": "Status for {title}",
     "hours": "{hours, number} h played",
@@ -1944,7 +1951,7 @@
     },
     "sort": {
       "title": "Say where each game stands",
-      "lead": "Games a platform brings in wait under Unsorted until you give each a status: Playing, Backlog, Completed, Dropped or Wishlist. Rate them in the same place.",
+      "lead": "Games a platform brings in wait under Unsorted until you give each a status: Playing, Up Next, Backlog, Completed and more. Rate them in the same place.",
       "waitingTitle": "Waiting for a status",
       "nothingYet": "Nothing to sort yet. Games that come in without a status will wait here.",
       "left": "{count, plural, one {# of your {total, number} games has no status yet.} other {# of your {total, number} games have no status yet.}}",

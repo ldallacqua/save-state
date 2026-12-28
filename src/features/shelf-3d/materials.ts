@@ -206,7 +206,10 @@ const BOX_FRAGMENT = /* glsl */ `
   const float COMPLETED = 2.0;
   const float DROPPED = 3.0;
   const float WISHLIST = 4.0;
-  const float RETIRED = 6.0;
+  const float UNSORTED = 5.0;
+  const float PLAYED = 6.0;
+  const float UP_NEXT = 8.0;
+  const float ON_HOLD = 9.0;
 
   // The 2D placeholder, as CSS draws it: two soft spots of color over a base.
   vec3 wash(vec2 uv) {
@@ -255,15 +258,49 @@ const BOX_FRAGMENT = /* glsl */ `
     return vec4(mix(gold, vec3(0.23, 0.16, 0.02), rim * 0.8), 1.0 - smoothstep(7.6, 8.0, r));
   }
 
-  // A matte square tag where the seal sits, as the 2D shelf's for a retired game.
-  vec4 tag(vec2 mm) {
-    vec2 d = abs(mm - vec2(uSize.x - 9.0, uSize.y - 9.0));
-    float r = max(d.x, d.y);
-    if (r > 7.0) return vec4(0.0);
-    // An infinity sign drawn as two small rings side by side.
+  // How far outside a box about the middle, in mm; below 0 inside it.
+  float slab(vec2 p, vec2 size) {
+    vec2 d = abs(p) - size;
+    return max(d.x, d.y);
+  }
+
+  // How far from a line between two points, in mm.
+  float stroke(vec2 p, vec2 a, vec2 b) {
+    vec2 along = b - a;
+    return length(p - a - along * clamp(dot(p - a, along) / dot(along, along), 0.0, 1.0));
+  }
+
+  // The marks on a tag, as the 2D shelf's icons draw them.
+  float mark(vec2 p, float status) {
+    // Two bars: on hold.
+    if (abs(status - ON_HOLD) < 0.5) return slab(vec2(abs(p.x) - 1.8, p.y), vec2(0.7, 3.0));
+    // An arrow to a line: up next.
+    if (abs(status - UP_NEXT) < 0.5) {
+      vec2 q = vec2(p.x, abs(p.y));
+      float head = stroke(q, vec2(1.8, 0.0), vec2(-0.5, 2.3)) - 0.55;
+      float shaft = slab(p - vec2(-1.2, 0.0), vec2(2.8, 0.55));
+      return min(min(head, shaft), slab(p - vec2(3.8, 0.0), vec2(0.55, 3.0)));
+    }
+    // A controller: played.
+    if (abs(status - PLAYED) < 0.5) {
+      float pad = stroke(p, vec2(-1.9, 0.0), vec2(1.9, 0.0)) - 2.8;
+      vec2 cross = p - vec2(-1.9, 0.0);
+      float plus = min(slab(cross, vec2(1.4, 0.4)), slab(cross, vec2(0.4, 1.4)));
+      float button = length(p - vec2(2.0, 0.0)) - 0.85;
+      return max(pad, -min(plus, button));
+    }
+    // A tray with a dip in it: unsorted.
+    float tray = abs(slab(p, vec2(3.4, 2.7))) - 0.45;
+    float lip = slab(vec2(abs(p.x) - 2.5, p.y + 0.2), vec2(1.0, 0.4));
+    return min(min(tray, lip), slab(p + vec2(0.0, 1.2), vec2(1.6, 0.4)));
+  }
+
+  // A matte square tag where the seal sits, as the 2D shelf's, with the status's mark on it.
+  vec4 tag(vec2 mm, float status) {
     vec2 p = mm - vec2(uSize.x - 9.0, uSize.y - 9.0);
-    float ring = min(abs(length(p - vec2(-2.2, 0.0)) - 1.8), abs(length(p - vec2(2.2, 0.0)) - 1.8));
-    float ink = 1.0 - smoothstep(0.35, 0.75, ring);
+    float r = max(abs(p.x), abs(p.y));
+    if (r > 7.0) return vec4(0.0);
+    float ink = 1.0 - smoothstep(-0.15, 0.25, mark(p, status));
     vec3 face = mix(vec3(0.16, 0.18, 0.22), vec3(0.93, 0.94, 0.96), ink);
     float rim = smoothstep(5.8, 6.6, r);
     return vec4(mix(face, vec3(0.05, 0.06, 0.08), rim * 0.8), 1.0 - smoothstep(6.6, 7.0, r));
@@ -316,8 +353,11 @@ const BOX_FRAGMENT = /* glsl */ `
       if (abs(status - COMPLETED) < 0.5) {
         vec4 s = seal(mm);
         color = mix(color, s.rgb, s.a);
-      } else if (abs(status - RETIRED) < 0.5) {
-        vec4 s = tag(mm);
+      } else if (
+        abs(status - UP_NEXT) < 0.5 || abs(status - ON_HOLD) < 0.5 ||
+        abs(status - PLAYED) < 0.5 || abs(status - UNSORTED) < 0.5
+      ) {
+        vec4 s = tag(mm, status);
         color = mix(color, s.rgb, s.a);
       }
       vec4 count = owned(mm, vState.z);

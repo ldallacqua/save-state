@@ -1,7 +1,7 @@
 import { families } from '@/domain/platforms/platforms'
 import { ageWords } from '@/domain/library/ages'
 import { storeNames } from '@/domain/library/stores'
-import { formats, kinds, statuses } from '@/domain/library/values'
+import { formats, formerStatuses, kinds, statuses } from '@/domain/library/values'
 
 /**
  * What can be filtered (spec 5.1), by the key the filter language uses.
@@ -121,8 +121,12 @@ export const shortNames: Partial<Record<ListKey, Readonly<Record<number, string>
   perspective: { 3: 'isometric', 7: 'vr' },
 }
 
-/** IGDB's own words for the short ones above, so an address written either way is understood. */
+/**
+ * IGDB's own words for the short ones above, and a status's former name, so an address written
+ * either way is understood.
+ */
 export const longNames: Partial<Record<ListKey, Readonly<Record<string, string>>>> = {
+  status: formerStatuses,
   genre: {
     'real-time-strategy-rts': 'rts',
     'role-playing-rpg': 'rpg',

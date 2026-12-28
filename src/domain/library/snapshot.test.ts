@@ -211,7 +211,10 @@ describe('the library file', () => {
       wishlist: 4,
       unsorted: 5,
       someday: 6,
-      retired: 7,
+      // Was `retired`, under the same number.
+      played: 7,
+      'up-next': 8,
+      'on-hold': 9,
     })
   })
 

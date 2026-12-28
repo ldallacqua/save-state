@@ -7,22 +7,32 @@
 /**
  * Where a game stands with me, in the order shelves and every list of them
  * show it (spec 3.12): what I mean to play, what I am done with, what I do not
- * own, and what waits. `someday` is a game I may play one day, after my
- * backlog; `retired`, a game with no end that I am done with. `unsorted` is a
- * game a sync brought in that I have not placed yet: not my backlog until I
- * say so.
+ * own, and what waits. `up-next` is one of the few I picked to play soon;
+ * `on-hold`, one I started and mean to come back to and finish; `someday`, one
+ * I may play one day, after my backlog; `played`, one I played with no goal
+ * left in it, ended or not. `unsorted` is a game a sync brought in that I have
+ * not placed yet: not my backlog until I say so. The Steam plugin has the same
+ * ones, by the same names.
  */
 export const statuses = [
   'playing',
+  'up-next',
   'backlog',
+  'on-hold',
   'someday',
   'completed',
-  'retired',
+  'played',
   'dropped',
   'wishlist',
   'unsorted',
 ] as const
 export type Status = (typeof statuses)[number]
+
+/**
+ * Names a status had before, and the one it has now. A row, an address or a
+ * shelf that still says the old one means the new one.
+ */
+export const formerStatuses: Readonly<Record<string, Status>> = { retired: 'played' }
 
 /**
  * The same, as the library file numbers them. A new status goes at the end,
@@ -36,13 +46,18 @@ export const statusCodes = [
   'wishlist',
   'unsorted',
   'someday',
-  'retired',
+  // Named `retired` until 28 Dec 2026: the same number, so a file kept since reads right.
+  'played',
+  'up-next',
+  'on-hold',
 ] as const satisfies readonly Status[]
 
 /** The statuses the status row shows only while the shelf has a game in one (spec 3.1, 3.12). */
 export const occasionalStatuses = [
+  'up-next',
+  'on-hold',
   'someday',
-  'retired',
+  'played',
   'unsorted',
 ] as const satisfies readonly Status[]
 
