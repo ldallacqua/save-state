@@ -283,27 +283,31 @@ const BOX_FRAGMENT = /* glsl */ `
     }
     // A controller: played.
     if (abs(status - PLAYED) < 0.5) {
-      float pad = stroke(p, vec2(-1.9, 0.0), vec2(1.9, 0.0)) - 2.8;
-      vec2 cross = p - vec2(-1.9, 0.0);
+      float pad = stroke(p, vec2(-2.0, 0.5), vec2(2.0, 0.5)) - 2.2;
+      vec2 grip = vec2(abs(p.x), p.y);
+      pad = min(pad, stroke(grip, vec2(2.6, 0.2), vec2(3.3, -2.0)) - 1.2);
+      vec2 cross = p - vec2(-1.9, 0.6);
       float plus = min(slab(cross, vec2(1.4, 0.4)), slab(cross, vec2(0.4, 1.4)));
-      float button = length(p - vec2(2.0, 0.0)) - 0.85;
+      float button = length(p - vec2(2.0, 0.6)) - 0.8;
       return max(pad, -min(plus, button));
     }
-    // A tray with a dip in it: unsorted.
-    float tray = abs(slab(p, vec2(3.4, 2.7))) - 0.45;
-    float lip = slab(vec2(abs(p.x) - 2.5, p.y + 0.2), vec2(1.0, 0.4));
-    return min(min(tray, lip), slab(p + vec2(0.0, 1.2), vec2(1.6, 0.4)));
+    // A tray open at the top, with a dip in it: unsorted.
+    float walls = slab(vec2(abs(p.x) - 3.4, p.y), vec2(0.45, 3.0));
+    float full = slab(p + vec2(0.0, 1.8), vec2(3.4, 1.2));
+    float dip = slab(p + vec2(0.0, 0.6), vec2(1.4, 0.9));
+    return min(walls, max(full, -dip));
   }
 
   // A matte square tag where the seal sits, as the 2D shelf's, with the status's mark on it.
   vec4 tag(vec2 mm, float status) {
-    vec2 p = mm - vec2(uSize.x - 9.0, uSize.y - 9.0);
+    vec2 p = mm - vec2(uSize.x - 12.0, uSize.y - 12.0);
     float r = max(abs(p.x), abs(p.y));
-    if (r > 7.0) return vec4(0.0);
-    float ink = 1.0 - smoothstep(-0.15, 0.25, mark(p, status));
+    if (r > 10.0) return vec4(0.0);
+    // Drawn for a tag of 14 mm, and half as large again, to be read across the room.
+    float ink = 1.0 - smoothstep(-0.15, 0.25, mark(p / 1.5, status));
     vec3 face = mix(vec3(0.16, 0.18, 0.22), vec3(0.93, 0.94, 0.96), ink);
-    float rim = smoothstep(5.8, 6.6, r);
-    return vec4(mix(face, vec3(0.05, 0.06, 0.08), rim * 0.8), 1.0 - smoothstep(6.6, 7.0, r));
+    float rim = smoothstep(8.8, 9.6, r);
+    return vec4(mix(face, vec3(0.05, 0.06, 0.08), rim * 0.8), 1.0 - smoothstep(9.6, 10.0, r));
   }
 
   // The count on the foot of a game owned on more than one platform.

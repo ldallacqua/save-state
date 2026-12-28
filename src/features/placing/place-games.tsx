@@ -1,6 +1,6 @@
 'use client'
 
-import { ArchiveIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveIcon, ChevronDownIcon, Trash2Icon } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
@@ -32,6 +32,12 @@ import { Button } from '@/ui/button'
 import { Checkbox } from '@/ui/checkbox'
 import { ToggleChip } from '@/ui/chip'
 import { cn } from '@/ui/cn'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/ui/dropdown-menu'
 import { Ghost, GhostText, Loading } from '@/ui/ghost'
 import { Progress } from '@/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/select'
@@ -639,12 +645,18 @@ function PlacingList({ handle }: { handle: string }) {
     announceChange({ version: answer.value.version })
   }
 
+  /** The bar goes with the selection, and the focus that was in it to the first row it was of. */
+  const clearSelected = () => {
+    focusNext.current = shown.find((game) => selected.has(game.entryId))?.entryId ?? current
+    setSelected(new Set())
+  }
+
   const placeSelected = async (status: Status) => {
     const ids = sorted.filter((game) => selected.has(game.entryId)).map((game) => game.entryId)
     if (ids.length === 0) return
     const before = new Map(ids.map((id) => [id, statusOf(id)]))
     give(new Map(ids.map((id) => [id, status])))
-    setSelected(new Set())
+    clearSelected()
     const answer = await placeGames(ids, status)
     if (!answer.ok) {
       give(before)
@@ -908,6 +920,7 @@ function PlacingList({ handle }: { handle: string }) {
             {briefly.length > 0 ? (
               <Button
                 variant="ghost"
+                className="h-auto min-h-10 shrink whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
                 onClick={() => setSelected(new Set(briefly.map((game) => game.entryId)))}
               >
                 {t('underAnHour', { count: briefly.length })}
@@ -932,34 +945,44 @@ function PlacingList({ handle }: { handle: string }) {
             className="sticky top-14 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-accent bg-surface-raised p-3 shadow-panel"
           >
             <p className="text-sm font-semibold">{t('selected', { count: selected.size })}</p>
-            <span className="text-sm text-muted max-sm:sr-only">{t('putThem')}</span>
-            {/* On a phone the bar would cover half the list with a button for each: a menu there. */}
-            <Select value="" onValueChange={(value) => void placeSelected(value as Status)}>
-              <SelectTrigger aria-label={t('putThem')} className="w-full sm:hidden">
-                <SelectValue placeholder={t('chooseStatus')} />
-              </SelectTrigger>
-              <SelectContent>
+            <span className="text-sm text-muted max-sm:hidden">{t('putThem')}</span>
+            <Button variant="ghost" size="sm" className="ml-auto" onClick={clearSelected}>
+              {t('clear')}
+            </Button>
+            {/*
+              On a phone the bar would cover half the list with a button for each: a menu there, and
+              not a select, whose closed field takes a letter typed on it as the choice.
+            */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button className="w-full justify-between sm:hidden">
+                  {t('chooseStatus')}
+                  <ChevronDownIcon aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="w-(--radix-dropdown-menu-trigger-width)"
+              >
                 {placements.map((status) => (
-                  <SelectItem key={status} value={status}>
-                    {label(status)}
-                  </SelectItem>
+                  <DropdownMenuItem key={status} onSelect={() => void placeSelected(status)}>
+                    <StatusMark status={status} label={label(status)} />
+                  </DropdownMenuItem>
                 ))}
-              </SelectContent>
-            </Select>
-            <div className="flex flex-wrap gap-2 max-sm:hidden">
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="flex basis-full flex-wrap gap-2 max-sm:hidden">
               {placements.map((status) => (
                 <Button key={status} size="sm" onClick={() => void placeSelected(status)}>
                   <StatusMark status={status} label={label(status)} />
                 </Button>
               ))}
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              {t('clear')}
-            </Button>
           </div>
         ) : null}
 
         {/* The rows lay out by the list's width: the tally beside it narrows it on a desktop. */}
+        <h2 className="sr-only">{t('list')}</h2>
         <ul aria-label={t('list')} className={ROWS}>
           {shown.map((game, at) => (
             <Row

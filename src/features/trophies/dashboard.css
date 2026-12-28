@@ -896,11 +896,14 @@
 
   .trophy-ledger-game {
     color: var(--text);
+    /* In a line of text, so told from it by more than its color. */
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
     text-underline-offset: 0.2em;
   }
 
   .trophy-ledger-game:hover {
-    text-decoration-line: underline;
+    text-decoration-color: currentColor;
   }
 
   .trophy-badge {

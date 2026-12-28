@@ -645,7 +645,7 @@
         "completed": "a gold seal on its corner",
         "dropped": "leans against its neighbor",
         "someday": "set back, in shade",
-        "played": "a tag with a controller: played, with no goal left",
+        "played": "a tag with a controller: no goal left in it",
         "wishlist": "an outline, its cover faint",
         "unsorted": "a tag with an inbox: came in from a sync, not placed yet",
         "digital": "the cover alone, with no case",
@@ -659,7 +659,7 @@
         "completed": "a check",
         "dropped": "a struck-out circle",
         "someday": "a clock",
-        "played": "a controller: played, with no goal left",
+        "played": "a controller: no goal left in it",
         "wishlist": "a bookmark; its cover faint, in a dashed outline",
         "platforms": "the platforms it's on, at the cover's foot when you point at it or Tab to it; on a touch screen, open the game to see them",
         "unsorted": "an inbox: came in from a sync, not placed yet"

@@ -272,6 +272,25 @@ describe('PlaceGames', () => {
     expect(within(tally()).getByText('3 games left to place.')).toBeInTheDocument()
   })
 
+  it('offers a phone the statuses in a menu, which a letter typed on its button does not choose from', async () => {
+    const user = userEvent.setup()
+    renderWithIntl(<PlaceGames />)
+    await screen.findByRole('list', { name: 'Unsorted games' })
+    await user.click(screen.getByRole('button', { name: 'Select the 2 games under an hour' }))
+
+    const open = screen.getByRole('button', { name: 'Choose a status' })
+    open.focus()
+    await user.keyboard('d')
+    expect(patches()).toEqual([])
+    expect(open).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('menuitem', { name: 'On Hold' }))
+    await waitFor(() => expect(notices.at(-1)?.message).toBe('Put 2 games in On Hold.'))
+    // The bar is gone, and the focus with it goes to the first of the games it was of.
+    await waitFor(() => expect(within(rowOf('Celeste')).getByRole('checkbox')).toHaveFocus())
+  })
+
   it('puts each game back as it was on Undo, one placed alone before included', async () => {
     const user = userEvent.setup()
     renderWithIntl(<PlaceGames />)
