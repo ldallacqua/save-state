@@ -19,14 +19,13 @@ Um jogo que é as duas coisas segue a regra do arquivado: fica sempre em Ocultos
 
 ## Por que este jogo está em Ocultos?
 
-```mermaid
-flowchart TD
-  A["O jogo está em Ocultos na Steam"] --> B{"Está arquivado<br/>no Save State?"}
-  B -- Sim --> C["É por isso.<br/>Só sai quando você o tirar do arquivo lá"]
-  B -- Não --> D{"É adulto ou privado, e os<br/>jogos estão escondidos agora?"}
-  D -- Sim --> E["O plugin colocou, com Esconder em<br/>outros aparelhos ligado.<br/>Sai quando você mostrar os jogos"]
-  D -- Não --> F["Você ocultou à mão.<br/>Fica até você tirar"]
-```
+Pare no primeiro "sim".
+
+| | O jogo… | Então | Sai de lá quando você… |
+| --- | --- | --- | --- |
+| 1 | está arquivado no Save State? | É por isso | o tira do arquivo no Save State |
+| 2 | é adulto ou privado, os jogos estão escondidos agora e **Esconder em outros aparelhos** está ligado? | O plugin colocou | mostra os jogos |
+| 3 | não é nenhum dos dois? | Você ocultou à mão | o tira de Ocultos na Steam |
 
 ## O que você faz e o que acontece
 

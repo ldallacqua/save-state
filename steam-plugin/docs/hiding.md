@@ -19,14 +19,13 @@ A game that is both follows the archived rule: it is always in Hidden.
 
 ## Why is this game in Hidden?
 
-```mermaid
-flowchart TD
-  A["The game is in Steam's Hidden"] --> B{"Is it archived<br/>on Save State?"}
-  B -- Yes --> C["That is why.<br/>It leaves only when you take it out of the archive there"]
-  B -- No --> D{"Is it adult or private, and<br/>are games being hidden now?"}
-  D -- Yes --> E["The extension put it there, with<br/>Hide on other devices on.<br/>It leaves when you show the games"]
-  D -- No --> F["You hid it by hand.<br/>It stays until you take it out"]
-```
+Stop at the first "yes".
+
+| | Is the game… | Then | It leaves when you… |
+| --- | --- | --- | --- |
+| 1 | archived on Save State? | That is why | take it out of the archive on Save State |
+| 2 | adult or private, with games being hidden now and **Hide on other devices** on? | The extension put it there | show the games |
+| 3 | neither? | You hid it by hand | take it out of Hidden in Steam |
 
 ## What you do, and what happens
 
