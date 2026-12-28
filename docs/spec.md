@@ -85,7 +85,7 @@ language the browser asks for.
 | `/en/sign-in` | Sign-in, with an email address or handle, and a password |
 | `/en/settings` | Settings ([section 2.1](#21-settings)): every page below, by whose it is, each with what it holds. A phone starts here |
 | `/en/settings/profile` | The account's: the shelf's name and handle |
-| `/en/settings/privacy` | Privacy & content: who can see the shelf and hiding my private games from myself (the account's, 11.1), and hiding adult games (this device's, 3.13) |
+| `/en/settings/privacy` | Privacy & content: who can see the shelf and hiding my private games, adult ones with them (the account's, 11.1); signed out, hiding adult games (this device's, 3.13) |
 | `/en/settings/platforms` | The account's: the platforms it syncs from ([section 4.4](#44-from-a-store-or-console)), and the computers with Save State for Steam ([section 4.8](#48-scores-and-private-games-in-steam)) |
 | `/en/settings/security` | The account's: the password, signing out everywhere, and, last, deleting the account |
 | `/en/settings/appearance` | This device's: the theme, the colors ([section 9](#9-themes)), the language and experimental views (3.6) |
@@ -765,8 +765,11 @@ mostrar esses games."
   for the games already cached as the daily refresh reaches them, about a hundred a day, so an
   Adults Only game not Erotic too is known within days. The ESRB gives AO for violence too
   (Hatred, Thrill Kill): those count, as the owner asked for Adults Only.
+- **Signed in, my account's switch covers them** (changed 28 Dec 2026): Hide private games (11.1) hides
+  adult games too, everywhere I am signed in, and I have no second switch. An adult game of mine
+  that I make public myself stays on my screen. The rest of this section is for whoever is signed out.
 - **One switch, Hide adult games on this device** (Esconder jogos adultos neste aparelho), on
-  my settings, in a section of its own, Adult games, after Experimental views (3.6), with a
+  the settings, in a section of its own, Adult games, after Experimental views (3.6), with a
   line that says which games it hides. No shelf has a button or a key for it, so nothing beside
   a shelf shows that anything is hidden, or offers to. It began as a button in the library's
   row of controls, shown only on a shelf with an adult game, and `H`; the owner moved it on 28
@@ -775,8 +778,7 @@ mostrar esses games."
 - **Remembered on this device,** like 2D or 3D, before the first paint: a reload, a new visit
   and every page keep it until it is switched off. It is not in the address, so a link I share
   shows the person who opens it what they chose. It belongs to whoever is at this screen, so it
-  is per device, not per account, and holds on every shelf seen on it. Hiding my private games
-  from myself is the account's instead (11.1).
+  is per device, not per account, and holds on every shelf seen on it.
 - **While it is on, adult games are drawn nowhere:** not on the shelf, the wall, the list,
   3D, the trophy wall, the placing page, or in the search inside the library, and never drawn
   first and taken away. The counts, the stats line and the stats leave them out, so the numbers
@@ -786,11 +788,9 @@ mostrar esses games."
   on a shelf is a sign that something is.
 - **A game's own page,** reached by its address while it is on, is "not found", in the words of an
   address with no game (changed 26 Dec 2026; it said the game was hidden, and offered to show it).
-- **Hide now** (11.1), in the header, turns it on too, on every device the account is on. Only the
-  switch turns it off, each device its own.
-- **A visitor** to a public shelf who has an account has the same switch, on their own account
-  page, for their device; one with no account has none. Until it is on, adult games show, for
-  everyone.
+- **Hide now** (11.1), in the header, hides them too, on every device the account is on.
+- **A visitor** to a public shelf finds the switch in Settings, for their device, or their account's
+  when signed in. Until it is on, adult games show, for everyone.
 
 **Done when**
 
@@ -1370,9 +1370,9 @@ the source of truth. How: [ADR 013](adr/013-steam-plugin-account.md).
 
 - **Connecting.** The plugin shows a code and opens `/connect` with it. The page shows the computer's name and
   the code, warns to allow only what I started myself, and says what it will be able to do: read my games'
-  scores and change them; see which games are private or archived, make games private, and be told of Hide now, when it asks
-  for that; and nothing else. A computer connected before private games came goes on with scores alone until I
-  allow it again. Signed out, I sign in and come back to the same code. Without a
+  scores and change them; when it asks for that, see which games are private or archived, make them private or
+  public, archive them, and hide or show them everywhere; and nothing else. A computer connected before private
+  games came, or before they went both ways, goes on with scores alone until I allow it again. Signed out, I sign in and come back to the same code. Without a
   code, or with one that is over, I type it.
 - **My computers.** Settings > Platforms lists each one, when it was connected and last used, and disconnects
   it after asking. Nothing changes in either place.
@@ -1381,14 +1381,18 @@ the source of truth. How: [ADR 013](adr/013-steam-plugin-account.md).
   is sent once I add it.
 - **Hidden in Steam, private here** (the owner, 25 Dec 2026: "Um jogo escondido pelo plugin deve ficar privado no
   save state"). A game the plugin hides becomes private (11.1), and one that is private here is hidden there. The
-  plugin never makes a game public: I do that on its page, and it stays public. A game not in my library comes in
-  private when I add it.
+  other way too (28 Dec 2026): made public here, it is no longer hidden there, adult or not; unmarked as private in
+  Steam, it is public here again if it was Steam that made it private. A game not in my library comes in private
+  when I add it.
 - **Archived here, in Steam's Hidden** (the owner, 26 Dec 2026). Steam has no archive, so a game archived here (7.4)
   goes to Hidden there and stays: showing hidden games again does not bring it back, and one taken out of Hidden
-  is put back. Bringing it back here takes it out, unless I had hidden it in Steam myself.
-- **Hide now** (11.1), pressed in Steam or here, hides in both, and on every other computer when it next looks.
+  is put back. Bringing it back here takes it out. A game I hide in Steam with its own Hide is archived here; those
+  already there when I connect are counted in the first sync, and archived once I say so.
+- **Hiding and showing** (11.1), in Steam or here, holds in both, and on every other computer when it next looks. A
+  "show" that arrives late, from a computer that was offline, does not undo a later hiding: that computer hides them
+  again and says how to show them. "Hide when Steam starts" is that computer's alone.
 - **Nothing before I say so.** The first sync shows, in Steam, how many scores go each way and how many games
-  become private, and waits.
+  become private, are archived or go to Hidden, and waits.
 - **Quietly.** Private games' scores are kept in step as any other's, and no page, count or message says that
   any of them is private.
 
@@ -2570,10 +2574,10 @@ privado. Ou seja, so eu vejo ele no meu shelf."
 - **A sync** never changes it, and the games it adds are not private.
 - **Hidden from me too** (built 26 Dec 2026). The owner asked on 26 Dec 2026 for "uma nova
   configuração que esconde os jogos privados no save state tbm. Essa configuração pode ser feita a
-  level de conta." **Hide private games on your own shelf** (Esconder jogos privados na sua própria
-  estante) is a switch in Settings, Privacy & content, between who can see the shelf and adult
-  games. It is off until I turn it on, saved at once, and the account's, not the device's: it holds
-  wherever I sign in.
+  level de conta." **Hide private games** (Esconder jogos privados) is a switch in Settings,
+  Privacy & content, after who can see the shelf. Since 28 Dec 2026 it covers adult games (3.13) as
+  well, except one I make public myself. It is off until I turn it on, saved at once, and the
+  account's, not the device's: it holds wherever I sign in, and in my connected Steam (4.8).
   - **While it is on, my private games are nowhere of mine:** not on the shelf in any view, the
     trophy wall, the duel, a filter's values, Organize and its count in the header, or in what my own
     assistant reads (MCP); no count or stat has them, `is:private` finds none, and nothing says how
@@ -2597,13 +2601,14 @@ privado. Ou seja, so eu vejo ele no meu shelf."
     lugares. Inclsuive precisamos de um botão de panico no save state." An eye struck through, first
     on the right of the header on every page, there only while I am signed in and this device shows a
     private or an adult game of mine; with none, or with them hidden, there is no sign of it. One
-    press, no question: this setting goes on for the account and adult games are hidden (3.13) here,
+    press, no question: this setting goes on for the account, here,
     on my other browsers within a minute of being looked at, and in Steam (4.8). It happens on the
     screen before the server answers. A private or adult game's page gives way to my shelf, and a
     notice that names a game goes. Offline it hides all the same and is told to the account later;
     only this setting says "Not saved to your account yet."
-  - **Nothing shows again by itself.** Hidden everywhere, each is shown again where its switch is:
-    private games here, for the account; adult games on each device.
+  - **Shown again, they are shown everywhere** (changed 28 Dec 2026). The owner: "pode ser todos os
+    lugares. Dessa forma as coisas ficam mais sincronizadas corretamente." Turning this setting off, or
+    showing them in Steam, holds for the account: this browser at once, others at their next look.
   - **A linked account's counts and lists** in Settings leave them out: games on the shelf, waiting
     to be placed, no longer listed, and with achievements read.
   - **Making a game private while it is on** takes it away with a notice that says only "Saved."
@@ -2903,7 +2908,7 @@ Made on 25 Oct 2026 for the five sections not built yet (3.12, 3.13, 7.4, 7.5, 1
 | 17 | Archiving asks nothing and offers Undo; removing still asks | Both ask |
 | 18 | An archived game's address is not found, to me too: I bring it back to look at it | Its own account sees its page, marked archived |
 | 19 | Adult is IGDB's Erotic theme or the ESRB's Adults Only | Also IGDB's keywords for sexual content, or a mark of my own per game |
-| 20 | Hiding adult games is per device, and off until turned on, for visitors too | Per account, or on by default for visitors |
+| 20 | Hiding adult games is the account's, with private games; signed out, per device. Off until turned on, for visitors too | Per account, or on by default for visitors |
 | 21 | Nothing counts the hidden adult games, and from 28 Oct 2026 nothing on a shelf is a sign of them: the switch is in Settings, on Privacy & content | Say how many are hidden |
 | 22 | IGDB's results when adding a game are not hidden: they are not the shelf's games, and it is me typing | Hidden too, which needs every result's themes and age ratings |
 | 23 | A wished game stays on the Not owned shelf, in the case of the platform I want it on | It stands, outlined, on that platform's shelf |
