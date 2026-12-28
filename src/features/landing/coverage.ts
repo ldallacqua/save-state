@@ -65,8 +65,8 @@ export const landingCoverage: Record<string, Coverage> = {
     left: 'A quality of every page, not a reason to choose Save State.',
   },
   '3.12': {
-    title: 'Someday and Retired',
-    left: 'Two quieter statuses, in the status row only once a game has one (decision 15).',
+    title: 'Up Next, On Hold, Someday and Played',
+    left: 'Four quieter statuses, in the status row only once a game has one (decision 15).',
   },
   '3.13': {
     title: 'Hiding adult games',

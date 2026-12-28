@@ -2,13 +2,15 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 
 import type { ShelfItem } from '@/domain/library/group'
 import type { LibraryGame, LibraryPlatform } from '@/domain/library/library'
-import type { Status } from '@/domain/library/values'
+import { statuses, type Status } from '@/domain/library/values'
 
 import { LibrarySkeleton } from './library-skeleton'
 import MarksList from './marks-list'
 import { MarksKey } from './marks-key'
 import { PulledGame } from './pulled-game'
 import { ShelfGrid } from './shelf-grid'
+import { StatusMark } from './status-mark'
+import { StatusTag } from './status-tag'
 import { StatsLine } from './stats-line'
 import { Toolbar } from './toolbar'
 import { WallView } from './wall-view'
@@ -93,7 +95,9 @@ const states: ShelfItem[] = [
   stand(game(3, 'dropped')),
   stand(game(4, 'wishlist', { copies: [] })),
   stand(game(7, 'someday')),
-  stand(game(8, 'retired')),
+  stand(game(8, 'played')),
+  stand(game(10, 'up-next')),
+  stand(game(11, 'on-hold')),
   stand(game(9, 'unsorted')),
   stand(game(5, 'backlog', { copies: [{ platform: 167, format: 'digital' }] })),
   stand(
@@ -124,8 +128,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Backlog, playing, completed, dropped, wishlist, someday, retired, unsorted, a download, and a game
- * owned twice.
+ * Backlog, playing, completed, dropped, wishlist, someday, played, up next, on hold, unsorted, a
+ * download, and a game owned twice.
  */
 export const BoxStates: Story = {
   render: () => (
@@ -144,6 +148,25 @@ export const BoxStates: Story = {
       onOpen={() => undefined}
       onLeave={() => undefined}
     />
+  ),
+}
+
+/** Every status's mark at the size a list draws it, and the tag of each that has one: told apart by shape. */
+export const StatusMarks: Story = {
+  render: () => (
+    <ul className="grid w-fit grid-cols-[auto_auto_auto] items-center gap-x-6 gap-y-3 text-sm">
+      {statuses.map((status) => (
+        <li key={status} className="col-span-3 grid grid-cols-subgrid items-center">
+          <StatusMark status={status} label={status} iconOnly />
+          <span className="marks-swatch">
+            <span className="marks-box" data-status={status}>
+              <StatusTag status={status} />
+            </span>
+          </span>
+          <span>{status}</span>
+        </li>
+      ))}
+    </ul>
   ),
 }
 

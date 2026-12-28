@@ -186,11 +186,13 @@ describe('sorting (spec 6)', () => {
     ])
   })
 
-  it('status, with Someday after Backlog and Retired after Completed (spec 3.12)', () => {
+  it('status, in its own order (spec 3.12)', () => {
     const more = [
       ...games,
-      testGame('Path of Exile', { status: 'retired' }),
+      testGame('Path of Exile', { status: 'played' }),
       testGame('Okami', { status: 'someday' }),
+      testGame('Celeste', { status: 'on-hold' }),
+      testGame('Tunic', { status: 'up-next' }),
       testGame('Returnal', { status: 'dropped' }),
       testGame('Portal', { status: 'unsorted' }),
     ]
@@ -198,11 +200,13 @@ describe('sorting (spec 6)', () => {
       sortGames(more, { key: 'status', descending: false }, 'en').map((game) => game.status),
     ).toEqual([
       'playing',
+      'up-next',
       'backlog',
+      'on-hold',
       'someday',
       'completed',
       'completed',
-      'retired',
+      'played',
       'dropped',
       'wishlist',
       'unsorted',

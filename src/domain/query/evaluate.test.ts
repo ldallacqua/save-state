@@ -428,20 +428,24 @@ describe('counts beside every value (spec 5.4)', () => {
   it('count what each value would match, given everything else that is active', () => {
     expect(counts('', 'status')).toEqual({
       playing: 1,
+      'up-next': 0,
       backlog: 1,
+      'on-hold': 0,
       someday: 0,
       completed: 3,
-      retired: 0,
+      played: 0,
       dropped: 1,
       wishlist: 1,
       unsorted: 0,
     })
     expect(counts('genre:rpg', 'status')).toEqual({
       playing: 0,
+      'up-next': 0,
       backlog: 1,
+      'on-hold': 0,
       someday: 0,
       completed: 1,
-      retired: 0,
+      played: 0,
       dropped: 1,
       wishlist: 0,
       unsorted: 0,

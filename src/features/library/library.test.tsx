@@ -211,11 +211,16 @@ describe('GameBox (spec 3.2: state is never shown by color alone)', () => {
     expect(box(item()).querySelector('.game-seal')).toBeNull()
   })
 
-  it('wears a square tag when retired, and says so (spec 3.12)', () => {
-    const retired = box(item({ status: 'retired' }))
-    expect(retired.querySelector('.game-tag')).not.toBeNull()
-    expect(retired.querySelector('.game-seal')).toBeNull()
-    expect(retired).toHaveAccessibleName('Hades (2020), PS5, Physical, Retired')
+  it.each([
+    ['up-next', 'Up Next'],
+    ['on-hold', 'On Hold'],
+    ['played', 'Played'],
+    ['unsorted', 'Unsorted'],
+  ] as const)('wears a square tag when %s, and says so (spec 3.12)', (status, name) => {
+    const tagged = box(item({ status }))
+    expect(tagged.querySelector('.game-tag svg')).not.toBeNull()
+    expect(tagged.querySelector('.game-seal')).toBeNull()
+    expect(tagged).toHaveAccessibleName(`Hades (2020), PS5, Physical, ${name}`)
   })
 
   it('wears a lock when only its owner sees it, and says so (spec 11.1)', () => {
@@ -1098,17 +1103,19 @@ describe('the key to the marks (review 01, finding 11)', () => {
     const terms = within(dialog).getAllByRole('term').map(heard)
     expect(terms).toEqual([
       'Playing',
+      'Up Next',
       'Backlog',
-      'Completed',
-      'Dropped',
+      'On Hold',
       'Someday',
-      'Retired',
+      'Completed',
+      'Played',
+      'Dropped',
       'Wishlist',
       'Unsorted',
       'Digital',
       'More than one platform',
     ])
-    expect(within(dialog).getAllByRole('definition')[7]).toHaveTextContent(
+    expect(within(dialog).getAllByRole('definition')[9]).toHaveTextContent(
       'a tag with an inbox: came in from a sync, not placed yet',
     )
   })

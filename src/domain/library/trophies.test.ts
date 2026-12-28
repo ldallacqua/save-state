@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ownedOn, testGame, testLibrary, testPlatform } from '@/domain/library/testing'
 import { trophyWall } from '@/domain/library/trophies'
+import type { Status } from '@/domain/library/values'
 
 const ps5 = testPlatform(167, 'ps5', 'playstation', 'PlayStation 5')
 const pc = testPlatform(6, 'pc', 'pc', 'PC')
@@ -122,8 +123,8 @@ describe('its stats', () => {
     expect(trophyWall(library, 2026).hidden).toBeUndefined()
   })
 
-  it('counts a retired game’s hours, and it in nothing finished (spec 3.12)', () => {
-    const endless = testGame('Path of Exile', { status: 'retired', minutes: 60 * 200, rating: 80 })
+  it('counts the hours of a game I only played, and it in nothing finished (spec 3.12)', () => {
+    const endless = testGame('Path of Exile', { status: 'played', minutes: 60 * 200, rating: 80 })
     const someday = testGame('Okami', { status: 'someday' })
     const { stats: more, years } = trophyWall(
       testLibrary([...library.games, endless, someday], { platform: [ps5, pc] }),
@@ -131,12 +132,27 @@ describe('its stats', () => {
     )
     expect(more.hours).toBe(stats.hours + 200)
     expect(more.finished).toBe(stats.finished)
-    // It had no end to reach: the share of started games finished is as it was.
+    // I had no end in mind for it: the share of started games finished is as it was.
     expect(more.finishedShare).toBeCloseTo(3 / 5)
     expect(more.longest).toEqual(stats.longest)
     expect(years.flatMap((year) => year.trophies).map((trophy) => trophy.slug)).not.toContain(
       'path-of-exile',
     )
+  })
+})
+
+describe('games waiting and games on hold (spec 3.12)', () => {
+  it('counts one on hold as started, and one up next as not', () => {
+    const share = (...statuses: Status[]) =>
+      trophyWall(
+        testLibrary([
+          finished('Hades', '2025-01-01'),
+          ...statuses.map((status) => testGame(`A ${status} game`, { status })),
+        ]),
+        2026,
+      ).stats.finishedShare
+    expect(share('up-next')).toBe(1)
+    expect(share('on-hold')).toBeCloseTo(1 / 2)
   })
 })
 

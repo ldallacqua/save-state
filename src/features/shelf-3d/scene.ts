@@ -161,11 +161,12 @@ const STATUS_CODE: Record<Status, number> = {
   completed: 2,
   dropped: 3,
   wishlist: 4,
-  // Drawn as a backlog game is: the shader marks only completed, retired and wishlist games.
   unsorted: 5,
-  retired: 6,
+  played: 6,
   // Its mark is where it stands, set back.
   someday: 7,
+  'up-next': 8,
+  'on-hold': 9,
 }
 
 type ShapeMesh = {

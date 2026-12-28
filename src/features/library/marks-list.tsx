@@ -1,27 +1,13 @@
 'use client'
 
-import { CheckIcon, InboxIcon, InfinityIcon, LockIcon } from 'lucide-react'
+import { CheckIcon, LockIcon } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import type { Status } from '@/domain/library/values'
-import { StatusMark } from './status-mark'
+import { statuses, type Status } from '@/domain/library/values'
 
-/**
- * Every status has a mark, in the order a shelf shows them most. Unsorted, which a sync's games
- * are, last: on the shelf it once had none, and stood as Backlog does (step 10's review, 01,
- * finding 55).
- */
-const marks = [
-  'playing',
-  'backlog',
-  'completed',
-  'dropped',
-  'someday',
-  'retired',
-  'wishlist',
-  'unsorted',
-] as const satisfies readonly Status[]
+import { StatusMark } from './status-mark'
+import { StatusTag } from './status-tag'
 
 /** A box in small, standing as a box of that status stands, with the shelf's own marks on it. */
 function Swatch({ status, loose }: { status?: Status; loose?: boolean }) {
@@ -34,16 +20,7 @@ function Swatch({ status, loose }: { status?: Status; loose?: boolean }) {
             <CheckIcon />
           </span>
         ) : null}
-        {status === 'retired' ? (
-          <span className="game-tag">
-            <InfinityIcon />
-          </span>
-        ) : null}
-        {status === 'unsorted' ? (
-          <span className="game-tag">
-            <InboxIcon />
-          </span>
-        ) : null}
+        {status ? <StatusTag status={status} /> : null}
       </span>
     </span>
   )
@@ -85,7 +62,7 @@ export default function MarksList({
     <dl className="grid grid-cols-[minmax(2.5rem,auto)_1fr] gap-x-4 gap-y-3 text-sm">
       {view === 'shelf' ? (
         <>
-          {marks.map((status) =>
+          {statuses.map((status) =>
             row(<Swatch status={status} />, t(`status.${status}`), t(`marks.shelf.${status}`)),
           )}
           {row(<Swatch loose />, t('format.digital'), t('marks.shelf.digital'))}
@@ -101,7 +78,7 @@ export default function MarksList({
         </>
       ) : (
         <>
-          {marks.map((status) =>
+          {statuses.map((status) =>
             row(
               // Its word is beside it: hidden here, so it isn't said twice.
               <span aria-hidden="true">

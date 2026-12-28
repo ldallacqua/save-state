@@ -115,11 +115,11 @@ export type TrophyStats = {
 }
 
 /**
- * Begun, whether or not finished: backlog, someday and wishlist games are not.
- * Nor is a retired one: it had no end to reach, so it neither raises nor
- * lowers the share finished (spec 3.12).
+ * Begun, whether or not finished: up next, backlog, someday and wishlist games
+ * are not. Nor is a played one: I had no end in mind for it, so it neither
+ * raises nor lowers the share finished (spec 3.12).
  */
-const STARTED: ReadonlySet<Status> = new Set(['playing', 'completed', 'dropped'])
+const STARTED: ReadonlySet<Status> = new Set(['playing', 'on-hold', 'completed', 'dropped'])
 
 /** A genre's share finished is said only once this many of it were started. */
 export const SHARE_FROM = 5

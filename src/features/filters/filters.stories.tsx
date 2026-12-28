@@ -72,6 +72,26 @@ function Status() {
 
 export const StatusRowStory: Story = { name: 'Status row', render: () => <Status /> }
 
+const everyCount = { ...counts, 'up-next': 5, 'on-hold': 8, someday: 41, played: 27, unsorted: 12 }
+
+function EveryStatus() {
+  const [value, setValue] = useState<Status | 'all'>('all')
+  return (
+    <StatusRow
+      value={value}
+      counts={everyCount}
+      onShelf={['up-next', 'on-hold', 'someday', 'played', 'unsorted']}
+      onChange={setValue}
+    />
+  )
+}
+
+/** On a shelf that uses all ten, the row scrolls where it does not fit. */
+export const StatusRowEvery: Story = {
+  name: 'Status row, every status',
+  render: () => <EveryStatus />,
+}
+
 function Sorting() {
   const [sort, setSort] = useState<Sort>({ key: 'rating', descending: true })
   const [open, setOpen] = useState(false)

@@ -130,11 +130,11 @@ export const readDate = (text: string): string | undefined => (isDate(text) ? te
 
 /** The word a list value is kept as: lower case, and IGDB's long names in their short form. */
 export const listValue = (key: ListKey, text: string): string | undefined => {
-  const word = text.toLowerCase()
-  if (!WORD.test(word)) return undefined
+  const typed = text.toLowerCase()
+  if (!WORD.test(typed)) return undefined
+  const word = longNames[key]?.[typed] ?? typed
   const closed = closedValues[key]
-  if (closed && !closed.includes(word)) return undefined
-  return longNames[key]?.[word] ?? word
+  return closed && !closed.includes(word) ? undefined : word
 }
 
 class Parser {

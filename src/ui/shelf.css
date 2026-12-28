@@ -285,7 +285,7 @@
     stroke-width: 3;
   }
 
-  /* Retired: a matte square tag where Completed has its round foil seal. */
+  /* Up Next, On Hold, Played and Unsorted: a matte square tag where Completed has its round foil seal. */
   .game-tag {
     position: absolute;
     top: -0.25rem;
@@ -308,6 +308,12 @@
     width: 0.75rem;
     height: 0.75rem;
     stroke-width: 2.5;
+  }
+
+  /* A pause sign's bars are outlines, which close up at this size: filled, they stay two. */
+  .game-tag .lucide-pause {
+    fill: currentColor;
+    stroke-width: 0.5;
   }
 
   /*

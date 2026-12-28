@@ -13,7 +13,7 @@ type StatusRowProps = {
   value: Status | 'all' | undefined
   /** Games per status, given the rest of the filter. Unknown until the library has arrived. */
   counts?: Partial<Record<Status, number>>
-  /** Of the statuses shown only while used (Someday, Retired, Unsorted), those the shelf has, whatever the filter matches. */
+  /** Of the statuses shown only while used (Up Next, On Hold, Someday, Played, Unsorted), those the shelf has, whatever the filter matches. */
   onShelf?: readonly Status[]
   onChange: (status: Status | 'all') => void
 }
@@ -22,7 +22,7 @@ type StatusRowProps = {
 const EDGE_PX = 16
 
 /**
- * All, Playing, Backlog, Completed, Dropped, Wishlist; Someday and Retired
+ * All, Playing, Backlog, Completed, Dropped, Wishlist; Up Next, On Hold, Someday and Played
  * while a game has one, and Unsorted while a sync's games wait (spec 3.1,
  * 3.12): the commonest filter gets the shortest path.
  * One tap sets the status, in every group of the filter; All takes it away.
@@ -70,7 +70,7 @@ export function StatusRow({ value, counts, onShelf, onChange }: StatusRowProps) 
       {statuses.map((status) => {
         const count = counts?.[status]
         // Only a shelf a sync brought games into has unsorted ones, and only a shelf that uses
-        // Someday or Retired has those: elsewhere each would always say 0. Where the shelf has
+        // one of them has those: elsewhere each would always say 0. Where the shelf has
         // some, it stays while a filter matches none of them, saying 0.
         const occasional = (occasionalStatuses as readonly Status[]).includes(status)
         if (occasional && !count && !onShelf?.includes(status) && value !== status) return null

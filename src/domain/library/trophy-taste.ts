@@ -107,14 +107,14 @@ export type SeriesProgress = {
   /** Its value in the filter language: `franchise:{slug}`, `series:{slug}`. */
   slug: string
   finished: number
-  /** Its games on the shelf: wishlist games are not had, and a retired one had no end to reach. */
+  /** Its games on the shelf: wishlist games are not had, and a played one had no end in mind. */
   total: number
   /** By release, then title. */
   games: (StatGame & { status: Status; year?: number })[]
 }
 
 /** Not counted in a series: not had yet, or with no end to reach (spec 3.12). */
-const OUTSIDE: ReadonlySet<Status> = new Set(['wishlist', 'retired'])
+const OUTSIDE: ReadonlySet<Status> = new Set(['wishlist', 'played'])
 
 /**
  * How far through each series and franchise on the shelf I am: those with

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { linkBetween } from '@/domain/library/family'
 import type { Library } from '@/domain/library/library'
 import { decodeLibrary, encodeLibrary } from '@/domain/library/snapshot'
-import { statuses } from '@/domain/library/values'
+import { statuses, type Status } from '@/domain/library/values'
 import type { Db } from '@/server/db/client'
 import { entries, games, users } from '@/server/db/schema'
 import { readLibrary } from '@/server/library/read'
@@ -62,11 +62,12 @@ describe('planSeed', () => {
     const counts = Object.fromEntries(
       statuses.map((status) => [status, planned.filter((e) => e.status === status).length]),
     )
-    // Only a sync brings games in unsorted, and the sample library was never synced. Someday
-    // and Retired came later and are left out of it, so the numbers the browser tests count
-    // on the sample shelf stay as they were.
+    // Only a sync brings games in unsorted, and the sample library was never synced. The
+    // others left out came later, so the numbers the browser tests count on the sample shelf
+    // stay as they were.
+    const later = new Set<Status>(['unsorted', 'someday', 'played', 'up-next', 'on-hold'])
     for (const status of statuses) {
-      if (status === 'unsorted' || status === 'someday' || status === 'retired') {
+      if (later.has(status)) {
         expect(counts[status]).toBe(0)
       } else expect(counts[status]).toBeGreaterThan(0)
     }

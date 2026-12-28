@@ -26,6 +26,7 @@ import { join, resolve } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
+import { statusCodes } from '../src/domain/library/values.ts'
 import { routing, type Locale } from '../src/i18n/routing.ts'
 import { MOCK_OWNER } from '../src/server/mocks/owner.ts'
 import { BASE_URL } from './lib/budgets.ts'
@@ -553,6 +554,56 @@ const sourceScenes: Scene[] = [
   },
 ]
 
+/** The sample shelf with its games in every status by turns: by hand it uses five of them. */
+const everyStatus = async (page: Page) => {
+  await page.route('**/api/v1/me/library', async (route) => {
+    const file = (await (await route.fetch()).json()) as { games: unknown[][] }
+    file.games.forEach((row, at) => {
+      row[2] = at % statusCodes.length
+    })
+    await route.fulfill({ json: file })
+  })
+  await page.reload()
+  await page
+    .getByText(/^(On Hold|Pausado)/)
+    .first()
+    .waitFor({ state: 'attached' })
+  // The first screen comes drawn from the server, with the statuses it had: a filter draws it anew.
+  await page
+    .getByRole('main')
+    .getByRole('searchbox')
+    .or(page.getByRole('main').getByRole('combobox', { name: /search|busc/i }))
+    .first()
+    .fill('status:up-next,on-hold,someday,played,dropped,unsorted')
+  await page.waitForTimeout(1200)
+}
+
+/** Games waiting for a status in Organize: the sample shelf, kept by hand, has none. */
+const gamesToPlace = async (page: Page) => {
+  const titles = ['Balatro', 'Baldur’s Gate 3', 'Hollow Knight: Silksong', 'Rocket League', 'Tunic']
+  await page.route('**/api/v1/me/unsorted', async (route) => {
+    const file = (await (await route.fetch()).json()) as {
+      platforms: { id: number }[]
+      tally: Record<string, number>
+    }
+    const games = titles.map((title, at) => ({
+      entryId: `waiting-${at}`,
+      slug: `waiting-${at}`,
+      title,
+      year: 2017 + at,
+      addedOn: '2026-12-01',
+      minutes: at * 340,
+      platforms: file.platforms.slice(0, 1).map((each) => each.id),
+      played: [],
+    }))
+    await route.fulfill({
+      json: { ...file, games, tally: { ...file.tally, unsorted: games.length } },
+    })
+  })
+  await page.reload()
+  await page.getByRole('checkbox').nth(1).waitFor()
+}
+
 /** Every screen the review knows, by the name docs/ui-review.md gives it. */
 const screens: Screen[] = [
   { name: 'home', path: '' },
@@ -656,6 +707,9 @@ const screens: Screen[] = [
     scenes: [
       { name: 'open' },
       { name: 'filtered', path: `${SHELF}?q=${encodeURIComponent(A_FILTER)}` },
+      { name: 'statuses', act: everyStatus },
+      { name: 'statuses-wall', path: `${SHELF}?view=wall`, act: everyStatus },
+      { name: 'statuses-list', path: `${SHELF}?view=list`, act: everyStatus },
       {
         name: 'hide-now',
         act: async (page) => {
@@ -719,7 +773,25 @@ const screens: Screen[] = [
       },
     ],
   },
-  { name: 'unsorted', path: '/account/unsorted', who: 'owner' },
+  {
+    name: 'unsorted',
+    path: '/account/unsorted',
+    who: 'owner',
+    scenes: [
+      { name: 'open' },
+      { name: 'waiting', act: gamesToPlace },
+      {
+        // Two games chosen: the bar that gives them one status.
+        name: 'selected',
+        act: async (page) => {
+          await gamesToPlace(page)
+          const boxes = page.getByRole('main').getByRole('listitem').getByRole('checkbox')
+          await boxes.first().click()
+          await boxes.nth(1).click()
+        },
+      },
+    ],
+  },
   { name: 'hours', path: '/account/hours', who: 'owner' },
   { name: 'archived', path: '/account/archived', who: 'owner' },
   {

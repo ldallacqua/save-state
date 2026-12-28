@@ -270,6 +270,9 @@ describe('writing a filter back as text', () => {
   it('writes one spelling for each meaning', () => {
     expect(canonical('  Genre:RPG   Zelda ')).toBe('genre:rpg Zelda')
     expect(canonical('genre:role-playing-rpg')).toBe('genre:rpg')
+    // Named Retired until 28 Dec 2026: an address or a shelf that says so still finds them.
+    expect(canonical('status:retired')).toBe('status:played')
+    expect(canonical('status:up-next')).toBe('status:up-next')
     expect(canonical('owned:ps5 format:physical OR rating:>=9')).toBe(
       '(owned:ps5 format:physical) OR rating:>=9',
     )

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   check,
+  customType,
   foreignKey,
   index,
   integer,
@@ -35,6 +36,7 @@ import type {
 import type { VocabKind } from '@/domain/igdb/schema'
 import {
   formats,
+  formerStatuses,
   kinds,
   playTimeSources,
   relations,
@@ -221,13 +223,19 @@ export const games = sqliteTable(
  */
 const libraryOf = () => text().references(() => users.id, { onDelete: 'cascade' })
 
+/** A status. A row written under a former name (`retired`) reads as the one it has now. */
+const statusOf = customType<{ data: Status; driverData: string }>({
+  dataType: () => 'text',
+  fromDriver: (stored) => formerStatuses[stored] ?? (stored as Status),
+})
+
 /** The game as I think of it. Everything true of it whatever the platform. */
 export const entries = sqliteTable(
   'entries',
   {
     id: text().primaryKey(),
     userId: libraryOf(),
-    status: text().$type<Status>().notNull(),
+    status: statusOf().notNull(),
     /** Mine, 0 to 100. */
     rating: integer(),
     notes: text(),
@@ -263,7 +271,10 @@ export const entries = sqliteTable(
   },
   (table) => [
     index('entries_user').on(table.userId),
-    check('entries_status', sql`${table.status} in (${oneOf(statuses)})`),
+    check(
+      'entries_status',
+      sql`${table.status} in (${oneOf([...statuses, ...Object.keys(formerStatuses)])})`,
+    ),
     check('entries_rating', sql`${table.rating} is null or (${table.rating} between 0 and 100)`),
   ],
 )

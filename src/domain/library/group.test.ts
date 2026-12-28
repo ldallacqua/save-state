@@ -173,20 +173,24 @@ describe('groupLibrary (spec 3.7)', () => {
     expect(titles(shelves[2] ?? { items: [] })).toEqual(['Astro Bot', 'Hades'])
   })
 
-  it('by status: Someday after Backlog, Retired after Completed (spec 3.12)', () => {
+  it('by status: Up Next before Backlog, On Hold and Someday after it, Played after Completed (spec 3.12)', () => {
     const more = [
       ...all,
-      game('Path of Exile', { ...on(6), status: 'retired' }),
+      game('Path of Exile', { ...on(6), status: 'played' }),
       game('Okami', { ...on(6), status: 'someday' }),
+      game('Celeste', { ...on(6), status: 'on-hold' }),
+      game('Tunic', { ...on(6), status: 'up-next' }),
     ]
     expect(
       groupLibrary(sortByTitle(more, 'en'), names, 'status').map((shelf) => shelf.key),
     ).toEqual([
       'status:playing',
+      'status:up-next',
       'status:backlog',
+      'status:on-hold',
       'status:someday',
       'status:completed',
-      'status:retired',
+      'status:played',
       'status:wishlist',
     ])
   })
@@ -403,14 +407,14 @@ describe('the first screen', () => {
         ...all,
         game('Portal', { ...on(6), status: 'unsorted' }),
         game('Doom', { ...on(6), status: 'unsorted' }),
-        game('Path of Exile', { ...on(6), status: 'retired' }),
+        game('Path of Exile', { ...on(6), status: 'played' }),
       ],
     }
     const plain = buildFirstScreen(waiting, { group: 'platform' }, 'en', 2)
     const filtered = buildFirstScreen(waiting, { group: 'platform', q: 'platform:switch' }, 'en', 2)
     // Before the library arrives, the page's own counts say it, for an address with no filter.
     expect(statusOnShelf(undefined, plain, 'unsorted')).toBe(2)
-    expect(statusOnShelf(undefined, plain, 'retired')).toBe(1)
+    expect(statusOnShelf(undefined, plain, 'played')).toBe(1)
     expect(statusOnShelf(undefined, filtered, 'unsorted')).toBeUndefined()
     // Once it has arrived, the library says it, filter or none.
     expect(statusOnShelf(waiting, filtered, 'unsorted')).toBe(2)

@@ -1,8 +1,8 @@
 'use client'
 
-import { ArchiveIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveIcon, ChevronDownIcon, Trash2Icon } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import type { PlatformLabel } from '@/domain/library/adding'
 import {
@@ -32,6 +32,12 @@ import { Button } from '@/ui/button'
 import { Checkbox } from '@/ui/checkbox'
 import { ToggleChip } from '@/ui/chip'
 import { cn } from '@/ui/cn'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/ui/dropdown-menu'
 import { Ghost, GhostText, Loading } from '@/ui/ghost'
 import { Progress } from '@/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/select'
@@ -82,7 +88,16 @@ const rowAction =
 const GHOST_ROWS = 7
 
 /** The statuses, in Portuguese, the wider language, so their ghosts wrap where they will. */
-const STATUS_GHOSTS = ['w-22', 'w-19', 'w-24', 'w-20', 'w-27', 'w-28', 'w-33']
+const STATUS_GHOSTS = ['w-22', 'w-24', 'w-19', 'w-22', 'w-24', 'w-20', 'w-24', 'w-28', 'w-33']
+
+/**
+ * Where a list wide enough for two lines of statuses, and not for one, breaks them: what is ahead
+ * on the first (Someday the last of it), the rest under it, in the same places on every row.
+ */
+const AHEAD = placements.indexOf('someday')
+const lineBreak = (
+  <span aria-hidden="true" className="-mt-1 hidden basis-full @3xl:block @7xl:hidden" />
+)
 
 /** The page beside the tally: the list on the left, or under it on a narrower window. */
 const PAGE = 'mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'
@@ -301,21 +316,23 @@ function Row({
           aria-label={t('statusOf', { title: game.title })}
           className={ROW.statuses}
         >
-          {placements.map((status) => (
-            <ToggleChip
-              key={status}
-              pressed={given === status}
-              tabIndex={tab}
-              className="min-h-9 gap-1 px-2.5 text-[0.8125rem] pointer-coarse:min-h-10"
-              onClick={() => onPlace(status)}
-            >
-              {/* The chip's tick takes the place of the icon, so pressing it does not widen it and wrap the row. */}
-              <StatusMark
-                status={status}
-                label={library(`status.${status}`)}
-                className={cn('gap-1', given === status && '[&>svg]:hidden')}
-              />
-            </ToggleChip>
+          {placements.map((status, at) => (
+            <Fragment key={status}>
+              <ToggleChip
+                pressed={given === status}
+                tabIndex={tab}
+                className="min-h-9 gap-1 px-2.5 text-[0.8125rem] pointer-coarse:min-h-10"
+                onClick={() => onPlace(status)}
+              >
+                {/* The chip's tick takes the place of the icon, so pressing it does not widen it and wrap the row. */}
+                <StatusMark
+                  status={status}
+                  label={library(`status.${status}`)}
+                  className={cn('gap-1', given === status && '[&>svg]:hidden')}
+                />
+              </ToggleChip>
+              {at === AHEAD ? lineBreak : null}
+            </Fragment>
           ))}
         </div>
         {/*
@@ -411,12 +428,11 @@ function GhostRow({ order }: { order: number }) {
       <Ghost order={order} className={cn('h-8 pointer-coarse:h-10', ROW.rating)} />
       <span className={ROW.foot}>
         <span className={ROW.statuses}>
-          {STATUS_GHOSTS.map((width) => (
-            <Ghost
-              key={width}
-              order={order}
-              className={cn('h-9 rounded-full pointer-coarse:h-10', width)}
-            />
+          {STATUS_GHOSTS.map((width, at) => (
+            <Fragment key={at}>
+              <Ghost order={order} className={cn('h-9 rounded-full pointer-coarse:h-10', width)} />
+              {at === AHEAD ? lineBreak : null}
+            </Fragment>
           ))}
         </span>
         <span className={ROW.actions}>
@@ -629,12 +645,18 @@ function PlacingList({ handle }: { handle: string }) {
     announceChange({ version: answer.value.version })
   }
 
+  /** The bar goes with the selection, and the focus that was in it to the first row it was of. */
+  const clearSelected = () => {
+    focusNext.current = shown.find((game) => selected.has(game.entryId))?.entryId ?? current
+    setSelected(new Set())
+  }
+
   const placeSelected = async (status: Status) => {
     const ids = sorted.filter((game) => selected.has(game.entryId)).map((game) => game.entryId)
     if (ids.length === 0) return
     const before = new Map(ids.map((id) => [id, statusOf(id)]))
     give(new Map(ids.map((id) => [id, status])))
-    setSelected(new Set())
+    clearSelected()
     const answer = await placeGames(ids, status)
     if (!answer.ok) {
       give(before)
@@ -898,6 +920,7 @@ function PlacingList({ handle }: { handle: string }) {
             {briefly.length > 0 ? (
               <Button
                 variant="ghost"
+                className="h-auto min-h-10 shrink whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
                 onClick={() => setSelected(new Set(briefly.map((game) => game.entryId)))}
               >
                 {t('underAnHour', { count: briefly.length })}
@@ -922,21 +945,44 @@ function PlacingList({ handle }: { handle: string }) {
             className="sticky top-14 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-accent bg-surface-raised p-3 shadow-panel"
           >
             <p className="text-sm font-semibold">{t('selected', { count: selected.size })}</p>
-            <span className="text-sm text-muted">{t('putThem')}</span>
-            <div className="flex flex-wrap gap-2">
+            <span className="text-sm text-muted max-sm:hidden">{t('putThem')}</span>
+            <Button variant="ghost" size="sm" className="ml-auto" onClick={clearSelected}>
+              {t('clear')}
+            </Button>
+            {/*
+              On a phone the bar would cover half the list with a button for each: a menu there, and
+              not a select, whose closed field takes a letter typed on it as the choice.
+            */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button className="w-full justify-between sm:hidden">
+                  {t('chooseStatus')}
+                  <ChevronDownIcon aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="w-(--radix-dropdown-menu-trigger-width)"
+              >
+                {placements.map((status) => (
+                  <DropdownMenuItem key={status} onSelect={() => void placeSelected(status)}>
+                    <StatusMark status={status} label={label(status)} />
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="flex basis-full flex-wrap gap-2 max-sm:hidden">
               {placements.map((status) => (
                 <Button key={status} size="sm" onClick={() => void placeSelected(status)}>
                   <StatusMark status={status} label={label(status)} />
                 </Button>
               ))}
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              {t('clear')}
-            </Button>
           </div>
         ) : null}
 
         {/* The rows lay out by the list's width: the tally beside it narrows it on a desktop. */}
+        <h2 className="sr-only">{t('list')}</h2>
         <ul aria-label={t('list')} className={ROWS}>
           {shown.map((game, at) => (
             <Row

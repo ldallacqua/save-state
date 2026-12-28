@@ -57,7 +57,7 @@ describe('the trophy page’s backlog (issue 68)', () => {
     const backlog = section('Still to play')
     expect(within(backlog).getByRole('link', { name: '2' })).toHaveAttribute(
       'href',
-      `/en/u/ana?${new URLSearchParams({ q: 'status:backlog' })}`,
+      `/en/u/ana?${new URLSearchParams({ q: 'status:up-next,backlog,on-hold' })}`,
     )
     expect(backlog).toHaveTextContent('1 more for someday')
     // Elden Ring 50 and Inside 4: IGDB's estimate, of both backlog games.
@@ -113,7 +113,7 @@ describe('the trophy page’s backlog (issue 68)', () => {
       }),
     ).toHaveAttribute(
       'href',
-      `/en/u/ana?${new URLSearchParams({ q: 'genre:adventure status:backlog,someday year:<2030' })}`,
+      `/en/u/ana?${new URLSearchParams({ q: 'genre:adventure status:up-next,backlog,on-hold,someday year:<2030' })}`,
     )
     expect(
       within(section('Waiting, by platform')).getByRole('link', { name: 'PC: 1 game waiting' }),

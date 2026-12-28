@@ -140,7 +140,10 @@ export const javascriptBudgets: { path: string; name: string; kilobytes: number 
   // The owner asked for it. It merged after Hide filters without measuring against it, so main's
   // gate failed from that merge until this raise; Home, Trophies and the game page did not move.
   // One hide switch (28 Dec 2026): measured 300.5 KB, as on Home.
-  { path: '/en/u/sample', name: 'Library', kilobytes: 300.8 },
+  // Steam's statuses (28 Dec 2026): measured 301.1 KB, on CI's runner, from 300.5. Up Next and On
+  // Hold: their names, two more icons, and their tag on a box. The shelf and the status row draw
+  // them on the first screen, so none of it can be fetched later. The owner asked for them.
+  { path: '/en/u/sample', name: 'Library', kilobytes: 301.4 },
   // Step 3: measured 191.3 KB. Shell only.
   // Accounts: measured 201.4 KB, from 196.5. The header's 3 KB, and the shelf
   // pages' error boundary, which now covers this page too (1.9 KB).
