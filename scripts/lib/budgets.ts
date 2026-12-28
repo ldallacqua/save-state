@@ -43,7 +43,10 @@ export const javascriptBudgets: { path: string; name: string; kilobytes: number 
   // fetched only for someone signed in; what every page carries is the way to it, reading an account
   // as hiding while the server has not heard (`account.ts`), and the theme in the phone's menu, which
   // makes the button's room.
-  { path: '/en', name: 'Home', kilobytes: 222.8 },
+  // One hide switch (28 Dec 2026): measured 222.5 KB, on the owner's Windows computer. The account's
+  // switch covers adult games too, so what remembers it (`hide-memory.ts`) comes with every page, not
+  // with the button: a page has to know before it first draws a game. The three pages below the same.
+  { path: '/en', name: 'Home', kilobytes: 223 },
   // Step 3: measured 228.9 KB. The shell (191 KB), plus 38 KB for the library
   // itself: the shelf, the wall and the list, the sheet a game opens in, the
   // address state, and the decoder for the blurred cover previews.
@@ -136,7 +139,8 @@ export const javascriptBudgets: { path: string; name: string; kilobytes: number 
   // a status chip on every cover, and shows the other marks and the platforms on hover or focus.
   // The owner asked for it. It merged after Hide filters without measuring against it, so main's
   // gate failed from that merge until this raise; Home, Trophies and the game page did not move.
-  { path: '/en/u/sample', name: 'Library', kilobytes: 300 },
+  // One hide switch (28 Dec 2026): measured 300.5 KB, as on Home.
+  { path: '/en/u/sample', name: 'Library', kilobytes: 300.8 },
   // Step 3: measured 191.3 KB. Shell only.
   // Accounts: measured 201.4 KB, from 196.5. The header's 3 KB, and the shelf
   // pages' error boundary, which now covers this page too (1.9 KB).
@@ -160,7 +164,8 @@ export const javascriptBudgets: { path: string; name: string; kilobytes: number 
   // owner's Windows computer (Node 26) had read 214.9 for the same main. No code changed; the
   // number now follows CI's measure, which is the one that counts.
   // Hide now (26 Dec 2026): measured 215.7 KB, from 215.3, for what the home page's note says.
-  { path: '/en/u/sample/trophies', name: 'Trophies', kilobytes: 216.1 },
+  // One hide switch (28 Dec 2026): measured 216.5 KB, as on Home.
+  { path: '/en/u/sample/trophies', name: 'Trophies', kilobytes: 216.8 },
   // Step 6: measured 201.6 KB. The shell, plus the game's page: the cover, the
   // screenshots and their viewer, and the way back to the library.
   // Accounts: measured 215.3 KB, from 206.3. The header's 3 KB, the shelf
@@ -200,7 +205,9 @@ export const javascriptBudgets: { path: string; name: string; kilobytes: number 
   // for (`description-media.tsx`). The reader of the store's BBCode stays on the server
   // (`read-description.ts`), and the clips ask the motion query themselves rather than bring every
   // preference: 0.3 KB less than the first measure. ADR 010, decision 11.
-  { path: '/en/u/sample/game/bloodborne', name: 'Game', kilobytes: 234.0 },
+  // One hide switch (28 Dec 2026): measured 234.1 KB, as on Home, and what keeps on its owner's screen an
+  // adult game made public on purpose (`unless-hidden.tsx`).
+  { path: '/en/u/sample/game/bloodborne', name: 'Game', kilobytes: 234.5 },
 ]
 
 /**

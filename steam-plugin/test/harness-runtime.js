@@ -1105,7 +1105,7 @@
     const listBtn = adultField?.querySelector('.ss-set-link');
     check('botão "Esconder jogos privados" nas configurações, desligado de início', adultToggle?.dataset.toggle === 'false', adultField ? adultField.textContent.slice(0, 80) : '(não achei)');
     const visibleAdultCount = Object.keys(D.apps).filter((id) => isAdultData(id) || D.apps[id].private).length; // todos os jogos do harness estão visíveis na lista
-    check('configurações mostram quantos jogos adultos há', !!listBtn?.textContent.includes(`${visibleAdultCount} jogo`), listBtn?.textContent);
+    check('configurações mostram quantos jogos adultos há', !!listBtn?.textContent.includes(`(${visibleAdultCount})`), listBtn?.textContent);
 
     const uiBefore = ui.counts[colWithAdult.id];
     const hiddenBefore = JSON.stringify([...(hiddenCol?.m_setAddedManually || [])]);
@@ -1127,7 +1127,7 @@
     check('lista dos jogos começa fechada', listBtn?.getAttribute('aria-expanded') === 'false' && !m.div.textContent.includes(D.apps[adultId].name), listBtn ? listBtn.textContent : '(sem botão)');
     listBtn?.click();
     await wait();
-    check('"Ver os jogos" mostra os nomes no mesmo card', !!adultField.querySelector('.ss-set-games')?.textContent.includes(D.apps[adultId].name) && listBtn.textContent === 'Ocultar a lista', listBtn?.textContent);
+    check('"Ver a lista" mostra os nomes no mesmo card', !!adultField.querySelector('.ss-set-games')?.textContent.includes(D.apps[adultId].name) && listBtn.textContent === 'Fechar a lista', listBtn?.textContent);
 
     adultField.querySelector('[data-toggle]').click();
     await wait();
@@ -1147,9 +1147,9 @@
       check('fixture tem um jogo privado que não é adulto, numa coleção', !!privId && !!privCol && visibleIds(privCol).includes(privId), String(privId));
       const hideToggle = () => adultField.querySelector('[data-toggle]');
       const count = () => adultField.querySelector('.ss-set-link')?.textContent;
-      if (count() === 'Ocultar a lista') adultField.querySelector('.ss-set-link').click();
+      if (count() === 'Fechar a lista') adultField.querySelector('.ss-set-link').click();
       await wait();
-      check('configurações contam os adultos e os privados juntos', count() === `Ver os ${visibleAdultCount} jogos`, count());
+      check('configurações contam os adultos e os privados juntos', count() === `Ver a lista (${visibleAdultCount})`, count());
       adultField.querySelector('.ss-set-link').click();
       await wait();
       const rows = [...adultField.querySelectorAll('.ss-set-games li')].map((li) => li.textContent);
@@ -1174,7 +1174,7 @@
       check('marcar um jogo como privado com o filtro ligado esconde na hora, com o cabeçalho certo',
         !visibleIds(markCol).includes(markId) && ui.counts[markCol.id] === markShown - 1 && ui.headers[markCol.id] === `(${markShown - 1})`,
         `${D.apps[markId]?.name}: ${markShown} → ${ui.counts[markCol.id]} ${ui.headers[markCol.id]}`);
-      check('a lista nas configurações acompanha', count() === `Ver os ${visibleAdultCount + 1} jogos`, count());
+      check('a lista nas configurações acompanha', count() === `Ver a lista (${visibleAdultCount + 1})`, count());
       window.appStore.UpdatePrivateApps(new Set(privateIds));
       await wait();
       check('desmarcar mostra de novo, com o cabeçalho certo', visibleIds(markCol).includes(markId) && ui.headers[markCol.id] === `(${markShown})`, ui.headers[markCol.id]);
@@ -3031,7 +3031,7 @@
     check('escondidos aqui: a conta esconde em todos os lugares', site.hide && asked('hide') === 1, dump());
     check('o ocultado à mão foi arquivado, e o privado de lá some daqui', site.archived.has('900015') && gone(900006, 900010), dump());
     check('depois de confirmar: só "Sincronizado."', status() === 'Conectado como Marina Alves.Sincronizado.' && buttons() === 'Sincronizar agora | Desconectar', `${status()} ${buttons()}`);
-    check('com a conta, a descrição diz que vale em todos os lugares', /vale em todos os lugares em que você entrou/.test(card2()), card2());
+    check('com a conta, a descrição diz que vale em todos os lugares', /Vale em todos os lugares em que você entrou/.test(card2()), card2());
     await later(31_000);
     await minute();
     check('o arquivado de lá vai para Ocultos, com a anotação na conta', inHidden(900004) && site.hidden[STEAM_A][900004] === 'archived' && site.hidden[STEAM_A][900015] === 'archived', JSON.stringify(site.hidden) + dump());
@@ -3269,7 +3269,7 @@
     const toggle = (label) => [fieldOf(document, label[0]), fieldOf(document, label[1])].find(Boolean).querySelector('[data-toggle]').click();
     window.cloudStorageInternalState.m_nLastSuccessfulSyncTime = 1;
     if (screen === 'none') window.appStore.UpdatePrivateApps(new Set());
-    else if (screen !== 'hides-now') toggle(['Esconder jogos privados', 'Hide private games']);
+    else if (!['hides-now', 'partly'].includes(screen)) toggle(['Esconder jogos privados', 'Hide private games']);
     if (screen === 'one' || screen === 'hides-now') site.scores[900012] = null;
     if (screen === 'many') for (const id of [900010, 900012]) site.scores[id] = null;
     if (screen === 'many') site.archived = new Set(['900004', '900005', '900009']);

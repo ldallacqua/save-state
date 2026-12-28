@@ -38,7 +38,7 @@ async function verifyEnglish(browser) {
       'Status collections', 'Export game list', 'Game list images', 'Sync with Save State', 'Hide private games', 'Hide on other devices', 'Hide when Steam starts', 'Diagnostics',
     ]);
     const privateCard = page.locator('[data-field]').filter({ has: page.getByText('Hide private games', { exact: true }) });
-    assert.match(await privateCard.textContent(), /^Hide private gamesTakes adult games and games you marked private in Steam out of the Library .* press Ctrl\+Shift\+A\..*Show 3 games$/);
+    assert.match(await privateCard.textContent(), /^Hide private gamesHides adult games and games you marked private in Steam from the Library .* press Ctrl\+Shift\+A to show them\..*See the list \(3\)$/);
     const exportCard = page.locator('[data-field]').filter({ has: page.getByText('Export game list', { exact: true }) });
     assert.match(await exportCard.locator('[role="status"]').textContent(), /^Saves a CSV file .* Send it to an AI .* Hidden games are left out\.$/);
     assert.equal(await exportCard.locator('[data-dialog-button]').textContent(), 'Save CSV');

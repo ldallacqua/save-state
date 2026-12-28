@@ -1633,7 +1633,7 @@
     "privateGames": {
       "title": "Seus jogos privados",
       "label": "Esconder jogos privados",
-      "body": "Tira da tela os seus jogos privados e os adultos, em todos os aparelhos e na Steam conectada. Um jogo que você mesmo torna público continua à vista, adulto ou não. Os outros nunca veem os privados, com isto ligado ou desligado. Nada é apagado.",
+      "body": "Tira da tela os seus jogos privados e, em qualquer estante, os adultos, em todos os aparelhos em que você entrar e na Steam conectada. Um jogo que você mesmo torna público continua à vista, adulto ou não. Os outros nunca veem os privados, com isto ligado ou desligado. Nada é apagado.",
       "waits": "Ainda não foi salvo na sua conta. Vamos tentar de novo."
     },
     "adult": {
@@ -2516,7 +2516,7 @@
       "allow": "Permitir",
       "deny": "Não permitir",
       "connecting": "Um momento…",
-      "changeBoth": "Tornar jogos privados, e públicos de novo se foi ele que os tornou privados",
+      "changeBoth": "Tornar jogos privados, e voltar a deixar públicos os que a Steam tornou privados",
       "archive": "Arquivar os jogos que você ocultar à mão na Steam",
       "showHide": "Esconder ou mostrar os jogos privados e adultos em todos os lugares em que você entrou",
       "onlyBoth": "Nada além disso: ele não traz de volta um jogo arquivado nem torna público um jogo que você mesmo tornou privado. Continua conectado até você desconectar ou até passarem 90 dias sem uso."

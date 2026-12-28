@@ -95,7 +95,7 @@ describe('connecting Steam', () => {
       'Read your games’ scores',
       'Change those scores',
       'See which of your games are private or archived',
-      'Make games private, and public again if it made them private',
+      'Make games private, and make public again the ones Steam made private',
       'Archive games you hide by hand in Steam',
       'Hide or show private and adult games everywhere you’re signed in',
     ])
