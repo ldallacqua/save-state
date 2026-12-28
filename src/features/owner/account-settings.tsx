@@ -389,10 +389,13 @@ function SignInFirst({ from }: { from: string }) {
 function ForAccount({
   from,
   ghost,
+  anyone,
   children,
 }: {
   from: string
   ghost: ReactNode
+  /** What there is to choose without an account: this device's own choices. */
+  anyone?: ReactNode
   children: (account: SignedIn) => ReactNode
 }) {
   const t = useTranslations('AccountPage')
@@ -404,7 +407,14 @@ function ForAccount({
       </Loading>
     )
   }
-  if (account.status !== 'signed-in') return <SignInFirst from={from} />
+  if (account.status !== 'signed-in') {
+    return (
+      <>
+        <SignInFirst from={from} />
+        {anyone ? <div className="mt-10">{anyone}</div> : null}
+      </>
+    )
+  }
   return <div className={SECTIONS}>{children(account)}</div>
 }
 
@@ -446,14 +456,14 @@ export function ProfileSettings() {
 }
 
 /**
- * Privacy and content: who sees the shelf and whether I see my private games (the account's), and
- * adult games (this device's).
+ * Privacy and content: who sees the shelf, and whether I see my private and adult games.
  */
 export function PrivacySettings() {
   const t = useTranslations('AccountPage')
   return (
     <ForAccount
       from="/settings/privacy"
+      anyone={<AdultGames />}
       ghost={
         <>
           <Section title={t('visibility')}>
@@ -466,7 +476,6 @@ export function PrivacySettings() {
             </div>
           </Section>
           <PrivateGamesGhost />
-          <AdultGames />
         </>
       }
     >
@@ -474,7 +483,6 @@ export function PrivacySettings() {
         <>
           <VisibilitySettings account={account} />
           <PrivateGames account={account} />
-          <AdultGames />
         </>
       )}
     </ForAccount>

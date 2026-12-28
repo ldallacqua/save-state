@@ -2,12 +2,15 @@ import { act, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { adultPreference, writePreference } from '@/features/library/preferences'
+import { loadMine } from '@/features/library/use-library'
 import { ShelfProvider } from '@/features/library/shelf'
+import { accountChanged, forgetAccount } from '@/features/owner/account'
 import { renderWithIntl } from '@/test/render'
 
 import { UnlessHidden } from './unless-hidden'
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'))
+vi.mock('@/features/library/use-library', () => ({ loadMine: vi.fn() }))
 
 /** An adult game's page, on a device that hides them: no such game (spec 3.13). */
 
@@ -43,5 +46,28 @@ describe('a game’s page, on a device that hides adult games', () => {
     page(false)
     act(() => writePreference(adultPreference, 'hidden'))
     expect(screen.getByText('The whole game')).toBeInTheDocument()
+  })
+})
+
+describe('an adult game its own account made public', () => {
+  afterEach(() => act(() => forgetAccount()))
+  const own = (adult: boolean) =>
+    vi.mocked(loadMine).mockResolvedValue({
+      games: [{ slug: 'lula', ...(adult ? { adult } : {}) }],
+    } as never)
+
+  it('stays on that account’s screen while the others are hidden', async () => {
+    own(false)
+    act(() => accountChanged({ handle: 'ana', name: 'Ana', shelfPublic: true, hidePrivate: true }))
+    page(true)
+    expect(await screen.findByText('The whole game')).toBeInTheDocument()
+  })
+
+  it('is not asked about on anyone else’s shelf', async () => {
+    vi.mocked(loadMine).mockClear()
+    act(() => accountChanged({ handle: 'bia', name: 'Bia', shelfPublic: true, hidePrivate: true }))
+    page(true)
+    expect(screen.queryByText('The whole game')).not.toBeInTheDocument()
+    expect(loadMine).not.toHaveBeenCalled()
   })
 })

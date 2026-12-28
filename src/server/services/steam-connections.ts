@@ -60,12 +60,21 @@ export type Answered =
   | { state: 'connected'; key: string; account: { name: string; handle: string } }
 
 /** A computer whose key was good: which, whose library it may read and score, and what more. */
-export type SteamConnection = { id: string; accountId: string; privateGames: boolean }
+export type SteamConnection = {
+  id: string
+  accountId: string
+  privateGames: boolean
+  bothWays: boolean
+}
 
 export const createSteamConnections = (db: Db) => {
   const ask = async (
     computer: string,
-    { privateGames = false, now = Date.now() }: { privateGames?: boolean; now?: number } = {},
+    {
+      privateGames = false,
+      bothWays = false,
+      now = Date.now(),
+    }: { privateGames?: boolean; bothWays?: boolean; now?: number } = {},
   ): Promise<Asked> => {
     await db.delete(steamConnectRequests).where(lt(steamConnectRequests.expiresAt, now))
     const code = newCode()
@@ -76,6 +85,7 @@ export const createSteamConnections = (db: Db) => {
       secretHash: hashOf(secret),
       computer: computerName(computer),
       privateGames,
+      bothWays: privateGames && bothWays,
       expiresAt: now + CODE_LASTS,
     })
     return {
@@ -137,6 +147,7 @@ export const createSteamConnections = (db: Db) => {
         userId: taken.userId,
         computer: taken.computer,
         privateGames: taken.privateGames,
+        bothWays: taken.bothWays,
         keyHash: hashOf(key),
         createdAt: now,
         lastUsedAt: now,
@@ -163,7 +174,12 @@ export const createSteamConnections = (db: Db) => {
         .set({ lastUsedAt: now })
         .where(eq(steamConnections.id, found.id))
     }
-    return { id: found.id, accountId: found.userId, privateGames: found.privateGames }
+    return {
+      id: found.id,
+      accountId: found.userId,
+      privateGames: found.privateGames,
+      bothWays: found.bothWays,
+    }
   }
 
   /** The account's computers, the latest used first. */
@@ -213,6 +229,7 @@ export const createSteamConnections = (db: Db) => {
 const ASKING = {
   computer: steamConnectRequests.computer,
   privateGames: steamConnectRequests.privateGames,
+  bothWays: steamConnectRequests.bothWays,
 }
 
 const waiting = (code: string, now: number) =>
@@ -229,7 +246,11 @@ export const forgetOldSteam = () => createSteamConnections(database()).forget()
 
 /** `from`: the internet address asking, which may ask for only so many codes an hour. */
 export const askToConnect = async (
-  { computer, privateGames }: { computer: string; privateGames: boolean },
+  {
+    computer,
+    privateGames,
+    bothWays,
+  }: { computer: string; privateGames: boolean; bothWays: boolean },
   from: string,
 ): Promise<{ ok: true; value: Asked } | Refusal> => {
   try {
@@ -237,7 +258,7 @@ export const askToConnect = async (
     await spendAs(from, 'steam-connect')
     return {
       ok: true,
-      value: await createSteamConnections(database()).ask(computer, { privateGames }),
+      value: await createSteamConnections(database()).ask(computer, { privateGames, bothWays }),
     }
   } catch (error) {
     return refusalFor(error)

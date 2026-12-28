@@ -31,8 +31,18 @@ const privateGames = z
   .boolean()
   .describe('Whether it asks to read which games are private, and to make games private, too')
 
+const bothWays = z
+  .boolean()
+  .describe(
+    'Whether it asks to do here whatever is done in Steam: make public again what it made private, archive, and show everywhere',
+  )
+
 export const apiSteamAsk = z
-  .object({ computer, privateGames: privateGames.default(false) })
+  .object({
+    computer,
+    privateGames: privateGames.default(false),
+    bothWays: bothWays.default(false),
+  })
   .meta({ id: 'SteamConnectAsk' })
 
 export const apiSteamAsked = z
@@ -91,12 +101,14 @@ export const apiSteamTaken = z
   })
   .meta({ id: 'SteamScoresTaken' })
 
-const hide = z.boolean().describe('Whether the account hides its private games from itself now')
+const hide = z
+  .boolean()
+  .describe('Whether the account hides its private and adult games now: Steam does as it says')
 const hiddenAt = z
   .int()
   .nullable()
   .describe(
-    'When the account last asked to hide everywhere at once, in milliseconds: a computer that has not seen this moment hides too',
+    'When the account last asked to hide everywhere at once, in milliseconds; sent back as `seen` to show again',
   )
 
 export const apiSteamPrivate = z
@@ -114,31 +126,78 @@ export const apiSteamPrivate = z
       .describe(
         'Every app whose game is archived, to keep hidden in Steam at all times; null like `apps`',
       ),
+    bothWays: z
+      .boolean()
+      .describe(
+        'Whether this computer may send `marked`, `unmarked`, `archived` and `hide: false`',
+      ),
+    shown: z
+      .array(app)
+      .nullable()
+      .describe(
+        'Every app Steam said was hidden whose game was made public here since: not to be hidden there, adult or not; null like `apps`',
+      ),
   })
   .meta({ id: 'SteamPrivateGames' })
 
+const someApps = z.array(app).max(MAX_SCORES).default([])
+
 export const apiSteamPrivateChanges = z
   .object({
-    apps: z
-      .array(app)
-      .max(MAX_SCORES)
-      .default([])
-      .describe('Apps to make private, each heard once'),
-    hide: z.literal(true).optional().describe('Hide everywhere, now'),
+    apps: someApps.describe('Apps hidden in Steam, to make private; each is heard once'),
+    marked: someApps.describe('Apps the person marked private in Steam just now'),
+    unmarked: someApps.describe(
+      'Apps the person unmarked in Steam just now: public again if Steam had made them private',
+    ),
+    archived: someApps.describe('Apps the person put in Steam’s Hidden, to archive'),
+    hide: z.boolean().optional().describe('Hide everywhere, or show everywhere, now'),
+    seen: z
+      .int()
+      .nullable()
+      .optional()
+      .describe('With `hide: false`, the last `hiddenAt` read: hidden again since, it stays so'),
   })
-  .refine((sent) => sent.hide || sent.apps.length > 0)
+  .refine(
+    ({ apps, marked, unmarked, archived, hide }) =>
+      hide !== undefined || apps.length + marked.length + unmarked.length + archived.length > 0,
+  )
   .meta({ id: 'SteamPrivateChanges' })
 
 export const apiSteamPrivateTaken = z
   .object({ hide, hiddenAt })
   .meta({ id: 'SteamPrivateGamesTaken' })
 
+const reason = z
+  .enum(['private', 'archived'])
+  .describe('Hidden with the private games, or for as long as it is archived')
+
+export const apiSteamHiddenChanges = z
+  .object({
+    steamUser: z
+      .string()
+      .regex(/^\d{5,20}$/)
+      .describe('Whose Hidden it is, as a SteamID64'),
+    put: z
+      .record(app, reason)
+      .default({})
+      .refine((apps) => Object.keys(apps).length <= MAX_SCORES)
+      .describe('What the plugin is about to put in Hidden, and why'),
+    took: someApps.describe('What it took out'),
+  })
+  .meta({ id: 'SteamHiddenChanges' })
+
+export const apiSteamHidden = z
+  .object({
+    hidden: z.record(app, reason).describe('Everything the plugin put in that Hidden, by app'),
+  })
+  .meta({ id: 'SteamHidden' })
+
 export const apiSteamDisconnected = z
   .object({ disconnected: z.literal(true) })
   .meta({ id: 'SteamDisconnected' })
 
 export const apiSteamRequest = z
-  .object({ code, computer: z.string(), privateGames })
+  .object({ code, computer: z.string(), privateGames, bothWays })
   .meta({ id: 'SteamConnectRequest' })
 
 export const apiSteamAnswer = z.object({ allow: z.boolean() }).meta({ id: 'SteamConnectAnswer' })

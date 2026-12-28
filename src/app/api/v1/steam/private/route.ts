@@ -27,12 +27,9 @@ export async function GET(request: Request) {
   )
 }
 
-/** `POST /api/v1/steam/private`: games hidden in Steam, made private here; and hiding everywhere. */
+/** `POST /api/v1/steam/private`: what the person did in Steam, done here too; and hiding or showing everywhere. */
 export async function POST(request: Request) {
   const parsed = apiSteamPrivateChanges.safeParse(await bodyOf(request))
   if (!parsed.success) return refused({ ok: false, reason: 'invalid' })
-  return pluginAnswer(
-    apiSteamPrivateTaken,
-    await takePrivateFromSteam(request, parsed.data.apps, parsed.data.hide === true),
-  )
+  return pluginAnswer(apiSteamPrivateTaken, await takePrivateFromSteam(request, parsed.data))
 }

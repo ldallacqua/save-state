@@ -66,7 +66,11 @@ export const changeMyAccount = async (input: unknown): Promise<AccountChange> =>
   const parsed = accountPatch.safeParse(input)
   if (!parsed.success) return { ok: false, reason: 'invalid' }
   const { hideEverywhere, ...asked } = parsed.data
-  const patch = hideEverywhere ? { ...asked, hidePrivate: true, hiddenAt: Date.now() } : asked
+  // Whenever it is hidden, it says when: a computer that shows late knows it was hidden again since.
+  const patch =
+    hideEverywhere || asked.hidePrivate
+      ? { ...asked, hidePrivate: true, hiddenAt: Date.now() }
+      : asked
   if (patch.handle !== undefined) {
     const problem = handleProblem(patch.handle)
     if (problem) return { ok: false, reason: 'handle', problem }

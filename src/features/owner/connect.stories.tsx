@@ -15,7 +15,7 @@ const meta = {
     ),
   ],
   args: {
-    request: { code: 'BCDF-GHJK', computer: 'DESKTOP-7Q2LK9', privateGames: true },
+    request: { code: 'BCDF-GHJK', computer: 'DESKTOP-7Q2LK9', privateGames: true, bothWays: true },
     account: 'Ana',
     focused: false,
     onAnswer: () => undefined,
@@ -29,7 +29,26 @@ export const Question: Story = {}
 
 /** The plugin before 0.4 asks for the scores alone. */
 export const ScoresOnly: Story = {
-  args: { request: { code: 'BCDF-GHJK', computer: 'DESKTOP-7Q2LK9', privateGames: false } },
+  args: {
+    request: {
+      code: 'BCDF-GHJK',
+      computer: 'DESKTOP-7Q2LK9',
+      privateGames: false,
+      bothWays: false,
+    },
+  },
+}
+
+/** The plugin as 0.4 first was: private games, one way. */
+export const OneWay: Story = {
+  args: {
+    request: {
+      code: 'BCDF-GHJK',
+      computer: 'DESKTOP-7Q2LK9',
+      privateGames: true,
+      bothWays: false,
+    },
+  },
 }
 
 export const Allowing: Story = { args: { busy: 'allow' } }
@@ -42,7 +61,9 @@ export const DidNotWork: Story = {
 
 /** The computer names itself: whatever it says stays on its one line. */
 export const LongName: Story = {
-  args: { request: { code: 'BCDF-GHJK', computer: 'W'.repeat(60), privateGames: true } },
+  args: {
+    request: { code: 'BCDF-GHJK', computer: 'W'.repeat(60), privateGames: true, bothWays: true },
+  },
 }
 
 /** Opened without a code: it is typed. */

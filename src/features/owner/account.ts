@@ -3,7 +3,9 @@
 import { useSyncExternalStore } from 'react'
 
 import { inDesktopApp } from '@/features/desktop/tauri'
+import { adultPreference, readPreference, writePreference } from '@/features/library/preferences'
 
+import { isAdultOfAccount, setAdultOfAccount, setHideWaits } from './hide-memory'
 import { hideWaits } from './hide-waits'
 
 /**
@@ -21,7 +23,10 @@ export type SignedIn = {
   name: string
   image?: string
   shelfPublic: boolean
-  /** Whether its private games are hidden from it too (spec 11.1): its own files then have none. */
+  /**
+   * Whether its private games are hidden from it too (spec 11.1): its own files then have none.
+   * Adult games go with them, on every shelf this browser shows.
+   */
   hidePrivate?: boolean
   /** When it last asked to hide everywhere at once ("Hide now"), in milliseconds; absent if never. */
   hiddenAt?: number
@@ -54,8 +59,21 @@ let asking: Promise<void> | undefined
 let ownView = 0
 const listeners = new Set<() => void>()
 
+/** Signed in, adult games go by the account's one switch: kept here for the first paint. */
+const followSwitch = ({ hidePrivate }: SignedIn) => {
+  const adult = hidePrivate ? 'hidden' : 'shown'
+  if (readPreference(adultPreference) !== adult) writePreference(adultPreference, adult)
+  setAdultOfAccount(true)
+}
+
+/** Hidden here before the account's switch counted: hiding wins, so the account hides too. */
+const joinSwitch = (handle: string) => {
+  if (!isAdultOfAccount() && readPreference(adultPreference) === 'hidden') setHideWaits(handle)
+}
+
 const set = (next: AccountState) => {
   state = next
+  if (next.status === 'signed-in') followSwitch(next)
   // Nobody after all: the header stops holding an account's place (`hinted:`).
   if (next.status === 'visitor') delete document.documentElement.dataset.hinted
   for (const listener of listeners) listener()
@@ -78,6 +96,7 @@ const ask = () => {
 
 /** As the server says, unless it was hidden here since and the server has yet to hear it. */
 const signedIn = (account: Omit<SignedIn, 'status'>): SignedIn => {
+  joinSwitch(account.handle)
   const hiding = hideWaits() === account.handle
   return {
     ...account,

@@ -10,7 +10,7 @@ import { Ghost } from '@/ui/ghost'
 import { Ghosts } from '@/ui/ghosts'
 
 import { accountChanged, type SignedIn } from './account'
-import { setHideWaits } from './hide-memory'
+import { rememberHidden, setHideWaits } from './hide-memory'
 import { hideWaits } from './hide-waits'
 import { announceChange } from './library-change'
 import { Message, post } from './saving'
@@ -19,9 +19,9 @@ import { Message, post } from './saving'
 export type Saving = 'saving' | 'saved' | 'failed'
 
 /**
- * One's own private games, hidden from oneself too (spec 11.1): the account's choice, so it holds
- * wherever I sign in. It is here, not beside the shelf, so nothing on a shelf shows that anything
- * is hidden, and it says no count of them, as hiding adult games doesn't (spec 3.13).
+ * One's own private games, hidden from oneself too, and adult games with them (spec 11.1): the
+ * account's one switch, so it holds wherever I sign in and in every Steam connected to it. It is here, not beside the shelf, so nothing on a shelf shows that anything
+ * is hidden, and it says no count of them (spec 3.13).
  */
 export function PrivateGames({ account }: { account: SignedIn }) {
   const hidden = account.hidePrivate === true
@@ -44,6 +44,7 @@ export function PrivateGames({ account }: { account: SignedIn }) {
         }
         // Everything drawn from my own files so far goes, so none of it shows what is now hidden.
         forgetHandedOver()
+        rememberHidden(next.hiddenAt)
         accountChanged(next)
         announceChange({ version })
       } else setHideWaits(waited)

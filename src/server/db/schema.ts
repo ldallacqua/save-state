@@ -246,6 +246,11 @@ export const entries = sqliteTable(
     /** Only its own account sees it (spec 11.1): never in a public file or answer. */
     isPrivate: integer({ mode: 'boolean' }).notNull().default(false),
     /**
+     * Who last changed `isPrivate` (ADR 013). Private by `steam`, it is public again once unmarked
+     * there. Public by `me`, it is on screen even when it is an adult game and those are hidden.
+     */
+    privacyBy: text({ enum: ['me', 'steam'] }),
+    /**
      * Minutes of what its stores report that I say it sat open, unplayed: they
      * come off those hours, never off what I typed. Null until I have said;
      * 0 when I kept them as they are. The store keeps it whole and not below
@@ -433,6 +438,11 @@ export const steamConnections = sqliteTable(
     keyHash: text().notNull().unique(),
     /** Whether its account let it read which games are private, and make games private, too. */
     privateGames: integer({ mode: 'boolean' }).notNull().default(false),
+    /**
+     * Whether its account let it do there whatever is done in Steam: make public again what it made
+     * private, archive, and show everywhere, as well as hide.
+     */
+    bothWays: integer({ mode: 'boolean' }).notNull().default(false),
     createdAt: integer().notNull(),
     lastUsedAt: integer().notNull(),
   },
@@ -451,6 +461,7 @@ export const steamConnectRequests = sqliteTable(
     computer: text().notNull(),
     /** What it asks for beyond scores: see `steamConnections.privateGames`. */
     privateGames: integer({ mode: 'boolean' }).notNull().default(false),
+    bothWays: integer({ mode: 'boolean' }).notNull().default(false),
     /** Whoever answered, once someone has. */
     userId: text().references(() => users.id, { onDelete: 'cascade' }),
     allowed: integer({ mode: 'boolean' }),
@@ -476,6 +487,24 @@ export const steamPrivateApps = sqliteTable(
     heardAt: integer().notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.app] })],
+)
+
+/**
+ * The apps the plugin put in Steam's own Hidden collection (ADR 013), so that any computer of the
+ * account can take them out again: written before one goes in, deleted once it is out. One the
+ * person hid there by hand is never here. By Steam user, as each has a Hidden of their own.
+ * `reason`: hidden with the private games, until they are shown; or archived, for as long as it is.
+ */
+export const steamHiddenApps = sqliteTable(
+  'steam_hidden_apps',
+  {
+    userId: libraryOf().notNull(),
+    steamUser: text().notNull(),
+    app: text().notNull(),
+    reason: text({ enum: ['private', 'archived'] }).notNull(),
+    putAt: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.steamUser, table.app] })],
 )
 
 /** A library's own words for its games. Two libraries may each have a "replay someday". */

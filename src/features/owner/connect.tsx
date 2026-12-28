@@ -173,13 +173,29 @@ export function ConnectQuestion({
           {request.privateGames ? (
             <>
               <li>{t('ask.readPrivate')}</li>
-              <li>{t('ask.changePrivate')}</li>
-              <li>{t('ask.hearHide')}</li>
+              {request.bothWays ? (
+                <>
+                  <li>{t('ask.changeBoth')}</li>
+                  <li>{t('ask.archive')}</li>
+                  <li>{t('ask.showHide')}</li>
+                </>
+              ) : (
+                <>
+                  <li>{t('ask.changePrivate')}</li>
+                  <li>{t('ask.hearHide')}</li>
+                </>
+              )}
             </>
           ) : null}
         </ul>
         <p className="text-pretty text-muted">
-          {t(request.privateGames ? 'ask.onlyPrivate' : 'ask.only')}
+          {t(
+            request.bothWays
+              ? 'ask.onlyBoth'
+              : request.privateGames
+                ? 'ask.onlyPrivate'
+                : 'ask.only',
+          )}
         </p>
       </div>
       <p className="text-sm text-muted">{t('ask.signedInAs', { name: account })}</p>

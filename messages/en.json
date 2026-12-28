@@ -1632,8 +1632,8 @@
     },
     "privateGames": {
       "title": "Your private games",
-      "label": "Hide private games on your own shelf",
-      "body": "Others never see games you mark Private. Turn this on to stop seeing them too, on every device where you sign in: they leave your shelf, trophies and Organize, and nothing counts them. Nothing is deleted. Steam PCs you’ve allowed to see private games hide them too.",
+      "label": "Hide private games",
+      "body": "Takes your private games and adult games off the screen, on every device and in your connected Steam. A game you make public yourself stays visible, adult or not. Others never see private games, whether this is on or off. Nothing is deleted.",
       "waits": "Not saved to your account yet. We’ll keep trying."
     },
     "adult": {
@@ -2515,7 +2515,11 @@
       "signedInAs": "Signed in as {name}.",
       "allow": "Allow",
       "deny": "Don’t allow",
-      "connecting": "One moment…"
+      "connecting": "One moment…",
+      "changeBoth": "Make games private, and public again if it made them private",
+      "archive": "Archive games you hide by hand in Steam",
+      "showHide": "Hide or show private and adult games everywhere you’re signed in",
+      "onlyBoth": "Nothing else: it can’t bring back an archived game, or make public a game you made private yourself. It stays connected until you disconnect it, or until 90 days pass without use."
     },
     "allowed": {
       "title": "PC connected",

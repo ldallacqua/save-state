@@ -314,7 +314,7 @@
    * Adult games hidden on this device (spec 3.13): set on <html> before the first paint, so a
    * box, a cover or a row the server drew for one is never drawn first and taken away.
    */
-  html[data-adult='hidden'] [data-adult] {
+  html[data-adult='hidden'] [data-adult]:not([data-on-purpose] *) {
     display: none !important;
   }
 
