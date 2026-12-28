@@ -71,7 +71,10 @@ describe('connecting Steam (ADR 013)', () => {
     expect(await opened(both)).toMatchObject({ privateGames: true, bothWays: false })
     const all = await steam.ask('DESKTOP-1', { privateGames: true, bothWays: true })
     await steam.answer(me, all.code, true)
-    expect(await opened(await steam.collect(all.secret))).toMatchObject({ privateGames: true, bothWays: true })
+    expect(await opened(await steam.collect(all.secret))).toMatchObject({
+      privateGames: true,
+      bothWays: true,
+    })
   })
 
   it('refused, gives no key', async () => {
