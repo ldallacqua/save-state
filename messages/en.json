@@ -2519,7 +2519,7 @@
       "changeBoth": "Make games private, and make public again the ones Steam made private",
       "archive": "Archive games you hide by hand in Steam",
       "showHide": "Hide or show private and adult games everywhere you’re signed in",
-      "onlyBoth": "Nothing else: it can’t bring back an archived game, or make public a game you made private yourself. It stays connected until you disconnect it, or until 90 days pass without use."
+      "onlyBoth": "Nothing else: it can’t bring back an archived game, or make public a game you made private on Save State. It stays connected until you disconnect it, or until 90 days pass without use."
     },
     "allowed": {
       "title": "PC connected",

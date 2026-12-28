@@ -2519,7 +2519,7 @@
       "changeBoth": "Tornar jogos privados, e voltar a deixar públicos os que a Steam tornou privados",
       "archive": "Arquivar os jogos que você ocultar à mão na Steam",
       "showHide": "Esconder ou mostrar os jogos privados e adultos em todos os lugares em que você entrou",
-      "onlyBoth": "Nada além disso: ele não traz de volta um jogo arquivado nem torna público um jogo que você mesmo tornou privado. Continua conectado até você desconectar ou até passarem 90 dias sem uso."
+      "onlyBoth": "Nada além disso: ele não traz de volta um jogo arquivado nem torna público um jogo que você tornou privado no Save State. Continua conectado até você desconectar ou até passarem 90 dias sem uso."
     },
     "allowed": {
       "title": "PC conectado",
