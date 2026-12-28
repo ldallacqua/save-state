@@ -129,6 +129,8 @@ The same switch covers the games the user marked as private in Steam (**Manage â
 
 ## Hide on other devices
 
+For what a person sees, and why, read [How hiding games works](hiding.md).
+
 **Hide on other devices** (preference `hide-in-steam`, off by default) also puts the filtered games in the account's Hidden collection, so they leave the Library on devices without the extension. `frontend/steam-hidden.ts` calls `AddApps` and `RemoveApps` on that collection, as Steam's own **Hide** menu does. Steam saves the collection and syncs it.
 
 The extension only undoes what it did. It writes the IDs of the games it adds to `steam-hidden-apps` on this PC, per Steam account, before adding them. If that write fails, nothing is added. A game the user had already hidden never enters the list, so showing the games leaves it hidden. A listed game that has left Hidden, for example from another device, is not added again until the next hide. Games archived on Save State are kept apart, in `steam-archived-apps`. They go to Hidden once the sync is confirmed, whether or not this option or the filter is on, because Steam has no archive. Showing the games never removes them, and one taken out of Hidden is added again at the next change. Bringing a game back on Save State removes it from Hidden, also when it got archived by being hidden by hand, and hands it to the filter's list if the filter still hides it. Disconnecting changes nothing in Hidden.

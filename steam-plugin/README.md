@@ -99,6 +99,6 @@ Steam stores and synchronizes game membership. The extension stores its own pref
 
 Store games are usually not in the Library, so on Store pages the extension asks Steam's own store API for the content descriptors of the games on the page. The request carries only their app IDs and the Store country, and goes only to Steam. Search results already include the descriptors, so they need no request. The answers stay on this PC for 30 days, so hiding is immediate for games you have already seen.
 
-Steam’s Library internals can change between client builds. The extension waits for the collection store to become ready and provides native fallbacks when its hooks are unavailable. See [Architecture](docs/architecture.md) for the integration boundaries and [AGENTS.md](AGENTS.md) for the tool-independent contributor guide.
+Steam’s Library internals can change between client builds. The extension waits for the collection store to become ready and provides native fallbacks when its hooks are unavailable. See [How hiding games works](docs/hiding.md) ([português](docs/hiding.pt-BR.md)) for what private, archived, and Steam’s Hidden mean together, [Architecture](docs/architecture.md) for the integration boundaries, and [AGENTS.md](AGENTS.md) for the tool-independent contributor guide.
 
 Save State for Steam is an independent extension for Millennium.
