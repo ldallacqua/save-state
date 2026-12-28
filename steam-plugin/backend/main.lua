@@ -371,7 +371,7 @@ end
 function sync_connect()
     pending_secret = nil
     local json = require("json")
-    local status, body = request("POST", "/api/v1/steam/connect", json.encode({ computer = computer_name(), privateGames = true }))
+    local status, body = request("POST", "/api/v1/steam/connect", json.encode({ computer = computer_name(), privateGames = true, bothWays = true }))
     if status ~= 200 then return answer(status, nil) end
     local ok, asked = pcall(json.decode, body)
     if not ok or type(asked) ~= "table" or type(asked.secret) ~= "string" then return answer(0, nil) end
@@ -456,7 +456,7 @@ function sync_private_read(since)
     return answer(request("GET", path, nil, saved.key))
 end
 
---- Jogos escondidos na Steam, para ficarem privados, e o pedido de esconder em todos os lugares.
+--- O que a pessoa fez na Steam com os jogos privados e arquivados, e o pedido de esconder ou mostrar.
 ---@ffi
 ---@param changes string
 ---@return string json
@@ -465,6 +465,17 @@ function sync_private_send(changes)
     if not saved then return NOT_CONNECTED end
     if type(changes) ~= "string" or changes:sub(1, 1) ~= "{" then return answer(0, nil) end
     return answer(request("POST", "/api/v1/steam/private", changes, saved.key))
+end
+
+--- O que o plugin colocou em Ocultos e o que tirou. Devolve tudo o que os PCs desta conta colocaram.
+---@ffi
+---@param notes string
+---@return string json
+function sync_hidden(notes)
+    local saved = account()
+    if not saved then return NOT_CONNECTED end
+    if type(notes) ~= "string" or notes:sub(1, 1) ~= "{" then return answer(0, nil) end
+    return answer(request("POST", "/api/v1/steam/hidden", notes, saved.key))
 end
 
 --- O que o frontend sabe da última sincronização (sync.json). "": nada ainda.
