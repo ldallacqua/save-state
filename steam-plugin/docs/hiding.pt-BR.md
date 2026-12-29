@@ -37,7 +37,7 @@ Não há servidor nem nada para conectar. Ocultos, Ignored, as marcas de privado
 
 - Esconda ou mostre num PC, e os outros com a extensão acompanham em instantes, ou na próxima vez que a Steam abrir neles.
 - Aparelhos sem a extensão só enxergam Ocultos. Os jogos saem da Biblioteca deles também, mas não da Loja.
-- Um PC reconhece a mudança quando mais da metade desses jogos entra ou sai de Ocultos. Ocultar ou desocultar um à mão não muda os outros.
+- Um PC reconhece a mudança quando mais da metade desses jogos entra ou sai de Ocultos. Mexer à mão em metade deles ou menos não muda os outros.
 
 Use a mesma versão em todos os PCs. A versão 0.4 tem uma lista própria e não conhece a coleção Ignored.
 
@@ -53,7 +53,7 @@ Use a mesma versão em todos os PCs. A versão 0.4 tem uma lista própria e não
 
 **Quero desinstalar a extensão.** Mostre os jogos antes. Senão eles ficam em Ocultos, e você os tira pela Steam.
 
-**E os jogos de fora da Steam?** Neste PC, somem. A Steam não sincroniza coleções para eles, então continuam visíveis nos outros aparelhos.
+**E os jogos de fora da Steam?** Normalmente não entram. A extensão só cobre o que a Steam marca como adulto ou privado.
 
 ## Por que é assim
 

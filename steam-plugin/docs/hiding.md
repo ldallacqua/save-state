@@ -37,7 +37,7 @@ There is no server and nothing to connect. Hidden, Ignored, the private marks an
 
 - Hide or show on one PC, and the others with the extension follow in moments, or the next time Steam opens there.
 - Devices without the extension only see Hidden. The games leave their Library too, but not their Store.
-- A PC recognises the change when more than half of those games enter or leave Hidden. Hiding or unhiding one by hand doesn't flip the rest.
+- A PC recognizes the change when more than half of those games enter or leave Hidden. Changing half of them or fewer by hand doesn't flip the rest.
 
 Use the same version on every PC. Version 0.4 keeps its own list and doesn't know about Ignored.
 
@@ -53,7 +53,7 @@ Use the same version on every PC. Version 0.4 keeps its own list and doesn't kno
 
 **I want to uninstall the extension.** Show the games first. Otherwise they stay in Hidden, and you take them out in Steam.
 
-**Are non-Steam games covered?** On this PC, yes. Steam doesn't sync collections for them, so they stay visible on other devices.
+**Are non-Steam games covered?** Usually not. The extension covers only what Steam marks as adult or private.
 
 ## Why it works this way
 

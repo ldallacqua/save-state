@@ -189,7 +189,7 @@ function DiagnosticsSection() {
             {open ? text.hideDetails : text.details}
           </button>
         </div>
-        {checks.some((c) => c.tone === 'waiting') && <p className="ss-diag-tip">{strings.diagnostics.waitingTip}</p>}
+        {checks.some((c) => c.tone === 'waiting' && (c.id === 'panicButton' || c.id === 'notifications')) && <p className="ss-diag-tip">{strings.diagnostics.waitingTip}</p>}
         {open && (
           <ul className="ss-diag-list">
             {checks.map((c) => (

@@ -801,7 +801,7 @@
       check('diagnóstico: o resumo diz que tudo funciona', diag('Diagnóstico')?.value === 'Tudo funcionando' && diag('Diagnóstico').tone === 'ok', JSON.stringify(diag('Diagnóstico')));
       diagToggle(m.div)?.click();
       await wait();
-      check('"Ocultar" recolhe as linhas e mantém o resumo', !m.div.querySelector('.ss-diag-row') && diagToggle(m.div)?.textContent === 'Detalhes' && !!diag('Diagnóstico'));
+      check('"Fechar detalhes" recolhe as linhas e mantém o resumo', !m.div.querySelector('.ss-diag-row') && diagToggle(m.div)?.textContent === 'Detalhes' && !!diag('Diagnóstico'));
 
       let copied = null;
       stubClipboard(async (text) => { copied = text; });
@@ -1091,6 +1091,16 @@
     hidden.bAllowsDragAndDrop = true;
     await later();
     check('e a extensão tenta de novo sozinha', inHidden() === '12,15' && status() === '' && !hiding(), inHidden());
+
+    hidden.AsDragDropCollection = () => ({ apps: hidden.apps, AddApps() {}, RemoveApps() {} }); // a coleção existe, mas a Steam não muda nada
+    await toggle();
+    check('a Steam ignora o pedido: esconde neste PC e avisa', hiding() && inHidden() === '12,15' && /só neste PC/.test(status()), status());
+    delete hidden.AsDragDropCollection;
+    await toggle();
+    await toggle();
+    check('desligar e ligar tenta na hora também nesse caso', inHidden() === '2,4,10,12,15' && status() === '', inHidden());
+    await toggle();
+    await later();
 
     // ---------- sem gravar neste PC ----------
     const setItem = Storage.prototype.setItem;

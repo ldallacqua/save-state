@@ -103,7 +103,8 @@ function takeOut(ids: Iterable<number>, hidden: HiddenCollection): boolean {
 }
 
 function bringBack(f: Filter) {
-  const before = notBefore;
+  // Se pôr em Ocultos tinha falhado, ligar de novo tenta outra vez, sem esperar.
+  const before = failed ? 0 : notBefore;
   failed = 'remove';
   notBefore = Date.now() + ADD_GAP;
   const hidden = hiddenCollection();
