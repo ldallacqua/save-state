@@ -100,7 +100,7 @@ export const landingCoverage: Record<string, Coverage> = {
   '7.4': { title: 'Archiving a game', left: 'Housekeeping on one’s own shelf.' },
   '7.5': {
     title: 'Wishing for a game on one platform',
-    left: 'A detail of the wishlist status, which the filters show.',
+    left: 'A detail of the wishlist status, and the rule that a game I own can’t have it. Steam’s wishlist coming in is 4.4.',
   },
   '7.6': { title: 'Separating a version', left: 'A correction for a rare grouping.' },
   '7.7': { title: 'Playing a game', shown: ['desktop', 'faq'] },

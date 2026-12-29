@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AchievementStep } from '@/domain/achievements/achievements'
 import type { ItemView, LinkView, NintendoLinkOutcome, SyncStep } from '@/domain/sync/link'
+import type { WishlistView } from '@/domain/sync/wishlist'
 import { renderWithIntl } from '@/test/render'
 
 import { Platforms } from './platforms'
@@ -173,7 +174,7 @@ describe('Platforms', () => {
     platforms = rows({ ...LINK, problem: 'private' })
     renderWithIntl(<Platforms handle="ana" />)
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/Set Game details to Public/)
+    expect(alert).toHaveTextContent(/Set My profile and Game details to Public/)
     expect(
       within(alert).getByRole('link', { name: 'your Steam privacy settings' }),
     ).toHaveAttribute('href', 'https://steamcommunity.com/my/edit/settings')
@@ -195,6 +196,8 @@ describe('Platforms', () => {
     const after = (added: number, remaining: number, adding: number): SyncStep => ({
       link: { ...LINK, counts: { ...LINK.counts, adding } },
       added,
+      wishlisted: 0,
+      bought: 0,
       remaining,
       version: 9,
     })
@@ -211,7 +214,16 @@ describe('Platforms', () => {
   it('reads the games’ achievements once they are in, step after step, saying how far it got', async () => {
     const counts = { games: 25, known: 0, private: 0 }
     platforms = rows({ ...LINK, achievements: counts })
-    steps = [{ link: { ...LINK, achievements: counts }, added: 0, remaining: 0, version: 9 }]
+    steps = [
+      {
+        link: { ...LINK, achievements: counts },
+        added: 0,
+        wishlisted: 0,
+        bought: 0,
+        remaining: 0,
+        version: 9,
+      },
+    ]
     let release: () => void = () => {}
     lastReadHeld = new Promise<void>((resolve) => (release = resolve))
     reads = [
@@ -240,7 +252,16 @@ describe('Platforms', () => {
   it('says how to show achievements Steam keeps private, and stops asking', async () => {
     const counts = { games: 25, known: 0, private: 0 }
     platforms = rows({ ...LINK, achievements: counts })
-    steps = [{ link: { ...LINK, achievements: counts }, added: 0, remaining: 0, version: 9 }]
+    steps = [
+      {
+        link: { ...LINK, achievements: counts },
+        added: 0,
+        wishlisted: 0,
+        bought: 0,
+        remaining: 0,
+        version: 9,
+      },
+    ]
     reads = [{ read: 0, remaining: 24, counts: { ...counts, private: 1 }, problem: 'private' }]
     renderWithIntl(<Platforms handle="ana" />)
     await userEvent.click(await screen.findByRole('button', { name: 'Sync now' }))
@@ -253,7 +274,16 @@ describe('Platforms', () => {
   it('says the rest come with the next sync when the hour’s reading is spent, not that Steam failed', async () => {
     const counts = { games: 25, known: 0, private: 0 }
     platforms = rows({ ...LINK, achievements: counts })
-    steps = [{ link: { ...LINK, achievements: counts }, added: 0, remaining: 0, version: 9 }]
+    steps = [
+      {
+        link: { ...LINK, achievements: counts },
+        added: 0,
+        wishlisted: 0,
+        bought: 0,
+        remaining: 0,
+        version: 9,
+      },
+    ]
     reads = [{ read: 10, remaining: 15, counts: { ...counts, known: 10 }, problem: null }]
     renderWithIntl(<Platforms handle="ana" />)
     await userEvent.click(await screen.findByRole('button', { name: 'Sync now' }))
@@ -266,12 +296,94 @@ describe('Platforms', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  describe('and its wishlist', () => {
+    const WISHES = { games: 12, adding: 0, problem: null }
+    const wishing = (
+      wishlist: Partial<WishlistView>,
+      step: Partial<SyncStep> = {},
+      counts: Partial<LinkView['counts']> = {},
+    ): SyncStep => ({
+      link: {
+        ...LINK,
+        counts: { ...LINK.counts, 'needs-you': 0, ...counts },
+        wishlist: { ...WISHES, ...wishlist },
+      },
+      added: 0,
+      wishlisted: 0,
+      bought: 0,
+      remaining: 0,
+      version: 9,
+      ...step,
+    })
+    const syncNow = async () => {
+      renderWithIntl(<Platforms handle="ana" />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Sync now' }))
+    }
+    const says = (text: string) =>
+      waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(text))
+
+    it('counts what it put on mine, and says nothing of no games when that is all there is', async () => {
+      platforms = rows(wishing({}, {}, { 'on-shelf': 0 }).link)
+      renderWithIntl(<Platforms handle="ana" />)
+      expect(await screen.findByText('12 games on your wishlist from Steam')).toBeInTheDocument()
+      expect(screen.queryByText(/No games on your shelf/)).toBeNull()
+    })
+
+    it('says nothing of an empty one', async () => {
+      platforms = rows(wishing({ games: 0 }).link)
+      renderWithIntl(<Platforms handle="ana" />)
+      await screen.findByText('25 games on your shelf from Steam')
+      expect(screen.queryByText(/on your wishlist/)).toBeNull()
+    })
+
+    it('says what came in, what joined the wishlist and what I bought, over every step', async () => {
+      platforms = rows(LINK)
+      steps = [
+        wishing({ adding: 21 }, { added: 3, bought: 1, remaining: 21 }),
+        wishing({ adding: 1 }, { wishlisted: 20, remaining: 1 }),
+        wishing({}, { wishlisted: 1 }),
+      ]
+      await syncNow()
+      await says(
+        '3 games came in from Steam. 21 games joined your wishlist. 1 game you now own moved from your wishlist to Unsorted.',
+      )
+    })
+
+    it('is up to date when nothing changed', async () => {
+      platforms = rows(LINK)
+      steps = [wishing({})]
+      await syncNow()
+      await says('Up to date with Steam.')
+    })
+
+    it('says how to show a private one, and claims no more than the owned games', async () => {
+      platforms = rows(LINK)
+      steps = [wishing({ problem: 'private' })]
+      await syncNow()
+      await says('Your owned games are up to date.')
+      expect(screen.getByText(/Steam is not showing your wishlist/)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'your Steam privacy settings' })).toHaveAttribute(
+        'href',
+        'https://steamcommunity.com/my/edit/settings',
+      )
+    })
+
+    it('leaves its problem out while the whole account has one', async () => {
+      platforms = rows({ ...wishing({ problem: 'unreachable' }).link, problem: 'unreachable' })
+      renderWithIntl(<Platforms handle="ana" />)
+      await screen.findByRole('alert')
+      expect(screen.queryByText(/did not answer for your wishlist/)).toBeNull()
+    })
+  })
+
   it('asks before disconnecting, and says the games stay', async () => {
     platforms = rows(LINK)
     renderWithIntl(<Platforms handle="ana" />)
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
     const [card] = screen.getAllByRole('article')
-    expect(within(card!).getByText(/Your games stay on your shelf, with their hours/)).toBeVisible()
+    expect(
+      within(card!).getByText(/Your games and wishlist stay here, with their hours/),
+    ).toBeVisible()
     expect(sent.some((each) => each.method === 'DELETE')).toBe(false)
   })
 })
@@ -280,6 +392,8 @@ describe('Nintendo', () => {
   const step = (counts: Partial<LinkView['counts']>, added = 0, remaining = 0): SyncStep => ({
     link: { ...NINTENDO, counts: { ...NINTENDO.counts, ...counts } },
     added,
+    wishlisted: 0,
+    bought: 0,
     remaining,
     version: 9,
   })

@@ -26,6 +26,7 @@ import {
   type ItemView,
   type SyncStep,
 } from '@/domain/sync/link'
+import type { WishedApp } from '@/domain/sync/steam'
 import { copyPlatform, isSyncSource, platformsFor, SOURCES } from '@/domain/sync/sources'
 import { gameOfMode, matchByTitle, spellingsOf, strippedTitle } from '@/domain/sync/titles'
 import type { Account } from '@/server/auth/account'
@@ -38,12 +39,15 @@ import { IgdbError } from '@/server/igdb/client'
 import { readCoverArt } from '@/server/igdb/cover-art'
 import { readOwnerPlay } from '@/server/library/read'
 import {
+  addFromIgdb,
   addFromSource,
+  addStored,
   addStoredFromSource,
   feedCopies,
   LibraryError,
   readLinkedMembers,
   readVersion,
+  settleBought,
   storeFromSteam,
   type Placement,
 } from '@/server/library/store'
@@ -62,13 +66,19 @@ import {
   noteRead,
   noteStoreTried,
   noteSynced,
+  noteWishlist,
   readItem,
   readLink,
   readLinks,
+  readWishes,
   recordReport,
+  recordWishlist,
   saveKinds,
   saveLink,
   saveResolutions,
+  saveWished,
+  saveWishes,
+  saveWishMatches,
   setDaily,
   unclassified,
   unmatched,
@@ -78,6 +88,7 @@ import {
   type Link,
   type Linked,
   type Resolved,
+  type Wish,
 } from '@/server/sync/memory'
 import { nintendo, type Nintendo } from '@/server/sync/nintendo'
 import { isAchievementProvider } from '@/domain/achievements/achievements'
@@ -91,8 +102,9 @@ import { steam, type Steam } from '@/server/sync/steam'
 /**
  * Syncing a library from a store or console (ADR 003). One step reads the
  * source when asked, matches what it lists up the ladder, puts matched games
- * on the shelf twenty at a time, and brings their hours up to date; the page
- * asks for steps until nothing is left. What a source can tell is in
+ * on the shelf twenty at a time, and brings their hours up to date; then the
+ * same for the source's wishlist, onto mine. The page asks for steps until
+ * nothing is left. What a source can tell is in
  * `domain/sync/sources.ts`, how to ask it in its adapter; everything below
  * is the same for every source.
  */
@@ -114,6 +126,10 @@ type Adapter = {
   kinds?: (
     items: readonly { storeId: string; title: string }[],
   ) => Promise<Map<string, StoreKindOf>>
+  /** The store ids on the account's wishlist; undefined when the account hides it. */
+  wishlist?: (externalId: string) => Promise<string[] | undefined>
+  /** The names of these from a wishlist, and which are games; one it could not ask about is left out. */
+  wished?: (storeIds: readonly string[]) => Promise<Map<string, WishedApp>>
 }
 
 /** Games put on the shelf by one step: a few IGDB requests, and a step well inside a function's time. */
@@ -122,6 +138,8 @@ export const ADD_PER_STEP = 20
 const TITLES_PER_STEP = 60
 /** Items the store is asked about in one step: a library as large as fair use lets in at once. */
 const KINDS_PER_STEP = 2_000
+/** Games of a wishlist whose store ids one step asks IGDB about: one request. */
+const WISHES_PER_STEP = 200
 /** A title IGDB did not know is asked about again after this long: IGDB grows. */
 const TITLE_AGAIN_MS = 7 * 24 * 60 * 60 * 1000
 /** A store that did not answer is asked about those items again after this long, not at each step. */
@@ -141,6 +159,8 @@ export const createSync = (deps: SyncDeps) => {
       pages: (storeIds) => deps.steam.storeGames(storeIds),
       name: (id) => deps.steam.playerName(id),
       kinds: (items) => deps.steam.appKinds(items),
+      wishlist: (externalId) => deps.steam.wishlist(externalId),
+      wished: (storeIds) => deps.steam.wishedApps(storeIds),
     },
     nintendo: {
       list: ({ secret }) => {
@@ -168,6 +188,13 @@ type LibraryDeps = {
 
 /** Asked before games are put on the shelf, with how many; throws to refuse. */
 export type Allowance = (games: number) => Promise<void>
+
+/** Games one part of a step put on the shelf, and those my wishlist had until then, not among them. */
+type Shelved = { added: number; bought: number }
+
+/** Nobody chose to show it: a sync does not tell a public shelf what adult games I own or want. */
+const keptQuiet = (game: { themes: readonly number[]; adultsOnly: boolean | null }) =>
+  game.themes.includes(EROTIC) || game.adultsOnly ? { private: true } : {}
 
 const forLibrary = (
   libraryId: string,
@@ -241,6 +268,55 @@ const forLibrary = (
   }
 
   /**
+   * The ladder's third rung (ADR 003, decision 1): the IGDB game each title names, on one of its
+   * platforms, or undefined where none does. As written first, then without the marks and edition
+   * words, then by its words.
+   */
+  const byTitles = async (
+    queries: readonly { title: string; platforms: readonly number[]; year?: number }[],
+  ): Promise<(number | undefined)[]> => {
+    const matched: (number | undefined)[] = queries.map(() => undefined)
+    // IGDB's games named any way each title may be spelled, one list a title.
+    const named = async (titles: readonly string[]) => {
+      const spellings = titles.map(spellingsOf)
+      const found = await api.findByTitles(spellings.flat())
+      let at = 0
+      return spellings.map((each) => each.flatMap(() => found[at++] ?? []))
+    }
+    /** Tries these, by their places in the list, and answers with the ones still unmatched. */
+    const attempt = async (
+      places: readonly number[],
+      find: (titles: readonly string[]) => Promise<Awaited<ReturnType<typeof named>>>,
+      spell: (title: string) => string,
+    ): Promise<number[]> => {
+      if (places.length === 0) return []
+      const found = await find(places.map((place) => spell(queries[place]!.title)))
+      places.forEach((place, at) => {
+        matched[place] = matchByTitle(queries[place]!, foldSearchHits(found[at] ?? [], 20))?.igdbId
+      })
+      return places.filter((place) => matched[place] === undefined)
+    }
+    const missed = await attempt(
+      queries.map((_, place) => place),
+      named,
+      (title) => title,
+    )
+    // Asked again without the marks and edition words, for those that have any.
+    const marked = missed.filter(
+      (place) => strippedTitle(queries[place]!.title) !== queries[place]!.title.trim(),
+    )
+    await attempt(marked, named, strippedTitle)
+    // And by its words, for a name IGDB punctuates otherwise: "Xtreme 3 Scarlet" is its
+    // "Xtreme 3: Scarlet". The rung still takes only the same words in the same order.
+    await attempt(
+      missed.filter((place) => matched[place] === undefined),
+      api.findByWords,
+      strippedTitle,
+    )
+    return matched
+  }
+
+  /**
    * The ladder's second and third rungs (ADR 003, decision 1) over items no
    * rung has matched. Store ids are asked for every such item when the list
    * was just read, as IGDB adds them; titles for the next few not asked about
@@ -283,45 +359,17 @@ const forLibrary = (
     const titled = batch.filter((item) => !matched.has(item.id))
     const tried: string[] = []
     if (titled.length > 0) {
-      const query = (item: Item) => ({
-        title: item.title,
-        platforms: platformsFor(source, item.platformId),
-        ...(item.year ? { year: item.year } : {}),
-      })
-      // IGDB's games named any way each title may be spelled, one list a title.
-      const named = async (titles: readonly string[]) => {
-        const spellings = titles.map(spellingsOf)
-        const found = await api.findByTitles(spellings.flat())
-        let at = 0
-        return spellings.map((each) => each.flatMap(() => found[at++] ?? []))
-      }
-      const exact = await named(titled.map((item) => item.title))
-      const again: Item[] = []
-      const missed: Item[] = []
+      const found = await byTitles(
+        titled.map((item) => ({
+          title: item.title,
+          platforms: platformsFor(source, item.platformId),
+          ...(item.year ? { year: item.year } : {}),
+        })),
+      )
       titled.forEach((item, at) => {
-        const match = matchByTitle(query(item), foldSearchHits(exact[at] ?? [], 20))
-        if (match) take(item, match.igdbId, 'title')
-        else if (strippedTitle(item.title) !== item.title.trim()) again.push(item)
-        else missed.push(item)
-      })
-      // Asked again without the marks and edition words, for those the title as written did not find.
-      const stripped =
-        again.length > 0 ? await named(again.map((item) => strippedTitle(item.title))) : []
-      again.forEach((item, at) => {
-        const match = matchByTitle(query(item), foldSearchHits(stripped[at] ?? [], 20))
-        if (match) take(item, match.igdbId, 'title')
-        else missed.push(item)
-      })
-      // And by its words, for a name IGDB punctuates otherwise: "Xtreme 3 Scarlet" is its
-      // "Xtreme 3: Scarlet". The rung still takes only the same words in the same order.
-      const worded =
-        missed.length > 0
-          ? await api.findByWords(missed.map((item) => strippedTitle(item.title)))
-          : []
-      missed.forEach((item, at) => {
-        const match = matchByTitle(query(item), foldSearchHits(worded[at] ?? [], 20))
-        if (match) take(item, match.igdbId, 'title')
-        else tried.push(item.id)
+        const igdbId = found[at]
+        if (igdbId === undefined) tried.push(item.id)
+        else take(item, igdbId, 'title')
       })
     }
     await saveResolutions(db, resolved, tried, now)
@@ -331,25 +379,8 @@ const forLibrary = (
     return left.filter(due).length
   }
 
-  /**
-   * The ladder's first look, at what no rung of IGDB's can find: a game in the catalog because a
-   * moderator read it from Steam (ADR 006), recognized by its app. On my shelf it gets the copy
-   * and keeps everything I set, a wishlist status too, as a game from IGDB does; if not, it starts
-   * as any game a sync adds. An item I answered is left as I answered it, which is `unmatched`'s
-   * own rule. Before the other rungs, so a title can't take it for another game.
-   */
-  const recognize = async (
-    source: SyncSource,
-    now: number,
-    only?: ReadonlySet<string>,
-  ): Promise<number> => {
-    const facts = SOURCES[source]
-    if (facts.store !== 'steam' || !facts.format) return 0
-    const format = facts.format
-    const items = (await unmatched(db, libraryId, source, 10_000)).filter(
-      (item) => !only || only.has(item.id),
-    )
-    if (items.length === 0) return 0
+  /** The games of the catalog that were read from Steam (ADR 006), by their app. */
+  const catalogByApp = async () => {
     const held = await db
       .select({
         id: games.id,
@@ -360,18 +391,47 @@ const forLibrary = (
       })
       .from(games)
       .where(isNotNull(games.steamAppId))
-    const byApp = new Map(held.map((game) => [game.appId, game]))
+    return new Map(held.map((game) => [game.appId, game]))
+  }
+
+  /** The entry on this shelf that a stored game is part of. */
+  const entryWith = async (gameId: string) => {
+    const [mine] = await db
+      .select({ entryId: entryVersions.entryId })
+      .from(entryVersions)
+      .where(and(eq(entryVersions.gameId, gameId), eq(entryVersions.userId, libraryId)))
+      .limit(1)
+    return mine
+  }
+
+  /**
+   * The ladder's first look, at what no rung of IGDB's can find: a game in the catalog because a
+   * moderator read it from Steam (ADR 006), recognized by its app. On my shelf it gets the copy
+   * and keeps everything I set, but for a place on the wishlist (spec 7.5), as a game from IGDB
+   * does; if not, it starts as any game a sync adds. An item I answered is left as I answered it, which is `unmatched`'s
+   * own rule. Before the other rungs, so a title can't take it for another game.
+   */
+  const recognize = async (
+    source: SyncSource,
+    now: number,
+    only?: ReadonlySet<string>,
+  ): Promise<Shelved> => {
+    const facts = SOURCES[source]
+    if (facts.store !== 'steam' || !facts.format) return { added: 0, bought: 0 }
+    const format = facts.format
+    const items = (await unmatched(db, libraryId, source, 10_000)).filter(
+      (item) => !only || only.has(item.id),
+    )
+    if (items.length === 0) return { added: 0, bought: 0 }
+    const byApp = await catalogByApp()
     let added = 0
+    let bought = 0
     for (const item of items) {
       const game = byApp.get(item.storeId)
       if (!game) continue
       const platformId = copyPlatform(source, item.platformId, game.platforms)
       if (platformId === undefined) continue
-      const [mine] = await db
-        .select({ entryId: entryVersions.entryId })
-        .from(entryVersions)
-        .where(and(eq(entryVersions.gameId, game.id), eq(entryVersions.userId, libraryId)))
-        .limit(1)
+      const mine = await entryWith(game.id)
       const copy = { platformId, format }
       const placement: Placement = mine
         ? {
@@ -387,11 +447,10 @@ const forLibrary = (
                 now,
               ),
               copies: [copy],
-              // Nobody chose to show it: a sync does not tell a public shelf what adult games I own.
-              ...(game.themes.includes(EROTIC) || game.adultsOnly ? { private: true } : {}),
+              ...keptQuiet(game),
             },
           }
-      await addStoredFromSource(
+      const put = await addStoredFromSource(
         db,
         libraryId,
         game.id,
@@ -405,9 +464,10 @@ const forLibrary = (
         },
         now,
       )
-      added += 1
+      if (put.wished) bought += 1
+      else added += 1
     }
-    return added
+    return { added, bought }
   }
 
   /**
@@ -499,7 +559,8 @@ const forLibrary = (
   /**
    * Matched games onto the shelf, at most `limit` (ADR 003, decision 2): a
    * game already there under any version gets the copy, never a second
-   * entry, and keeps everything I set; a new one starts unsorted, or as
+   * entry, and keeps everything I set, but that one on the wishlist leaves
+   * it to be placed (spec 7.5); a new one starts unsorted, or as
    * playing if the source saw me play it in the last two weeks. Items
    * naming the same record feed one copy, on the platform the record is on
    * of those the item's console plays (`copyPlatform`).
@@ -518,11 +579,12 @@ const forLibrary = (
       groups.set(item.igdbId!, [...(groups.get(item.igdbId!) ?? []), item])
     }
     const chosen = [...groups].slice(0, limit)
-    if (chosen.length === 0) return { added: 0, remaining: 0 }
+    if (chosen.length === 0) return { added: 0, bought: 0, remaining: 0 }
     await allow?.(chosen.length)
     const fetched = await records.fetchRecords(chosen.map(([igdbId]) => igdbId))
 
     let added = 0
+    let bought = 0
     for (const [igdbId, items] of chosen) {
       const data = fetched.data.get(igdbId)
       const first = items[0]!
@@ -563,7 +625,7 @@ const forLibrary = (
       }
       const art = fetched.art.get(igdbId)
       const platformIds = new Set([...data.platforms, platformId])
-      await addFromSource(
+      const put = await addFromSource(
         db,
         libraryId,
         {
@@ -577,9 +639,164 @@ const forLibrary = (
         { source, itemIds: items.map((item) => item.id), platformId, format },
         now,
       )
+      if (put.wished) bought += 1
+      else added += 1
+    }
+    return { added, bought, remaining: groups.size - chosen.length }
+  }
+
+  /**
+   * The source's wishlist, remembered, and what the store says each app new to it is. The link says
+   * when the account hides it or the source did not answer: what is known of it then stays.
+   */
+  const readWishlist = async (link: Link, now: number) => {
+    const adapter = adapters[link.source]
+    if (!adapter?.wishlist) return
+    try {
+      const listed = await adapter.wishlist(link.externalId)
+      if (listed) await recordWishlist(db, libraryId, link.source, listed, now)
+      await noteWishlist(db, libraryId, link.source, listed ? null : 'private')
+    } catch (error) {
+      if (!(error instanceof SourceError)) throw error
+      await noteWishlist(db, libraryId, link.source, 'unreachable')
+    }
+    const unnamed = (await readWishes(db, libraryId, link.source))
+      .filter((wish) => wish.state === 'new')
+      .slice(0, KINDS_PER_STEP)
+      .map((wish) => wish.storeId)
+    if (unnamed.length === 0 || !adapter.wished) return
+    await saveWished(db, libraryId, link.source, await adapter.wished(unnamed))
+  }
+
+  /**
+   * Games from the source's wishlist onto mine, at most twenty a step (ADR 003): found in the
+   * catalog by their app, or up the same ladder as the ones I own, by store id and then by title.
+   * One on the shelf already, under any version, stays as I set it. One no rung finds is left out,
+   * and looked for again in a week: wishing for an app vouches for no game, as owning it does, so
+   * its store page makes none. Returns how many it added, and how many are left for another step.
+   */
+  const addWishes = async (source: SyncSource, now: number, allow?: Allowance) => {
+    const facts = SOURCES[source]
+    const settle = (wishes: readonly Wish[], patch: Parameters<typeof saveWishes>[4]) =>
+      saveWishes(
+        db,
+        libraryId,
+        source,
+        wishes.map((wish) => wish.storeId),
+        patch,
+      )
+    const waiting = async () =>
+      (await readWishes(db, libraryId, source)).filter((wish) => wish.state === 'game')
+    const due = (wish: Wish) =>
+      wish.igdbId === null && (wish.triedAt === null || now - wish.triedAt > TITLE_AGAIN_MS)
+    const wanted = {
+      status: 'wishlist' as const,
+      ...(facts.platformId === undefined ? {} : { wanted: [facts.platformId] }),
+      ...(facts.store === 'steam' ? { wantedStores: ['steam' as const] } : {}),
+    }
+
+    let wishes = await waiting()
+    if (wishes.length === 0 || !facts.store) return { added: 0, remaining: 0 }
+    let added = 0
+    const byApp: Awaited<ReturnType<typeof catalogByApp>> =
+      facts.store === 'steam' ? await catalogByApp() : new Map()
+    const stored = wishes.filter((wish) => byApp.has(wish.storeId))
+    for (const wish of stored.slice(0, ADD_PER_STEP)) {
+      const game = byApp.get(wish.storeId)!
+      if (await entryWith(game.id)) {
+        await settle([wish], { state: 'known' })
+        continue
+      }
+      const placement: Placement = { kind: 'entry', entry: { ...wanted, ...keptQuiet(game) } }
+      const { entryId } = await addStored(db, libraryId, game.id, placement, now)
+      await settle([wish], { state: 'added', entryId })
       added += 1
     }
-    return { added, remaining: groups.size - chosen.length }
+
+    const asked = wishes
+      .filter((wish) => due(wish) && !byApp.has(wish.storeId))
+      .slice(0, WISHES_PER_STEP)
+    if (asked.length > 0) {
+      const found = await api.byStoreIds(
+        facts.store,
+        asked.map((wish) => wish.storeId),
+      )
+      const matched = new Map<string, number>()
+      for (const { storeId } of asked) {
+        const igdbId = chooseByStoreId(found.get(storeId) ?? [])
+        if (igdbId !== undefined) matched.set(storeId, igdbId)
+      }
+      const missed = asked.filter((wish) => !matched.has(wish.storeId))
+      // One the store shows no page for has no name to look for.
+      const untitled = missed.filter((wish) => wish.title === null)
+      const titled = missed.filter((wish) => wish.title !== null)
+      const batch = titled.slice(0, TITLES_PER_STEP)
+      const matches =
+        batch.length > 0
+          ? await byTitles(
+              batch.map((wish) => ({ title: wish.title!, platforms: platformsFor(source, null) })),
+            )
+          : []
+      for (const [at, wish] of batch.entries()) {
+        const igdbId = matches[at]
+        if (igdbId !== undefined) matched.set(wish.storeId, igdbId)
+      }
+      await saveWishMatches(db, libraryId, source, matched)
+      await settle([...untitled, ...batch.filter((_, at) => matches[at] === undefined)], {
+        triedAt: now,
+      })
+    }
+
+    wishes = await waiting()
+    const groups = new Map<number, Wish[]>()
+    for (const wish of wishes) {
+      if (wish.igdbId === null) continue
+      groups.set(wish.igdbId, [...(groups.get(wish.igdbId) ?? []), wish])
+    }
+    const chosen = [...groups].slice(0, Math.max(0, ADD_PER_STEP - added))
+    if (chosen.length > 0) {
+      await allow?.(chosen.length)
+      const fetched = await records.fetchRecords(chosen.map(([igdbId]) => igdbId))
+      for (const [igdbId, group] of chosen) {
+        const data = fetched.data.get(igdbId)
+        if (!data) {
+          // IGDB no longer has the record: looked for again in a while.
+          await settle(group, { igdbId: null, triedAt: now })
+          continue
+        }
+        const lineage = fetched.lineages.get(igdbId) ?? []
+        const proposal = proposeGrouping(
+          { igdbId, lineage },
+          await readLinkedMembers(db, libraryId),
+        )
+        if (proposal.action === 'already' || proposal.action === 'join') {
+          await settle(group, { state: 'known' })
+          continue
+        }
+        const art = fetched.art.get(igdbId)
+        const platformIds = new Set([...data.platforms, ...(wanted.wanted ?? [])])
+        const { entryId } = await addFromIgdb(
+          db,
+          libraryId,
+          {
+            data,
+            lineage,
+            ...(art ? { art } : {}),
+            names: records.namesOf(data, fetched.names),
+            platforms: [...platformIds].flatMap((id) => fetched.all.get(id) ?? []),
+          },
+          { kind: 'entry', entry: { ...wanted, ...keptQuiet(data) } },
+          now,
+        )
+        await settle(group, { state: 'added', entryId })
+        added += 1
+      }
+    }
+    const left =
+      Math.max(0, stored.length - ADD_PER_STEP) +
+      wishes.filter((wish) => due(wish) && !byApp.has(wish.storeId)).length +
+      (groups.size - chosen.length)
+    return { added, remaining: left }
   }
 
   /**
@@ -599,21 +816,27 @@ const forLibrary = (
       // Only after a read, which is all that brings new items: a store that is
       // down then costs one wait a sync, not one a step.
       await classify(source, now)
+      if (link.problem === null) await readWishlist(link, now)
     }
     const recognized = await recognize(source, now)
     const titlesLeft = await resolve(source, fresh, now)
     const pagesLeft = await fromStore(source, now, allow)
     const fromSteam = await recognize(source, now)
-    const { added: fromIgdb, remaining } = await addSome(source, ADD_PER_STEP, now, allow)
-    const added = recognized + fromSteam + fromIgdb
+    const fromIgdb = await addSome(source, ADD_PER_STEP, now, allow)
     await feedCopies(db, libraryId, source, now)
-    const left = titlesLeft + pagesLeft + remaining
+    const settled = await settleBought(db, libraryId, source)
+    const owned = titlesLeft + pagesLeft + fromIgdb.remaining
+    // What I own first: a wish is then looked for on a shelf that has all of it.
+    const wishes = owned === 0 ? await addWishes(source, now, allow) : { added: 0, remaining: 0 }
+    const left = owned + wishes.remaining
     if (left === 0 && link.problem === null && link.readAt !== null) {
       await noteSynced(db, libraryId, source, now)
     }
     return {
       link: await viewOf(db, await linkOf(source), own),
-      added,
+      added: recognized.added + fromSteam.added + fromIgdb.added,
+      wishlisted: wishes.added,
+      bought: recognized.bought + fromSteam.bought + fromIgdb.bought + settled,
       remaining: left,
       version: await readVersion(db, libraryId),
     }
@@ -650,6 +873,7 @@ const forLibrary = (
     await recognize(source, now, only)
     await addSome(source, ADD_PER_STEP, now, allow, only)
     await feedCopies(db, libraryId, source, now)
+    await settleBought(db, libraryId, source)
   }
 
   /** The game on my shelf a copy is part of, for the lists. */
@@ -879,7 +1103,8 @@ export const syncMine = (source: unknown, body: unknown) => {
       allow: allowance(account),
     })
     // Once the last games are on the shelf: their scores and store pages (ADR 010), read now.
-    if ('added' in step && step.added > 0 && step.remaining === 0) askSteamAfterAdding()
+    if ('added' in step && step.added + step.wishlisted + step.bought > 0 && step.remaining === 0)
+      askSteamAfterAdding()
     return step
   }, true)
 }

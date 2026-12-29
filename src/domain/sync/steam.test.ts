@@ -11,6 +11,8 @@ import {
   steamSignInAddress,
   steamStoreItemsSchema,
   storeItemsQuestion,
+  wishedFromSteam,
+  wishlistFromSteam,
 } from '@/domain/sync/steam'
 
 const RETURN_TO = 'https://shelf.test/api/v1/me/platforms/steam/return?state=abc&locale=en'
@@ -26,6 +28,45 @@ const answer = (changes: Record<string, string> = {}) =>
     'openid.return_to': RETURN_TO,
     ...changes,
   })
+
+describe('Steam’s wishlist', () => {
+  const items = [
+    { appid: 367520, priority: 0, date_added: 1_700_000_000 },
+    { appid: 1030300, priority: 1, date_added: 1_700_000_001 },
+  ]
+
+  it('lists its apps, each once', () => {
+    expect(wishlistFromSteam({ response: { items: [...items, items[0]] } }, '1')).toEqual([
+      '367520',
+      '1030300',
+    ])
+  })
+
+  it('tells a private one from an empty one, and neither from an answer it cannot trust', () => {
+    expect(wishlistFromSteam({ response: {} }, '15')).toBe('private')
+    expect(wishlistFromSteam({ response: {} }, '1')).toEqual([])
+    expect(wishlistFromSteam({ response: {} }, null)).toBeUndefined()
+    expect(wishlistFromSteam({ response: {} }, '2')).toBeUndefined()
+    expect(wishlistFromSteam('<html>', '1')).toBeUndefined()
+  })
+
+  it('takes the games on it, and says what is none and what the store does not show', () => {
+    const answer = steamStoreItemsSchema.parse({
+      response: {
+        store_items: [
+          { id: 220, success: 1, type: 0, name: 'Half-Life 2' },
+          { id: 323180, success: 1, type: 11, name: 'Portal 2 Soundtrack' },
+          { id: 999, success: 15 },
+        ],
+      },
+    })
+    expect([...wishedFromSteam(answer)]).toEqual([
+      ['220', { is: 'game', title: 'Half-Life 2' }],
+      ['323180', { is: 'other' }],
+      ['999', { is: 'unknown' }],
+    ])
+  })
+})
 
 describe('Steam’s games', () => {
   it('lists each game with its minutes and when it was last played', () => {

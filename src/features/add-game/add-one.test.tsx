@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { AddInput, AddSteamInput, Candidate } from '@/domain/library/adding'
+import type { AddInput, AddSteamInput, Candidate, Grouping } from '@/domain/library/adding'
 import { renderWithIntl } from '@/test/render'
 
 import type { AddActions } from './actions'
@@ -29,7 +29,11 @@ vi.mock('@/features/owner/library-change', () => ({ announceChange: vi.fn() }))
 const SWITCH = { id: 130, key: 'switch', name: 'Nintendo Switch', short: 'Switch' }
 const PS4 = { id: 48, key: 'ps4', name: 'PlayStation 4', short: 'PS4' }
 
-const actions = (added: AddInput[], archived?: string): AddActions => ({
+const actions = (
+  added: AddInput[],
+  archived?: string,
+  grouping: Grouping = { action: 'new' },
+): AddActions => ({
   search: async () => ({
     ok: true,
     value: {
@@ -58,7 +62,7 @@ const actions = (added: AddInput[], archived?: string): AddActions => ({
       habits: { order: [], formats: {} },
     },
   }),
-  grouping: async () => ({ ok: true, value: { action: 'new' } }),
+  grouping: async () => ({ ok: true, value: grouping }),
   add: async (input) => {
     added.push(input)
     return { ok: false, reason: 'failed' }
@@ -97,6 +101,77 @@ describe('AddOne, onto the wishlist (spec 7.5)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(added).toEqual([expect.objectContaining({ status: 'wishlist', copies: [] })])
     expect(added[0]).not.toHaveProperty('wanted')
+  })
+})
+
+describe('AddOne, joined to a game on my shelf (spec 7.5)', () => {
+  const family = (platforms: number[]): Grouping => ({
+    action: 'join',
+    entry: { slug: 'tsukihime', title: 'Tsukihime', platforms },
+    relation: 'remake',
+    because: 'remake',
+    ask: true,
+  })
+  const open = async (added: AddInput[], platforms: number[]) => {
+    renderWithIntl(
+      <AddOne
+        actions={actions(added, undefined, family(platforms))}
+        onAdded={vi.fn()}
+        onOpenOwned={vi.fn()}
+      />,
+    )
+    await userEvent.type(screen.getByRole('combobox', { name: 'Search IGDB' }), 'tsukihime')
+    await userEvent.click(await screen.findByRole('option', { name: /Tsukihime/ }))
+    await screen.findByRole('radio', { name: /^Add it to Tsukihime/ })
+  }
+  const wishlist = () => screen.getByRole('radio', { name: 'Wishlist' })
+
+  it('greys Wishlist out when I own that game, says why, and never sends it', async () => {
+    const added: AddInput[] = []
+    await open(added, [48])
+    expect(wishlist()).toBeDisabled()
+    expect(wishlist()).toHaveAccessibleDescription(/^You own Tsukihime/)
+
+    // As a game of its own it can be wished for; joined again, it cannot.
+    await userEvent.click(screen.getByRole('radio', { name: 'Add it as a game of its own' }))
+    await userEvent.click(wishlist())
+    expect(wishlist()).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: /^Add it to Tsukihime/ }))
+    expect(wishlist()).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Backlog' })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(added).toEqual([expect.objectContaining({ status: 'backlog', grouping: 'join' })])
+  })
+
+  it('moves on, focus and all, when the answer comes after I chose the wishlist', async () => {
+    let answer: (grouping: Grouping) => void = () => undefined
+    const late = new Promise<Grouping>((resolve) => {
+      answer = resolve
+    })
+    renderWithIntl(
+      <AddOne
+        actions={{ ...actions([]), grouping: async () => ({ ok: true, value: await late }) }}
+        onAdded={vi.fn()}
+        onOpenOwned={vi.fn()}
+      />,
+    )
+    await userEvent.type(screen.getByRole('combobox', { name: 'Search IGDB' }), 'tsukihime')
+    await userEvent.click(await screen.findByRole('option', { name: /Tsukihime/ }))
+    await userEvent.click(wishlist())
+    expect(wishlist()).toHaveFocus()
+
+    answer(family([48]))
+    const reason = await screen.findByText(/^You own Tsukihime/)
+    expect(reason.closest('[aria-live="polite"]')).not.toBeNull()
+    expect(wishlist()).toBeDisabled()
+    const backlog = screen.getByRole('radio', { name: 'Backlog' })
+    expect(backlog).toBeChecked()
+    expect(backlog).toHaveFocus()
+  })
+
+  it('offers it when I have no copy of that game', async () => {
+    await open([], [])
+    expect(wishlist()).toBeEnabled()
   })
 })
 

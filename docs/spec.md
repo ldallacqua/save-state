@@ -934,7 +934,8 @@ Signed in only. Opened by the Add button, by `A`, or from the empty library.
    - **Status.** Backlog by default.
    - **Platforms owned.** The platforms this game was released on, as chips, with my most-used
      first. Picking one asks physical or digital, preset to what I last chose for that platform.
-     Wishlist needs none, and asks instead which platforms I want it on, if any (7.5).
+     Wishlist needs none, and asks instead which platforms I want it on, if any (7.5). Joining a game
+     I own (below) greys it out, and says why.
    - **Optional:** my rating, tags, and a completion date if the status is completed.
 7. **Add.** Enter adds and closes. Command+Enter adds and clears the field for the next game.
 
@@ -1002,7 +1003,7 @@ isso." And: "eu não queria ter que colocar todas as informações do jogo na m�
   are no backdrop. The owner, 1 Nov 2026: "pode trazer as imagens adultas tbm. So borra elas ou coloca um aviso do
   olhinho que são +18".
 - **A sync finds these games** by their Steam app (4.4), on any shelf linked to Steam: my copy, my hours,
-  achievements. A wishlist game keeps its status, as any does (7.5).
+  achievements. A wishlist game goes to unsorted, as any I turn out to own does (7.5).
 - **Pasting a link again** brings the game up to date with its Steam page, all but its title.
 - A game a moderator added is in the **catalog every shelf shares**: it is one row, under the title
   first given. A later moderator adding it takes that title.
@@ -1030,7 +1031,7 @@ owners do not allow, beyond Valve's own sign-in button.
 
 1. **Link.** "Sign in through Steam", Valve's own button, goes to Steam's own sign-in page and
    back. Save State never sees the Steam password. Steam has to show the account's game details
-   publicly; the card says where that is set, and links to Steam's own privacy settings, in a
+   and wishlist publicly; the card says where that is set, and links to Steam's own privacy settings, in a
    tab of its own. Steam's sign-in comes back to the page it left.
    An empty shelf leads to these cards too, beside "Add your first game".
 2. **The first sync** starts by itself on the way back. Every game the account owns on Steam,
@@ -1038,8 +1039,9 @@ owners do not allow, beyond Valve's own sign-in button.
    a strict title match on PC. Matched games go on the shelf at once, twenty at a time, with
    progress: "Added 120 of 480…".
    - **A game already on the shelf**, under any version, gains a PC digital copy, or feeds
-     the one it has. Never a second box. Its status, rating, notes, tags and dates are never
-     touched.
+     the one it has. Never a second box. Its rating, notes, tags and dates are never
+     touched, nor its status, but for one: a game **on my wishlist** that Steam says I own goes to
+     **unsorted**, to be placed (7.5).
    - **A game new to the shelf** starts **unsorted**, waiting for me to place it, or as
      playing if Steam saw it played in the last two weeks. Owning a game on Steam does not
      make it my backlog. Placing them, with a rating, one after another, is section
@@ -1051,6 +1053,11 @@ owners do not allow, beyond Valve's own sign-in button.
    - **Steam's hours** go on the copy, in Steam's own row. A game shows the larger of what
      Save State for Windows counted and Steam's hours, less any time I said it sat idle (4.7), so
      nothing is counted twice; the editor shows Steam's hours beside the copy.
+   - **The Steam wishlist** (29 Dec 2026) comes after the games I own, with the same progress. A game on it
+     that is not on my shelf goes on as **Wishlist**, wanted on PC, from Steam. One on my shelf already
+     is left as it is, whatever its status. A DLC, a demo or software on it is left out, and so, without a
+     word, is a game neither IGDB nor our catalog has: it is looked for again each week. The card
+     counts them: "12 games on your wishlist from Steam".
 3. **What IGDB has nothing for** is read from Steam's store and put on the shelf as a game of
    its own (4.2a), once a game is all Steam says it is. **What is left** (no store page, not a
    game) waits under "2 games need you": **Find it** (IGDB searched by the title, which I can
@@ -1059,7 +1066,8 @@ owners do not allow, beyond Valve's own sign-in button.
    game and Not mine, which did the same. The owner, 1 Nov 2026, of a game's test servers: "acho que
    deveria ter um botão pra deletar [...] Ou se um desses botões ja faz isso renomear eles".
 4. **Afterwards:** **Sync now**, and once a day by itself while **Sync once a day** is on. A
-   game I take off my shelf stays off. A game Steam stops listing stays on the shelf, under
+   game I take off my shelf stays off, one from the Steam wishlist too while Steam still lists it. A game
+   taken off the Steam wishlist without being bought stays on mine. A game Steam stops listing stays on the shelf, under
    "No longer on Steam", for me to decide. **Disconnect** forgets what Steam listed and my
    answers about it; the games stay, with their hours, and so do their achievements, as they
    were when last read.
@@ -1082,6 +1090,7 @@ owners do not allow, beyond Valve's own sign-in button.
 | Problem | Behavior |
 | --- | --- |
 | Steam's game details are private | "Steam is not showing your games", with a link to where to change it |
+| Steam's wishlist is private, or does not answer | The owned games sync all the same; the card says so of the wishlist alone, with the same link when it is private |
 | Steam keeps the achievements private | "Steam keeps your achievements private", with the same link; no game is shown as having none unlocked |
 | Steam keeps one game's achievements from Save State (a game no longer owned) | That game is read as none unlocked, as Steam counts it; the others are read, and nothing says the account is private |
 | Steam keeps a game's own list from Save State for its content (adult games, some mature ones) | Its unlocks are read from Steam's count of them, each "Unlocked, day not known": Steam gives no days there |
@@ -1093,7 +1102,9 @@ owners do not allow, beyond Valve's own sign-in button.
 
 - A first sync puts every matched Steam game on an empty shelf, as a PC digital copy with
   Steam's hours.
-- A game already on the shelf gains a copy, never a second entry, and keeps its status.
+- A game already on the shelf gains a copy, never a second entry, and keeps its status, unless that
+  was Wishlist: then it is unsorted.
+- A game on the Steam wishlist is on mine after a sync, and a private wishlist stops nothing else.
 - A game I removed is not put back by the next sync.
 - Steam's hours never overwrite or add to the hours I typed.
 - The sign-in links nothing for an answer the browser did not ask for, or one used before.
@@ -1203,7 +1214,8 @@ pagina e voltar pro organize seus jogos ai beleza".
   statuses take the row's whole width.
 - **On each row, my rating and a status, one tap each, saved at once,** with the controls the
   editor uses: the rating out of ten, and Playing, Up Next, Backlog, On Hold, Someday, Completed, Played,
-  Dropped, Wishlist as shapes and words, the one given shown pressed, with a tick. **A game given a status stays in
+  Dropped, Wishlist as shapes and words, the one given shown pressed, with a tick. Wishlist is there only
+  for a game I have no copy of, and for many at once only when none of them has one (7.5). **A game given a status stays in
   the list for the rest of the visit,** so a wrong status is one tap to change and a rating can
   still be given; its pressed status, tapped again, takes it back to unsorted. If saving fails,
   the status is taken back, saying so. The next time the page is opened, it lists only the
@@ -1843,8 +1855,15 @@ so its box took the case of the first platform IGDB lists it on, PS4's here.
 
 - **Want it on** (Quero em), in place of Platforms owned while a game is on the wishlist: the
   platforms it was released on, as chips, and I pick one or more, or none, each saved at once.
-  Adding a game as Wishlist (4.1) asks the same, and needs none. A wishlist game that has a copy
-  already (a sync found it owned) shows its copies too.
+  Adding a game as Wishlist (4.1) asks the same, and needs none.
+- **What I own is not on the wishlist** (29 Dec 2026). The owner: "if I buy a game on steam that was on
+  the wishlist, we need to move that game to unassigned so we know we need to put it somewhere but not
+  on wihlist anymore", and "we should restrict to put a game on wishlist if it's already on the
+  library. Like grey out the option". So a copy, from a sync or added by hand, takes a wishlist game to
+  **unsorted**, or to the status I gave as I added it, and what I wanted is let go; undoing an add puts both back. And Wishlist is
+  greyed out for a game with a copy, with the reason under the statuses: "You have a copy, so it can't go on
+  your wishlist." Removing its last copy brings the choice back. The API refuses it too. What it costs: a
+  second copy, on another platform, of a game I own can't be wished for.
 - **Its box** stands in the case of the first platform I want it on, outlined as a wishlist
   game is, still on the Not owned shelf when grouped by platform. With none wanted, it is as
   before.

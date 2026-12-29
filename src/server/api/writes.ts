@@ -130,10 +130,13 @@ const STORES_OF_COPY =
 const WANTED_STORES =
   'On the wishlist, of what it is wanted on, the stores it would be bought from on a PC'
 
+const NOT_BOTH =
+  'Not `wishlist` for a game with a copy (409): what is owned is not wished for. A copy added to a wishlist game takes it off the wishlist: to `unsorted`, or to the status sent with POST /games'
+
 export const apiNewGame = z
   .object({
     igdbId: z.int().positive(),
-    status: z.enum(statuses).default('backlog'),
+    status: z.enum(statuses).default('backlog').describe(NOT_BOTH),
     copies: z
       .array(
         z.object({
@@ -181,6 +184,14 @@ export const apiAddUndo = z
     newEntry: z.boolean(),
     newVersion: z.boolean(),
     copyIds: z.array(z.string().min(1)).max(30),
+    wished: z
+      .object({
+        wanted: z.array(platformId).max(20),
+        stores: storeList,
+        placed: z.enum(statuses).optional(),
+      })
+      .optional()
+      .describe('What was wanted of a wishlist game that its first copy took off the wishlist'),
   })
   .describe('Exactly what one add wrote, for POST /additions/undo to take back')
   .meta({ id: 'AddUndo' })
@@ -217,7 +228,7 @@ export const apiUndoAdditions = z
 
 export const apiGamePatch = z
   .object({
-    status: z.enum(statuses).optional(),
+    status: z.enum(statuses).optional().describe(NOT_BOTH),
     wanted: z
       .array(platformId)
       .max(20)
@@ -266,7 +277,9 @@ export const apiStatusPatch = z
       .describe('Entries’ ids, from GET /entries/{id}'),
     status: z.enum(statuses),
   })
-  .describe('Many games given one status. If any is not in the library, none changes.')
+  .describe(
+    'Many games given one status. If any is not in the library, none changes; nor for the wishlist, if there is a copy of any.',
+  )
   .meta({ id: 'StatusPatch' })
 
 export const apiRematch = z
@@ -659,6 +672,7 @@ const STATUS: Record<Refusal['reason'], number> = {
   invalid: 400,
   'not-found': 404,
   conflict: 409,
+  owned: 409,
   'not-kept': 503,
   igdb: 502,
   'too-many': 429,
@@ -673,6 +687,7 @@ const MESSAGE: Record<Refusal['reason'], string> = {
   invalid: 'The request is not one Save State can carry out. See /api/v1/openapi.json.',
   'not-found': 'There is no such game in your library.',
   conflict: 'That is there already.',
+  owned: 'A game with a copy in your library cannot be on the wishlist.',
   'not-kept': 'This deployment keeps nothing it is given, so nothing was saved.',
   igdb: 'IGDB did not answer. Try again.',
   'too-many': 'Every account shares one IGDB allowance, and this one has used its hour. Try later.',

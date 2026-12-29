@@ -345,11 +345,28 @@ describe('SetUpShelf', () => {
     const before = tallyReads()
 
     standing = { version: 2, tally: { ...EMPTY, unsorted: 20 } }
-    steps = [{ link: STEAM, added: 20, remaining: 0, version: 2 }]
+    steps = [{ link: STEAM, added: 20, wishlisted: 0, bought: 0, remaining: 0, version: 2 }]
     await user.click(await screen.findByRole('button', { name: 'Sync now' }))
 
     await screen.findByText('20 games on your shelf.')
     expect(tallyReads()).toBeGreaterThan(before)
+  })
+
+  it('reads it again too when only the wishlist brings games', async () => {
+    const user = userEvent.setup()
+    const wishlist = { games: 0, adding: 20, problem: null }
+    const counts = { ...STEAM.counts, 'on-shelf': 0, unsorted: 0 }
+    platforms = rowsOf({ ...STEAM, counts, wishlist })
+    at('/en/account/start#bring')
+    renderWithIntl(<SetUpShelf />)
+    await screen.findByText('No games on your shelf yet.')
+
+    standing = { version: 2, tally: { ...EMPTY, wishlist: 20 } }
+    const link = { ...STEAM, counts, wishlist: { games: 20, adding: 0, problem: null } }
+    steps = [{ link, added: 0, wishlisted: 20, bought: 0, remaining: 0, version: 2 }]
+    await user.click(await screen.findByRole('button', { name: 'Sync now' }))
+
+    expect(await screen.findByText('20 games on your shelf.')).toBeInTheDocument()
   })
 
   it('says so when the tally cannot be read, and reads it again on Try again', async () => {

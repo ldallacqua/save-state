@@ -288,6 +288,13 @@
       "when": 1798575117996,
       "tag": "0040_forget-steam-plugin",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1798583265511,
+      "tag": "0041_steam-wishlist",
+      "breakpoints": true
     }
   ]
 }

@@ -254,7 +254,7 @@
     "sync": {
       "eyebrow": "Steam e Nintendo",
       "title": "Traga seus jogos da Steam e do Switch com você.",
-      "body": "Entre pela Steam, e cada jogo que você tem lá chega à sua estante com as suas horas e conquistas. Conecte a Nintendo, e os jogos que você jogou num Switch ou num Switch 2 vêm também, assim que você disser se é cartucho ou download. As duas se mantêm em dia sozinhas, uma vez por dia, e um jogo que já está na sua estante ganha uma cópia, nunca uma segunda caixa. PlayStation e Xbox vêm a seguir.",
+      "body": "Entre pela Steam, e cada jogo que você tem lá chega à sua estante com as suas horas e conquistas. Sua lista de desejos da Steam vem junto. Conecte a Nintendo, e os jogos que você jogou num Switch ou num Switch 2 vêm também, assim que você disser se é cartucho ou download. As duas se mantêm em dia sozinhas, uma vez por dia, e um jogo que já está na sua estante ganha uma cópia, nunca uma segunda caixa. PlayStation e Xbox vêm a seguir.",
       "organize": "Os jogos novos esperam, a definir, numa página onde você dá a nota e diz em que pé está cada um, um toque por vez ou vários de uma vez.",
       "card": "Steam e Nintendo, sincronizando",
       "where": "PC · Steam",
@@ -422,7 +422,7 @@
       },
       "sync": {
         "q": "Dá para trazer os jogos que eu já tenho?",
-        "a": "Da Steam e da Nintendo, sim: conecte as duas logo depois de criar sua estante, ou mais tarde, em Configurações. Cada jogo que você tem na Steam chega à sua estante com as horas e as conquistas; da Nintendo, cada jogo que você jogou num Switch ou num Switch 2, assim que você disser se cada um é um cartucho ou um download. As duas sincronizam de novo uma vez por dia. Os jogos novos chegam a definir, e uma página deixa você dar a nota e um status a cada um, e corrigir um jogo reconhecido errado. PlayStation e Xbox vêm a seguir. Até lá, cole uma lista de títulos, um por linha."
+        "a": "Da Steam e da Nintendo, sim: conecte as duas logo depois de criar sua estante, ou mais tarde, em Configurações. Cada jogo que você tem na Steam chega à sua estante com as horas e as conquistas, e sua lista de desejos da Steam vem junto, já com esse status; da Nintendo, cada jogo que você jogou num Switch ou num Switch 2, assim que você disser se cada um é um cartucho ou um download. As duas sincronizam de novo uma vez por dia. Os jogos novos chegam a definir, e uma página deixa você dar a nota e um status a cada um, e corrigir um jogo reconhecido errado. PlayStation e Xbox vêm a seguir. Até lá, cole uma lista de títulos, um por linha."
       },
       "duel": {
         "q": "O Save State me ajuda a escolher o que jogar agora?",
@@ -1951,7 +1951,7 @@
     },
     "sort": {
       "title": "Diga onde cada jogo está",
-      "lead": "Os jogos que uma plataforma traz ficam A definir até você dar um status a cada um: Jogando, Próximos, Na fila, Zerado e outros. Dá para dar nota no mesmo lugar.",
+      "lead": "Os jogos que uma plataforma traz ficam A definir até você dar um status a cada um: Jogando, Próximos, Na fila, Zerado e outros. Dá para dar nota no mesmo lugar. Os da sua lista de desejos da Steam já chegam como Lista de desejos.",
       "waitingTitle": "Esperando um status",
       "nothingYet": "Nada para organizar ainda. Os jogos que chegarem sem status vão esperar aqui.",
       "left": "{count, plural, =0 {# dos seus {total, number} jogos ainda estão sem status.} one {# dos seus {total, number} jogos ainda está sem status.} other {# dos seus {total, number} jogos ainda estão sem status.}}",
@@ -2025,12 +2025,13 @@
     },
     "title": "Plataformas",
     "sectionTitle": "Lojas e consoles",
-    "intro": "Traga para a sua estante os jogos que você tem numa plataforma, e mantenha tudo em dia.",
+    "intro": "Traga os seus jogos de uma plataforma para a estante, e mantenha tudo em dia.",
     "later": "PlayStation e Xbox vêm a seguir.",
     "steam": {
-      "about": "Entre pela Steam, e cada jogo que você tem lá vai para a sua estante como uma cópia de PC, com as horas da Steam, e as conquistas na página do jogo. O Save State sincroniza de novo uma vez por dia. Sua senha da Steam nunca chega a ele.",
-      "public": "A Steam precisa mostrar os detalhes dos seus jogos: abra <settings>suas configurações de privacidade na Steam</settings> (na Steam, Editar perfil, depois Configurações de privacidade) e deixe Detalhes dos jogos como Público.",
-      "signIn": "Entrar pela Steam"
+      "about": "Entre pela Steam, e cada jogo que você tem lá vai para a sua estante como uma cópia de PC, com as horas da Steam, e as conquistas na página do jogo. Sua lista de desejos da Steam vem junto. O Save State sincroniza de novo uma vez por dia. Sua senha da Steam nunca chega a ele.",
+      "public": "A Steam precisa mostrar seus jogos e sua lista de desejos: abra <settings>suas configurações de privacidade na Steam</settings> e deixe Meu perfil e Detalhes dos jogos como Público.",
+      "signIn": "Entrar pela Steam",
+      "disconnectAsk": "Desconectar a Steam? Seus jogos e sua lista de desejos continuam aqui, com as horas. O Save State esquece o que a Steam listou e as suas respostas sobre isso."
     },
     "nintendo": {
       "about": "O Save State lê o histórico de jogo que a Nintendo guarda para a sua conta: cada jogo que você jogou num Switch ou num Switch 2, com as suas horas. A Nintendo lista o que você jogou, não o que você tem, então ele pergunta uma vez se cada jogo é um cartucho ou um download. Sua senha da Nintendo nunca chega a ele.",
@@ -2068,6 +2069,7 @@
     "syncedOn": "Última sincronização {when}",
     "never": "Ainda não sincronizado",
     "onShelf": "{count, plural, =0 {Nenhum jogo da {source} na sua estante ainda} one {# jogo da {source} na sua estante} other {# jogos da {source} na sua estante}}",
+    "onWishlist": "{count, plural, =0 {# jogos da {source} na sua lista de desejos} one {# jogo da {source} na sua lista de desejos} other {# jogos da {source} na sua lista de desejos}}",
     "syncNow": "Sincronizar agora",
     "syncing": "Sincronizando…",
     "progress": "{done, plural, =0 {Encontrando seus jogos…} other {Adicionados # de {total}…}}",
@@ -2080,6 +2082,9 @@
       "unreachable": "A {source} não respondeu sobre as conquistas de alguns jogos. Elas são lidas de novo na próxima sincronização."
     },
     "done": "{count, plural, =0 {Tudo em dia com a {source}.} one {# jogo veio da {source}.} other {# jogos vieram da {source}.}}",
+    "upToDateOwned": "Os jogos que você tem estão em dia.",
+    "wishlisted": "{count, plural, =0 {# jogos entraram na lista de desejos.} one {# jogo entrou na lista de desejos.} other {# jogos entraram na lista de desejos.}}",
+    "bought": "{count, plural, =0 {# jogos que agora são seus foram da lista de desejos para A definir.} one {# jogo que agora é seu foi da lista de desejos para A definir.} other {# jogos que agora são seus foram da lista de desejos para A definir.}}",
     "waiting": "{count, plural, =0 {# jogos esperam sua resposta.} one {# jogo espera sua resposta.} other {# jogos esperam sua resposta.}}",
     "daily": "Sincronizar uma vez por dia",
     "disconnect": "Desconectar",
@@ -2089,10 +2094,14 @@
     "linked": "Conectado. Trazendo seus jogos…",
     "linkFailed": "A Steam não confirmou a entrada, então nada foi conectado. Tente de novo.",
     "problem": {
-      "private": "A Steam não está mostrando seus jogos. Deixe Detalhes dos jogos como Público nas suas <settings>configurações de privacidade da Steam</settings> e sincronize de novo.",
+      "private": "A Steam não está mostrando seus jogos. Deixe Meu perfil e Detalhes dos jogos como Público nas suas <settings>configurações de privacidade da Steam</settings> e sincronize de novo.",
       "unreachable": "A {source} não respondeu. Tente de novo daqui a pouco.",
       "unset": "A sincronização com a {source} ainda não está configurada neste servidor.",
       "signed-out": "A Nintendo encerrou o acesso do Save State, que dura cerca de dois anos. Entre de novo pela página da Nintendo."
+    },
+    "wishlistProblem": {
+      "private": "A Steam não está mostrando sua lista de desejos. Deixe Meu perfil e Detalhes dos jogos como Público nas <settings>configurações de privacidade da Steam</settings> e sincronize de novo.",
+      "unreachable": "A Steam não respondeu sobre a sua lista de desejos. Ela é lida de novo na próxima sincronização."
     },
     "lists": {
       "needs-you": "{count, plural, =0 {# jogos precisam de você} one {# jogo precisa de você} other {# jogos precisam de você}}",
@@ -2157,7 +2166,7 @@
       },
       "steam": {
         "title": "Steam",
-        "body": "Se você conectar a Steam, o Save State guarda o id e o nome da sua conta Steam e os jogos que a Steam lista para ela, com as horas jogadas, quando cada um foi jogado pela última vez e o que a loja da Steam diz que cada um é (um jogo, uma demo, um programa). Desses jogos, guarda as conquistas como a Steam as lista, quais você desbloqueou e quando, e quantos jogadores da Steam desbloquearam cada uma; as imagens delas são mostradas dos próprios servidores da Steam. Ele os lê quando você conecta a Steam ou aperta Sincronizar agora, e uma vez por dia enquanto a sincronização diária está ligada. Sua senha da Steam nunca chega a ele. Desconectar a Steam apaga o que ela listou; os jogos que ela pôs na sua estante ficam, como seus, com as conquistas como foram lidas por último. Conectar outra conta Steam apaga essas."
+        "body": "Se você conectar a Steam, o Save State guarda o id e o nome da sua conta Steam e os jogos que a Steam lista para ela, com as horas jogadas, quando cada um foi jogado pela última vez e o que a loja da Steam diz que cada um é (um jogo, uma demo, um programa). Também guarda quais jogos estão na sua lista de desejos da Steam. Dos jogos que você tem, guarda as conquistas como a Steam as lista, quais você desbloqueou e quando, e quantos jogadores da Steam desbloquearam cada uma; as imagens delas são mostradas dos próprios servidores da Steam. Ele os lê quando você conecta a Steam ou aperta Sincronizar agora, e uma vez por dia enquanto a sincronização diária está ligada. Sua senha da Steam nunca chega a ele. Desconectar a Steam apaga o que ela listou; os jogos que ela pôs na sua estante e na sua lista de desejos ficam, como seus, com as conquistas como foram lidas por último. Conectar outra conta Steam apaga essas."
       },
       "nintendo": {
         "title": "Nintendo",
@@ -2282,6 +2291,7 @@
     "owned": "Plataformas que você tem",
     "wanted": "Quero em",
     "wishlistNone": "Um jogo da lista de desejos não precisa de plataforma.",
+    "ownedNoWishlist": "Você já tem {title}. Para pôr este na lista de desejos, adicione como um jogo à parte.",
     "formatFor": "{platform}: físico ou digital",
     "completedOn": "Terminado em",
     "add": "Adicionar",
@@ -2299,6 +2309,7 @@
       "invalid": "Algo no formulário não está certo.",
       "not-found": "O IGDB não tem mais esse jogo.",
       "conflict": "Isso já está lá.",
+      "owned": "Um jogo que você tem não pode ir para a lista de desejos.",
       "not-kept": "Este servidor não guarda nada do que recebe, então nada foi salvo.",
       "igdb": "O IGDB não respondeu. Tente de novo.",
       "too-many": "Você já fez muito disso nesta hora. Espere um pouco e tente de novo.",
@@ -2411,6 +2422,7 @@
     "privateSaved": "Salvo.",
     "privateUndone": "Desfeito.",
     "noCopies": "Nenhuma cópia ainda.",
+    "ownedNoWishlist": "Você tem uma cópia, então este jogo não pode ir para a lista de desejos.",
     "newCopy": "Nova cópia",
     "addThisCopy": "Adicionar",
     "cancel": "Cancelar",

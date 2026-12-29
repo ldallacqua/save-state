@@ -32,6 +32,7 @@ function ChoiceChip({ className, children, type, ...props }: ChoiceChipProps) {
         'has-[:checked]:border-accent has-[:checked]:bg-accent/15 has-[:checked]:font-semibold',
         'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
         'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
+        'has-[:disabled]:hover:border-line-strong has-[:disabled]:hover:bg-transparent',
         className,
       )}
     >

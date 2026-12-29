@@ -416,12 +416,96 @@ const everyStatus = async (page: Page) => {
   await page.waitForTimeout(1200)
 }
 
+/** Steam linked, as the card shows it: what a sync answers is made up here, as the test server links none. */
+const steamLinked =
+  (
+    link: {
+      problem?: 'private' | null
+      onShelf?: number
+      wishlist: { games: number; adding: number; problem: 'private' | 'unreachable' | null }
+    },
+    synced?: { added: number; wishlisted: number; bought: number },
+    unsorted = 0,
+  ) =>
+  async (page: Page) => {
+    const now = Date.now()
+    const steam = {
+      source: 'steam',
+      externalId: '76561190000000001',
+      name: 'Ana on Steam',
+      daily: true,
+      linkedAt: now - 864e5,
+      readAt: now - 36e5,
+      syncedAt: now - 36e5,
+      problem: link.problem ?? null,
+      counts: {
+        'on-shelf': link.onShelf ?? 128,
+        adding: 0,
+        'needs-you': 0,
+        hidden: 0,
+        notSeen: 0,
+        unsorted,
+      },
+      wishlist: link.wishlist,
+    }
+    await page.route('**/api/v1/me/platforms', (route) =>
+      route.fulfill({
+        json: [
+          { source: 'steam', ready: true, link: steam },
+          { source: 'nintendo', ready: true, link: null },
+        ],
+      }),
+    )
+    await page.route('**/api/v1/me/platforms/steam/sync', (route) =>
+      route.fulfill({ json: { link: steam, ...synced, remaining: 0, version: 999_999 } }),
+    )
+    await page.reload()
+    const sync = page.getByRole('button', { name: /^(Sync now|Sincronizar agora)$/ })
+    await sync.waitFor()
+    if (!synced) return
+    await sync.click()
+    await page.getByRole('main').locator('article [role="status"]').first().waitFor()
+  }
+
+const WISHED = { games: 34, adding: 0, problem: null }
+const platformScenes: Scene[] = [
+  { name: 'open' },
+  { name: 'steam-wishlist', act: steamLinked({ wishlist: WISHED }) },
+  { name: 'steam-only-wishlist', act: steamLinked({ onShelf: 0, wishlist: WISHED }) },
+  {
+    name: 'steam-synced',
+    act: steamLinked({ wishlist: WISHED }, { added: 3, wishlisted: 34, bought: 2 }, 2),
+  },
+  {
+    name: 'steam-wishlist-private',
+    act: steamLinked(
+      { wishlist: { games: 0, adding: 0, problem: 'private' } },
+      { added: 0, wishlisted: 0, bought: 0 },
+    ),
+  },
+  {
+    name: 'steam-wishlist-unreachable',
+    act: steamLinked({ wishlist: { ...WISHED, problem: 'unreachable' } }),
+  },
+  {
+    name: 'steam-disconnect',
+    act: async (page) => {
+      await steamLinked({ wishlist: WISHED })(page)
+      await page
+        .getByRole('button', { name: /^(Disconnect|Desconectar)$/ })
+        .first()
+        .click()
+    },
+  },
+]
+
+const PC = { id: 6, key: 'pc', name: 'PC (Microsoft Windows)', short: 'PC' }
+
 /** Games waiting for a status in Organize: the sample shelf, kept by hand, has none. */
 const gamesToPlace = async (page: Page) => {
   const titles = ['Balatro', 'Baldur’s Gate 3', 'Hollow Knight: Silksong', 'Rocket League', 'Tunic']
   await page.route('**/api/v1/me/unsorted', async (route) => {
     const file = (await (await route.fetch()).json()) as {
-      platforms: { id: number }[]
       tally: Record<string, number>
     }
     const games = titles.map((title, at) => ({
@@ -431,11 +515,12 @@ const gamesToPlace = async (page: Page) => {
       year: 2017 + at,
       addedOn: '2026-12-01',
       minutes: at * 340,
-      platforms: file.platforms.slice(0, 1).map((each) => each.id),
+      // The first has no copy: the only one that can be wished for (spec 7.5).
+      platforms: at === 0 ? [] : [PC.id],
       played: [],
     }))
     await route.fulfill({
-      json: { ...file, games, tally: { ...file.tally, unsorted: games.length } },
+      json: { ...file, platforms: [PC], games, tally: { ...file.tally, unsorted: games.length } },
     })
   })
   await page.reload()
@@ -590,6 +675,17 @@ const screens: Screen[] = [
     who: 'owner',
     scenes: [
       { name: 'open' },
+      {
+        // Owned, so Wishlist is greyed out, with the reason under it (spec 7.5).
+        name: 'owned-no-wishlist',
+        act: async (page) => {
+          await privateSwitch(page)
+          const wishlist = page.getByRole('radio', { name: /^(Wishlist|Lista de desejos)$/ })
+          await wishlist.evaluate((it) =>
+            it.scrollIntoView({ block: 'center', behavior: 'instant' }),
+          )
+        },
+      },
       {
         name: 'private-hint',
         act: async (page) => {
@@ -763,7 +859,7 @@ const screens: Screen[] = [
     name: `settings-${page}`,
     path: `/settings/${page}`,
     who: 'owner' as const,
-    scenes: page === 'privacy' ? privacyScenes : undefined,
+    scenes: page === 'privacy' ? privacyScenes : page === 'platforms' ? platformScenes : undefined,
   })),
   { name: 'shelf', path: `${SHELF}/shelves/short-ones` },
   { name: 'trophies', path: `${SHELF}/trophies` },

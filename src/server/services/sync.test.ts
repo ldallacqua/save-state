@@ -69,7 +69,8 @@ let steamState: ReturnType<typeof newSteamMockState>
 let sync: ReturnType<typeof createSync>
 
 beforeEach(async () => {
-  steamState = newSteamMockState()
+  // The wishlist has its own tests, in `sync-wishlist.test.ts`.
+  steamState = { ...newSteamMockState(), wishlist: [] }
   network.use(...createHandlers(loadFixtures()), ...createSteamHandlers(steamState))
   db = await createTestDatabase('default')
   sync = createSync({ db, igdb: api, readArt: async () => ART, steam, nintendo })
@@ -226,7 +227,7 @@ describe('a first sync from Steam', () => {
     expect([...statuses.values()].filter((status) => status === 'backlog')).toEqual([])
   })
 
-  it('adds a game already on the shelf as a copy of it, never as a second game, and keeps what I set', async () => {
+  it('adds a game already on the shelf as a copy of it, never as a second game, and keeps what I set but the wishlist', async () => {
     const sample = await sampleLibraryId(db)
     await saveLink(db, sample, 'steam', { externalId: MOCK_STEAM.steamId })
     const before = await entriesOf(sample)
@@ -235,8 +236,13 @@ describe('a first sync from Steam', () => {
 
     const after = await entriesOf(sample)
     expect(after).toHaveLength(before.length)
+    // A game I wished for and own waits to be placed (spec 7.5); every other stays where it was.
+    const owned = new Set((await copiesOf(sample)).map((copy) => copy.entryId))
     expect(after.map(({ status, rating }) => ({ status, rating }))).toEqual(
-      before.map(({ status, rating }) => ({ status, rating })),
+      before.map(({ id, status, rating }) => ({
+        status: status === 'wishlist' && owned.has(id) ? 'unsorted' : status,
+        rating,
+      })),
     )
     const skyrim = await entryOf(sample, SKYRIM)
     const pcCopies = (await copiesOf(sample)).filter(

@@ -3,6 +3,7 @@ import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { toGameData, type GameData } from '@/domain/igdb/game'
+import type { Status } from '@/domain/library/values'
 import { igdbGameSchema } from '@/domain/igdb/schema'
 import { curatedPlatform } from '@/domain/platforms/platforms'
 import type { Db } from '@/server/db/client'
@@ -36,6 +37,7 @@ import {
 } from '@/server/library/read'
 import {
   addCopy,
+  addStored,
   addVersion,
   createEntry,
   feedCopies,
@@ -44,6 +46,7 @@ import {
   readLinkedMembers,
   readShelves,
   readVersion,
+  rematchEntry,
   removeCopy,
   removeEntry,
   removeEntryForUndo,
@@ -60,6 +63,7 @@ import {
   setPrimary,
   setArchived,
   setStatuses,
+  undoJoin,
   setTags,
   updateEntry,
 } from '@/server/library/store'
@@ -1583,6 +1587,119 @@ describe('the store I would buy it from', () => {
     const row = await entryRow(again)
     expect(row.wanted).toBeNull()
     expect(row.wantedStores).toBeNull()
+  })
+})
+
+describe('a game I own, and the wishlist (spec 7.5)', () => {
+  const DOWNLOAD = { platformId: PC, format: 'digital' as const }
+  const wish = () =>
+    createEntry(db, me, {
+      primaryGameId: hades,
+      status: 'wishlist',
+      wanted: [PC, SWITCH],
+      wantedStores: ['steam'],
+    })
+  const own = (gameId = hades, status: Status = 'backlog') =>
+    createEntry(db, me, { primaryGameId: gameId, status, copies: [DOWNLOAD] })
+  const rowOf = async (id: string) =>
+    (await db.select().from(entries).where(eq(entries.id, id)))[0]!
+  const owned = { code: 'owned' }
+
+  it('never go together: not when added, nor changed, nor placed', async () => {
+    await expect(own(hades, 'wishlist')).rejects.toMatchObject(owned)
+    const id = await own()
+    await expect(updateEntry(db, me, id, { status: 'wishlist' })).rejects.toMatchObject(owned)
+    await expect(
+      patchEntry(db, me, id, { mine: { status: 'wishlist', rating: 80 } }),
+    ).rejects.toMatchObject(owned)
+    expect(await rowOf(id)).toMatchObject({ status: 'backlog', rating: null })
+  })
+
+  it('refuses many at once when one of them is owned, and changes none', async () => {
+    const id = await own()
+    const free = await createEntry(db, me, { primaryGameId: skyrim, status: 'unsorted' })
+    await expect(setStatuses(db, me, [free, id], 'wishlist')).rejects.toMatchObject(owned)
+    expect((await rowOf(free)).status).toBe('unsorted')
+    await setStatuses(db, me, [free], 'wishlist')
+    expect((await rowOf(free)).status).toBe('wishlist')
+  })
+
+  it('can go on it again once its last copy is removed', async () => {
+    const id = await own()
+    const [copy] = await db.select().from(copies).where(eq(copies.entryId, id))
+    await removeCopy(db, me, copy!.id)
+    await updateEntry(db, me, id, { status: 'wishlist' })
+    expect((await rowOf(id)).status).toBe('wishlist')
+  })
+
+  it('leaves it when a copy is added, and waits to be placed', async () => {
+    const id = await wish()
+    await addCopy(db, me, id, DOWNLOAD)
+    expect(await rowOf(id)).toMatchObject({ status: 'unsorted', wanted: null, wantedStores: null })
+  })
+
+  it('leaves another library’s wishlist alone', async () => {
+    const theirs = await createEntry(db, other, { primaryGameId: hades, status: 'wishlist' })
+    await addCopy(db, me, await wish(), DOWNLOAD)
+    expect((await rowOf(theirs)).status).toBe('wishlist')
+  })
+
+  it('goes back on it, wanted as it was, when the add that brought its copy is undone', async () => {
+    const id = await wish()
+    const added = await addStored(db, me, hades, {
+      kind: 'join',
+      entryId: id,
+      copies: [DOWNLOAD],
+    })
+    expect(added.wished).toEqual({ wanted: [PC, SWITCH], stores: ['steam'] })
+    expect((await rowOf(id)).status).toBe('unsorted')
+    await undoJoin(db, me, added)
+    expect(await rowOf(id)).toMatchObject({
+      status: 'wishlist',
+      wanted: [PC, SWITCH],
+      wantedStores: ['steam'],
+    })
+  })
+
+  it('goes where I said as I added its copy, and back on it when that is undone', async () => {
+    const id = await wish()
+    const join = { kind: 'join', entryId: id, copies: [DOWNLOAD] } as const
+    const added = await addStored(db, me, hades, { ...join, placed: 'playing' })
+    expect(await rowOf(id)).toMatchObject({ status: 'playing', wanted: null, wantedStores: null })
+    await undoJoin(db, me, added)
+    expect(await rowOf(id)).toMatchObject({ status: 'wishlist', wanted: [PC, SWITCH] })
+  })
+
+  it('changes no status of a game I had placed already', async () => {
+    const id = await createEntry(db, me, { primaryGameId: hades, status: 'completed' })
+    const join = { kind: 'join', entryId: id, copies: [DOWNLOAD] } as const
+    await addStored(db, me, hades, { ...join, placed: 'playing' })
+    expect((await rowOf(id)).status).toBe('completed')
+  })
+
+  it('stays where I placed it since, when that add is undone', async () => {
+    const id = await wish()
+    const added = await addStored(db, me, hades, {
+      kind: 'join',
+      entryId: id,
+      copies: [DOWNLOAD],
+    })
+    await updateEntry(db, me, id, { status: 'playing' })
+    await undoJoin(db, me, added)
+    expect((await rowOf(id)).status).toBe('playing')
+  })
+
+  it('joins one on the wishlist off it, taking the place of the game folded in', async () => {
+    const id = await wish()
+    const wrong = await own(skyrim, 'playing')
+    const record = {
+      data: game(113112, 'Hades', { platforms: [6, 130] }),
+      lineage: [],
+      names: [],
+      platforms: [],
+    }
+    await rematchEntry(db, me, wrong, record, { entryId: id })
+    expect(await rowOf(id)).toMatchObject({ status: 'playing', wanted: null, wantedStores: null })
   })
 })
 

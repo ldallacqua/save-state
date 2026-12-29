@@ -88,7 +88,7 @@ const rowAction =
 const GHOST_ROWS = 7
 
 /** The statuses, in Portuguese, the wider language, so their ghosts wrap where they will. */
-const STATUS_GHOSTS = ['w-22', 'w-24', 'w-19', 'w-22', 'w-24', 'w-20', 'w-24', 'w-28', 'w-33']
+const STATUS_GHOSTS = ['w-22', 'w-24', 'w-19', 'w-22', 'w-24', 'w-20', 'w-24', 'w-28']
 
 /**
  * Where a list wide enough for two lines of statuses, and not for one, breaks them: what is ahead
@@ -98,6 +98,15 @@ const AHEAD = placements.indexOf('someday')
 const lineBreak = (
   <span aria-hidden="true" className="-mt-1 hidden basis-full @3xl:block @7xl:hidden" />
 )
+
+/**
+ * The statuses to give these games: the wishlist only when I have none of them, as what I own is
+ * not what I wish for (spec 7.5).
+ */
+const placementsFor = (games: readonly UnsortedGame[]) =>
+  games.every((game) => game.platforms.length === 0)
+    ? placements
+    : placements.filter((status) => status !== 'wishlist')
 
 /** The page beside the tally: the list on the left, or under it on a narrower window. */
 const PAGE = 'mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'
@@ -238,6 +247,7 @@ function Row({
   // Out of the Tab order unless the keyboard is on this row.
   const tab = current ? undefined : -1
   const shorts = game.platforms.flatMap((id) => platforms.get(id)?.short ?? [])
+  const offered = placementsFor([game])
 
   return (
     // As wide as the list lets it be, a row is as tall as its cover: the title with the rating
@@ -316,7 +326,7 @@ function Row({
           aria-label={t('statusOf', { title: game.title })}
           className={ROW.statuses}
         >
-          {placements.map((status, at) => (
+          {offered.map((status, at) => (
             <Fragment key={status}>
               <ToggleChip
                 pressed={given === status}
@@ -645,6 +655,8 @@ function PlacingList({ handle }: { handle: string }) {
     announceChange({ version: answer.value.version })
   }
 
+  const offeredToAll = placementsFor(sorted.filter((game) => selected.has(game.entryId)))
+
   /** The bar goes with the selection, and the focus that was in it to the first row it was of. */
   const clearSelected = () => {
     focusNext.current = shown.find((game) => selected.has(game.entryId))?.entryId ?? current
@@ -964,7 +976,7 @@ function PlacingList({ handle }: { handle: string }) {
                 align="start"
                 className="w-(--radix-dropdown-menu-trigger-width)"
               >
-                {placements.map((status) => (
+                {offeredToAll.map((status) => (
                   <DropdownMenuItem key={status} onSelect={() => void placeSelected(status)}>
                     <StatusMark status={status} label={label(status)} />
                   </DropdownMenuItem>
@@ -972,7 +984,7 @@ function PlacingList({ handle }: { handle: string }) {
               </DropdownMenuContent>
             </DropdownMenu>
             <div className="flex basis-full flex-wrap gap-2 max-sm:hidden">
-              {placements.map((status) => (
+              {offeredToAll.map((status) => (
                 <Button key={status} size="sm" onClick={() => void placeSelected(status)}>
                   <StatusMark status={status} label={label(status)} />
                 </Button>

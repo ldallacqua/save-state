@@ -126,7 +126,10 @@ const itemOf = async (library: string, app = APP) => {
 }
 
 beforeEach(async () => {
-  network.use(...createHandlers(loadFixtures()), ...createSteamHandlers(newSteamMockState()))
+  network.use(
+    ...createHandlers(loadFixtures()),
+    ...createSteamHandlers({ ...newSteamMockState(), wishlist: [] }),
+  )
   db = await createTestDatabase('empty')
   mine = await createTestAccount(db, 'player')
   theirs = await createTestAccount(db, 'someone')
@@ -136,13 +139,13 @@ beforeEach(async () => {
 })
 
 describe('a sync, on a game a moderator added from Steam', () => {
-  it('gives a game on my wishlist its copy and hours, and keeps what I set', async () => {
+  it('gives a game on my wishlist its copy and hours, and takes it off the wishlist', async () => {
     const { entryId, gameId } = await inCatalog(mine, made(), PLAYED)
     await syncAll(mine)
     const owned = await db.select().from(copies).where(eq(copies.entryId, entryId))
     expect(owned).toEqual([expect.objectContaining({ platformId: PC, format: 'digital' })])
     const [entry] = await db.select().from(entries).where(eq(entries.id, entryId))
-    expect(entry?.status).toBe('wishlist')
+    expect(entry?.status).toBe('unsorted')
     const item = await itemOf(mine, PLAYED)
     expect(item.minutes).toBeGreaterThan(0)
     expect(item).toMatchObject({
@@ -242,13 +245,13 @@ describe('a sync, on a game a moderator added from Steam', () => {
 })
 
 describe('a game synced by itself (the owner, 1 Nov 2026)', () => {
-  it('gives a wishlist game I just bought its copy and hours, reading nothing else', async () => {
+  it('gives a wishlist game I just bought its copy and hours, and a place to be put, reading nothing else', async () => {
     const { entryId } = await inCatalog(mine, made(), PLAYED)
     await syncing(mine).games('steam', [PLAYED], undefined, NOW)
     const owned = await db.select().from(copies).where(eq(copies.entryId, entryId))
     expect(owned).toEqual([expect.objectContaining({ platformId: PC, format: 'digital' })])
     const [entry] = await db.select().from(entries).where(eq(entries.id, entryId))
-    expect(entry?.status).toBe('wishlist')
+    expect(entry?.status).toBe('unsorted')
     const hours = await db.select().from(playTime).where(eq(playTime.entryId, entryId))
     expect(hours[0]?.minutes).toBeGreaterThan(0)
     expect(await db.select().from(sourceItems).where(eq(sourceItems.userId, mine))).toEqual([

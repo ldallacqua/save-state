@@ -118,6 +118,9 @@ export function MineSkeleton({ game, tags, platforms, level: Level }: MineSkelet
                   </Ghost>
                 ))}
               </div>
+              {game.copies.length > 0 && !wishlist ? (
+                <p className="text-xs text-pretty text-muted">{t('ownedNoWishlist')}</p>
+              ) : null}
             </fieldset>
 
             <div className="grid gap-1">

@@ -158,6 +158,37 @@ describe('MineEditor, leaving the wishlist (spec 7.5)', () => {
   })
 })
 
+describe('MineEditor, a game I own and the wishlist (spec 7.5)', () => {
+  const COPY = { id: 'copy-1', platformId: PS4.id, format: 'digital' as const }
+  const WHY = 'You have a copy, so it can’t go on your wishlist.'
+
+  it('greys Wishlist out while I have a copy, and says why', async () => {
+    server.games.set('have', { ...wished('have', []), status: 'backlog', copies: [COPY] })
+    editor('have')
+    const wishlist = await screen.findByRole('radio', { name: 'Wishlist' })
+    expect(wishlist).toBeDisabled()
+    expect(wishlist).toHaveAccessibleDescription(WHY)
+    expect(screen.getByRole('radio', { name: 'Playing' })).toBeEnabled()
+    await userEvent.click(wishlist)
+    expect(client.update).not.toHaveBeenCalled()
+  })
+
+  it('offers it for a game with no copy', async () => {
+    server.games.set('none', { ...wished('none', []), status: 'backlog' })
+    editor('none')
+    expect(await screen.findByRole('radio', { name: 'Wishlist' })).toBeEnabled()
+    expect(screen.queryByText(WHY)).toBeNull()
+  })
+
+  it('never locks a game that is on it already', async () => {
+    server.games.set('both', { ...wished('both', []), copies: [COPY] })
+    editor('both')
+    const wishlist = await screen.findByRole('radio', { name: 'Wishlist' })
+    expect(wishlist).toBeChecked()
+    expect(wishlist).toBeEnabled()
+  })
+})
+
 describe('MineEditor, on the wishlist (spec 7.5)', () => {
   it('asks where I want it, in place of where I own it, and saves each choice at once', async () => {
     server.games.set('tsukihime', wished('tsukihime', []))

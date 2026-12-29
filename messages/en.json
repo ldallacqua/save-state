@@ -254,7 +254,7 @@
     "sync": {
       "eyebrow": "Steam and Nintendo",
       "title": "Bring your Steam and Switch games with you.",
-      "body": "Sign in through Steam, and every game you own there lands on your shelf with your hours and achievements. Link Nintendo, and the games you played on a Switch or a Switch 2 come too, once you say cartridge or download. Both keep in step by themselves once a day, and a game already on your shelf gains a copy, never a second box. PlayStation and Xbox come next.",
+      "body": "Sign in through Steam, and every game you own there lands on your shelf with your hours and achievements. Your Steam wishlist comes too. Link Nintendo, and the games you played on a Switch or a Switch 2 come too, once you say cartridge or download. Both keep in step by themselves once a day, and a game already on your shelf gains a copy, never a second box. PlayStation and Xbox come next.",
       "organize": "New games wait, unsorted, on one page where you rate them and say where each stands, one tap at a time or many at once.",
       "card": "Steam and Nintendo, syncing",
       "where": "PC · Steam",
@@ -422,7 +422,7 @@
       },
       "sync": {
         "q": "Can it bring in the games I already own?",
-        "a": "From Steam and Nintendo, yes: link them right after signing up, or later in Settings. Every game you own on Steam comes onto your shelf with its hours and achievements; from Nintendo, every game you played on a Switch or a Switch 2, once you say whether each is a cartridge or a download. Both sync again once a day. New games come in unsorted, and one page lets you rate them, give each a status, and put right one taken for the wrong game. PlayStation and Xbox are next. Until then, paste a list of titles, one a line."
+        "a": "From Steam and Nintendo, yes: link them right after signing up, or later in Settings. Every game you own on Steam comes onto your shelf with its hours and achievements, and your Steam wishlist comes too, as Wishlist games; from Nintendo, every game you played on a Switch or a Switch 2, once you say whether each is a cartridge or a download. Both sync again once a day. New games come in unsorted, and one page lets you rate them, give each a status, and put right one taken for the wrong game. PlayStation and Xbox are next. Until then, paste a list of titles, one a line."
       },
       "duel": {
         "q": "Can Save State help me choose what to play next?",
@@ -1951,7 +1951,7 @@
     },
     "sort": {
       "title": "Say where each game stands",
-      "lead": "Games a platform brings in wait under Unsorted until you give each a status: Playing, Up Next, Backlog, Completed and more. Rate them in the same place.",
+      "lead": "Games a platform brings in wait under Unsorted until you give each a status: Playing, Up Next, Backlog, Completed and more. Rate them in the same place. Games from your Steam wishlist come in as Wishlist.",
       "waitingTitle": "Waiting for a status",
       "nothingYet": "Nothing to sort yet. Games that come in without a status will wait here.",
       "left": "{count, plural, one {# of your {total, number} games has no status yet.} other {# of your {total, number} games have no status yet.}}",
@@ -2025,12 +2025,13 @@
     },
     "title": "Platforms",
     "sectionTitle": "Stores and consoles",
-    "intro": "Bring the games you own on a platform onto your shelf, and keep them in step.",
+    "intro": "Bring your games from a platform onto your shelf, and keep them in step.",
     "later": "PlayStation and Xbox come next.",
     "steam": {
-      "about": "Sign in through Steam, and every game you own there goes onto your shelf as a PC copy, with Steam’s hours on it, and its achievements on its page. Save State syncs again once a day. Your Steam password never reaches it.",
-      "public": "Steam has to show your game details: open <settings>your Steam privacy settings</settings> (in Steam, Edit Profile, then Privacy Settings) and set Game details to Public.",
-      "signIn": "Sign in through Steam"
+      "about": "Sign in through Steam, and every game you own there goes onto your shelf as a PC copy, with Steam’s hours on it, and its achievements on its page. Your Steam wishlist comes too, as Wishlist games. Save State syncs again once a day. Your Steam password never reaches it.",
+      "public": "Steam has to show your games and wishlist: open <settings>your Steam privacy settings</settings> and set My profile and Game details to Public.",
+      "signIn": "Sign in through Steam",
+      "disconnectAsk": "Disconnect Steam? Your games and wishlist stay here, with their hours. Save State forgets what Steam listed, and your answers about it."
     },
     "nintendo": {
       "about": "Save State reads the play history Nintendo keeps for your account: every game you have played on a Switch or a Switch 2, with your hours. Nintendo lists what you played, not what you own, so it asks once whether each game is a cartridge or a download. Your Nintendo password never reaches it.",
@@ -2068,6 +2069,7 @@
     "syncedOn": "Last synced {when}",
     "never": "Not synced yet",
     "onShelf": "{count, plural, =0 {No games on your shelf from {source} yet} one {# game on your shelf from {source}} other {# games on your shelf from {source}}}",
+    "onWishlist": "{count, plural, one {# game on your wishlist from {source}} other {# games on your wishlist from {source}}}",
     "syncNow": "Sync now",
     "syncing": "Syncing…",
     "progress": "{done, plural, =0 {Matching your games…} other {Added # of {total}…}}",
@@ -2080,6 +2082,9 @@
       "unreachable": "{source} did not answer for some games’ achievements. They are read again with the next sync."
     },
     "done": "{count, plural, =0 {Up to date with {source}.} one {# game came in from {source}.} other {# games came in from {source}.}}",
+    "upToDateOwned": "Your owned games are up to date.",
+    "wishlisted": "{count, plural, one {# game joined your wishlist.} other {# games joined your wishlist.}}",
+    "bought": "{count, plural, one {# game you now own moved from your wishlist to Unsorted.} other {# games you now own moved from your wishlist to Unsorted.}}",
     "waiting": "{count, plural, one {# game waits for your answer.} other {# games wait for your answer.}}",
     "daily": "Sync once a day",
     "disconnect": "Disconnect",
@@ -2089,10 +2094,14 @@
     "linked": "Linked. Bringing your games in…",
     "linkFailed": "Steam did not confirm the sign-in, so nothing was linked. Try again.",
     "problem": {
-      "private": "Steam is not showing your games. Set Game details to Public in <settings>your Steam privacy settings</settings>, then sync again.",
+      "private": "Steam is not showing your games. Set My profile and Game details to Public in <settings>your Steam privacy settings</settings>, then sync again.",
       "unreachable": "{source} did not answer. Try again in a while.",
       "unset": "{source} sync isn’t set up on this server yet.",
       "signed-out": "Nintendo ended Save State’s sign-in, which lasts about two years. Sign in on Nintendo’s page again."
+    },
+    "wishlistProblem": {
+      "private": "Steam is not showing your wishlist. Set My profile and Game details to Public in <settings>your Steam privacy settings</settings>, then sync again.",
+      "unreachable": "Steam did not answer for your wishlist. It is read again with the next sync."
     },
     "lists": {
       "needs-you": "{count, plural, one {# game needs you} other {# games need you}}",
@@ -2157,7 +2166,7 @@
       },
       "steam": {
         "title": "Steam",
-        "body": "If you link Steam, Save State keeps your Steam account’s id and name, and the games Steam lists for it, with the hours played, when each was last played, and what Steam’s store calls each one (a game, a demo, software). For those games, it keeps their achievements as Steam lists them, which of them you unlocked and when, and how many of Steam’s players unlocked each; their artwork is shown from Steam’s own servers. It reads them when you link Steam or press Sync now, and once a day while daily sync is on. Your Steam password never reaches it. Disconnecting Steam deletes what Steam listed; the games it put on your shelf stay, as your own, with their achievements as last read. Linking another Steam account deletes those."
+        "body": "If you link Steam, Save State keeps your Steam account’s id and name, and the games Steam lists for it, with the hours played, when each was last played, and what Steam’s store calls each one (a game, a demo, software). It also keeps which games are on your Steam wishlist. For the games you own, it keeps their achievements as Steam lists them, which of them you unlocked and when, and how many of Steam’s players unlocked each; their artwork is shown from Steam’s own servers. It reads them when you link Steam or press Sync now, and once a day while daily sync is on. Your Steam password never reaches it. Disconnecting Steam deletes what Steam listed; the games it put on your shelf and your wishlist stay, as your own, with their achievements as last read. Linking another Steam account deletes those."
       },
       "nintendo": {
         "title": "Nintendo",
@@ -2282,6 +2291,7 @@
     "owned": "Platforms owned",
     "wanted": "Want it on",
     "wishlistNone": "A wishlist game needs no platform.",
+    "ownedNoWishlist": "You own {title}. To put this one on your wishlist, add it as a game of its own.",
     "formatFor": "{platform}: physical or digital",
     "completedOn": "Completed on",
     "add": "Add",
@@ -2299,6 +2309,7 @@
       "invalid": "Something in the form is not right.",
       "not-found": "IGDB no longer has that game.",
       "conflict": "That is there already.",
+      "owned": "A game you own can’t go on your wishlist.",
       "not-kept": "This server keeps nothing it is given, so nothing was saved.",
       "igdb": "IGDB did not answer. Try again.",
       "too-many": "You have done a lot of that this hour. Wait a while, then try again.",
@@ -2411,6 +2422,7 @@
     "privateSaved": "Saved.",
     "privateUndone": "Undone.",
     "noCopies": "No copies yet.",
+    "ownedNoWishlist": "You have a copy, so it can’t go on your wishlist.",
     "newCopy": "New copy",
     "addThisCopy": "Add",
     "cancel": "Cancel",

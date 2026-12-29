@@ -2,7 +2,7 @@ import 'server-only'
 
 import { randomUUID } from 'node:crypto'
 
-import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 
 import { isAchievementProvider } from '@/domain/achievements/achievements'
 import type { SyncSource } from '@/domain/library/values'
@@ -18,8 +18,10 @@ import {
 import type { ItemCounts, ItemList, LinkProblem, LinkView } from '@/domain/sync/link'
 import { MAX_LISTED } from '@/domain/sync/link'
 import type { Evidence } from '@/domain/sync/sources'
+import type { WishedApp } from '@/domain/sync/steam'
+import type { WishlistProblem, WishlistView, WishState } from '@/domain/sync/wishlist'
 import type { Db, Executor } from '@/server/db/client'
-import { copies, entries, platformLinks, sourceItems } from '@/server/db/schema'
+import { copies, entries, platformLinks, sourceItems, wishlistItems } from '@/server/db/schema'
 import {
   countAchievements,
   forgetOtherProgress,
@@ -30,7 +32,8 @@ import {
 
 /**
  * The sync's own rows (ADR 003, decision 3): each account's links to its
- * sources, and what each source reported and what was decided about it.
+ * sources, what each source reported and what was decided about it, and the
+ * wishlist it keeps for the account.
  * They are not the library: nothing here changes a library's version.
  * Writes that put a game on the shelf, or hours on a copy, go through
  * `library/store.ts` (`addFromSource`, `feedCopies`).
@@ -38,12 +41,16 @@ import {
 
 export type Link = typeof platformLinks.$inferSelect
 export type Item = typeof sourceItems.$inferSelect
+export type Wish = typeof wishlistItems.$inferSelect
 
 const ofLink = (userId: string, source: SyncSource) =>
   and(eq(platformLinks.userId, userId), eq(platformLinks.source, source))
 
 const ofSource = (userId: string, source: SyncSource) =>
   and(eq(sourceItems.userId, userId), eq(sourceItems.source, source))
+
+const ofWishlist = (userId: string, source: SyncSource) =>
+  and(eq(wishlistItems.userId, userId), eq(wishlistItems.source, source))
 
 export const readLink = async (
   db: Executor,
@@ -76,7 +83,13 @@ export const saveLink = async (
 ) => {
   const before = await readLink(db, userId, source)
   const another = before !== undefined && before.externalId !== externalId
-  const signIn = { externalId, name: name ?? null, secret: sealed ?? null, problem: null }
+  const signIn = {
+    externalId,
+    name: name ?? null,
+    secret: sealed ?? null,
+    problem: null,
+    wishlistProblem: null,
+  }
   await db.batch([
     db
       .insert(platformLinks)
@@ -89,7 +102,12 @@ export const saveLink = async (
           ...(another ? { readAt: null, syncedAt: null } : {}),
         },
       }),
-    ...(another ? [db.delete(sourceItems).where(ofSource(userId, source))] : []),
+    ...(another
+      ? [
+          db.delete(sourceItems).where(ofSource(userId, source)),
+          db.delete(wishlistItems).where(ofWishlist(userId, source)),
+        ]
+      : []),
     ...(isAchievementProvider(source) ? [forgetOtherProgress(db, userId, source, externalId)] : []),
   ])
 }
@@ -98,6 +116,7 @@ export const saveLink = async (
 export const forgetLink = (db: Db, userId: string, source: SyncSource) =>
   db.batch([
     db.delete(sourceItems).where(ofSource(userId, source)),
+    db.delete(wishlistItems).where(ofWishlist(userId, source)),
     db.delete(platformLinks).where(ofLink(userId, source)),
   ])
 
@@ -125,6 +144,12 @@ export const noteSynced = (db: Db, userId: string, source: SyncSource, at: numbe
 
 /** Rows a statement may carry, well under SQLite's limit on values in one statement. */
 const ROWS_AT_ONCE = 100
+
+const inChunks = (ids: readonly string[]) => {
+  const out: string[][] = []
+  for (let at = 0; at < ids.length; at += ROWS_AT_ONCE) out.push(ids.slice(at, at + ROWS_AT_ONCE))
+  return out
+}
 
 /**
  * What a source listed, remembered: a game new to the list waits to be
@@ -281,23 +306,18 @@ export const saveKinds = async (
     groups.set(key, group)
     if (isSetAside(said.kind)) asides.push(item.id)
   }
-  const chunks = (ids: readonly string[]) => {
-    const out: string[][] = []
-    for (let at = 0; at < ids.length; at += ROWS_AT_ONCE) out.push(ids.slice(at, at + ROWS_AT_ONCE))
-    return out
-  }
   const mine = (ids: readonly string[]) =>
     and(eq(sourceItems.userId, userId), inArray(sourceItems.id, [...ids]))
   const statements = [
     ...[...groups.values()].flatMap(({ said, ids }) =>
-      chunks(ids).map((chunk) =>
+      inChunks(ids).map((chunk) =>
         db
           .update(sourceItems)
           .set({ kind: said.kind, parentStoreId: said.parentStoreId ?? null })
           .where(mine(chunk)),
       ),
     ),
-    ...chunks(asides).map((chunk) =>
+    ...inChunks(asides).map((chunk) =>
       db
         .update(sourceItems)
         .set({ decision: 'not_a_game', decidedAt: now })
@@ -453,6 +473,154 @@ export const countItems = async (
   return counts
 }
 
+/** How the last read of the wishlist went. */
+export const noteWishlist = (
+  db: Db,
+  userId: string,
+  source: SyncSource,
+  problem: WishlistProblem | null,
+) => db.update(platformLinks).set({ wishlistProblem: problem }).where(ofLink(userId, source))
+
+export const readWishes = (db: Executor, userId: string, source: SyncSource): Promise<Wish[]> =>
+  db
+    .select()
+    .from(wishlistItems)
+    .where(ofWishlist(userId, source))
+    .orderBy(asc(wishlistItems.firstSeenAt), asc(wishlistItems.storeId))
+
+/** The wishlist as the source has it now: what is new to it kept, and what it dropped forgotten. */
+export const recordWishlist = async (
+  db: Db,
+  userId: string,
+  source: SyncSource,
+  storeIds: readonly string[],
+  now = Date.now(),
+) => {
+  const before = new Set((await readWishes(db, userId, source)).map((wish) => wish.storeId))
+  const listed = new Set(storeIds)
+  const fresh = [...listed].filter((id) => !before.has(id))
+  const gone = [...before].filter((id) => !listed.has(id))
+  const statements = [
+    ...inChunks(fresh).map((ids) =>
+      db
+        .insert(wishlistItems)
+        .values(ids.map((storeId) => ({ userId, source, storeId, firstSeenAt: now })))
+        .onConflictDoNothing(),
+    ),
+    ...inChunks(gone).map((ids) =>
+      db
+        .delete(wishlistItems)
+        .where(and(ofWishlist(userId, source), inArray(wishlistItems.storeId, ids))),
+    ),
+  ]
+  const [first, ...rest] = statements
+  if (first) await db.batch([first, ...rest])
+}
+
+/** What the store said each app of a wishlist is. One it was not asked about stays new. */
+export const saveWished = async (
+  db: Db,
+  userId: string,
+  source: SyncSource,
+  said: ReadonlyMap<string, WishedApp>,
+) => {
+  const statements = [...said].map(([storeId, app]) =>
+    db
+      .update(wishlistItems)
+      .set({
+        state: app.is === 'other' ? 'other' : 'game',
+        title: app.is === 'game' ? app.title : null,
+      })
+      .where(
+        and(
+          ofWishlist(userId, source),
+          eq(wishlistItems.storeId, storeId),
+          eq(wishlistItems.state, 'new'),
+        ),
+      ),
+  )
+  for (let at = 0; at < statements.length; at += ROWS_AT_ONCE) {
+    const [first, ...rest] = statements.slice(at, at + ROWS_AT_ONCE)
+    if (first) await db.batch([first, ...rest])
+  }
+}
+
+/** The IGDB records games of a wishlist were matched to, by store id. */
+export const saveWishMatches = async (
+  db: Db,
+  userId: string,
+  source: SyncSource,
+  matches: ReadonlyMap<string, number>,
+) => {
+  const [first, ...rest] = [...matches].map(([storeId, igdbId]) =>
+    db
+      .update(wishlistItems)
+      .set({ igdbId })
+      .where(and(ofWishlist(userId, source), eq(wishlistItems.storeId, storeId))),
+  )
+  if (first) await db.batch([first, ...rest])
+}
+
+/** What became of these games of a wishlist. */
+export const saveWishes = async (
+  db: Db,
+  userId: string,
+  source: SyncSource,
+  storeIds: readonly string[],
+  patch: { igdbId?: number | null; state?: WishState; entryId?: string; triedAt?: number },
+) => {
+  const statements = inChunks(storeIds).map((ids) =>
+    db
+      .update(wishlistItems)
+      .set(patch)
+      .where(and(ofWishlist(userId, source), inArray(wishlistItems.storeId, ids))),
+  )
+  const [first, ...rest] = statements
+  if (first) await db.batch([first, ...rest])
+}
+
+/**
+ * A source's wishlist for the page: the games it put on mine that are still there, counted by
+ * their entries, and those on their way. Not one I archived, nor one hidden from myself.
+ */
+const wishlistViewOf = async (
+  db: Executor,
+  link: Link,
+  { hidePrivate = false }: Own,
+): Promise<WishlistView> => {
+  const mine = ofWishlist(link.userId, link.source)
+  const [there] = await db
+    .select({ count: sql<number>`count(distinct ${entries.id})` })
+    .from(wishlistItems)
+    .innerJoin(
+      entries,
+      and(eq(entries.id, wishlistItems.entryId), eq(entries.userId, wishlistItems.userId)),
+    )
+    .where(
+      and(
+        mine,
+        eq(entries.status, 'wishlist'),
+        isNull(entries.archivedAt),
+        hidePrivate ? eq(entries.isPrivate, false) : undefined,
+      ),
+    )
+  const [coming] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(wishlistItems)
+    .where(
+      and(
+        mine,
+        eq(wishlistItems.state, 'game'),
+        or(isNotNull(wishlistItems.igdbId), isNull(wishlistItems.triedAt)),
+      ),
+    )
+  return {
+    games: Number(there?.count ?? 0),
+    adding: Number(coming?.count ?? 0),
+    problem: link.wishlistProblem,
+  }
+}
+
 export const viewOf = async (db: Executor, link: Link, own: Own = {}): Promise<LinkView> => ({
   source: link.source,
   externalId: link.externalId,
@@ -463,6 +631,7 @@ export const viewOf = async (db: Executor, link: Link, own: Own = {}): Promise<L
   syncedAt: link.syncedAt,
   problem: link.problem,
   counts: await countItems(db, link, own),
+  ...(link.source === 'steam' ? { wishlist: await wishlistViewOf(db, link, own) } : {}),
   ...(isAchievementProvider(link.source)
     ? {
         achievements: countAchievements(

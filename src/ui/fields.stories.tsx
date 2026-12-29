@@ -191,6 +191,13 @@ function Choices() {
             {each[0]!.toUpperCase() + each.slice(1)}
           </ChoiceChip>
         ))}
+        {/* One that can't be chosen now; the words beside it say why. */}
+        <ChoiceChip type="radio" name="story-status" disabled aria-describedby="story-not-wished">
+          Wishlist
+        </ChoiceChip>
+        <p id="story-not-wished" className="basis-full text-xs text-muted">
+          You have a copy, so it can’t go on your wishlist.
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {['pc', 'ps5', 'switch'].map((each) => (
