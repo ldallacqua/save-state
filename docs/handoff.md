@@ -34,6 +34,9 @@ name changes in a pull request of its own). Two branches, in this order, and the
   `/welcome` are new; an update waits for a press on **Update** instead of going in at the start; a slow download
   source says it is still being read, and can be cancelled. `pnpm desktop:check` passed on all of it together.
   Published with the owner's OK on 25 Dec 2026. An app up to 0.19.1 still updates to it by itself.
+- **0.21.0 opens in the installer's room, published with the owner's OK on 29 Dec 2026** (PR 274): the splash is the
+  installer's window, 900 by 520, whose light crosses the shelf once and leaves it lit. It is also the first release
+  to say its version in the account's and the tray's menus. `pnpm desktop:check` passed on it, 104 of 104.
 - **The repository is `ldallacqua/save-state`** since 26 Dec 2026, and the older project of that name is
   `ldallacqua/save-state-old`. GitHub forwards the old name, which apps up to 0.20.0 update through: never make
   another repository called `shelf` ([ADR 011](adr/011-save-state.md#the-repositorys-name-waited-too)).
