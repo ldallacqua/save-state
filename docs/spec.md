@@ -86,7 +86,7 @@ language the browser asks for.
 | `/en/settings` | Settings ([section 2.1](#21-settings)): every page below, by whose it is, each with what it holds. A phone starts here |
 | `/en/settings/profile` | The account's: the shelf's name and handle |
 | `/en/settings/privacy` | Privacy & content: who can see the shelf and hiding my private games, adult ones with them (the account's, 11.1); signed out, hiding adult games (this device's, 3.13) |
-| `/en/settings/platforms` | The account's: the platforms it syncs from ([section 4.4](#44-from-a-store-or-console)), and the computers with Save State for Steam ([section 4.8](#48-scores-and-private-games-in-steam)) |
+| `/en/settings/platforms` | The account's: the platforms it syncs from ([section 4.4](#44-from-a-store-or-console)) |
 | `/en/settings/security` | The account's: the password, signing out everywhere, and, last, deleting the account |
 | `/en/settings/appearance` | This device's: the theme, the colors ([section 9](#9-themes)), the language and experimental views (3.6) |
 | `/en/settings/app` | In Save State for Windows alone: starting with Windows, and this computer's name (7.3). A browser is told the page is the app's |
@@ -99,7 +99,6 @@ language the browser asks for.
 | `/en/account/hours` | The games whose stores report far past IGDB's time, to take idle time out of; Organize's second tab ([section 4.7](#47-hours-a-store-counted)) |
 | `/en/account/archived` | One's archived games, to bring back; Organize's third tab ([section 7.4](#74-archiving-a-game)) |
 | `/en/account/duel` | The duel: my games two at a time, in a bracket, until one is left to play next ([section 3.14](#314-the-duel-choosing-what-to-play-next)) |
-| `/en/connect` | Allowing a computer's Save State for Steam into one's account, by the code Steam shows ([section 4.8](#48-scores-and-private-games-in-steam)). Not listed by search engines |
 | `/en/privacy` | What Save State keeps about a person, where, who sees it, and how to remove it, Save State for Windows' saves and downloads included; last, whose marks Steam, Nintendo, PlayStation and Xbox are |
 | `/en/terms` | The terms for using Save State, its API and Save State for Windows: one's account and shelf, fair use, other services, downloads, saves, what Save State can't promise, and changes |
 | `/llms.txt` | A plain-text guide to the site for AI tools |
@@ -702,11 +701,11 @@ certeza que vou jogar em algum momento, Mas tem uns jogos meio maybe, talvez um 
 mas são menos prioridade que os do backlog." Then, of this section and of 3.13, 7.4 and 11.1:
 "Escreve tudo essas coisas no spec, mas não constroi nada ainda".
 
-**Changed 28 Dec 2026, to have the Steam plugin's statuses, by the same names.** The owner: "Os status
+**Changed 28 Dec 2026, to have the statuses the owner used in Steam, by the same names.** The owner: "Os status
 da steam tem que ter os mesmos nomes do save state. Então não vamos sincronizar umas coisas estranhas
 com outras coisas que não fazem sentido." Up Next and On Hold joined, and Retired, first a game with
-no end only, became Played, which is wider. The plugin's Ignored did not come: such a game is archived
-(7.4), which is what hiding it in Steam does.
+no end only, became Played, which is wider. Their Ignored did not come: such a game is archived
+(7.4).
 
 Four statuses join the five, each for a game the others describe wrongly:
 
@@ -1375,40 +1374,6 @@ keeps the figure whole and not below nothing instead.
 - Both themes, both languages, a phone.
 
 ---
-
-### 4.8 Scores and private games in Steam
-
-Save State for Steam, the plugin ([ADR 012](adr/012-steam-plugin-here.md)), gives games scores inside Steam. The
-owner, 25 Dec 2026: "se eu der uma nota no save-state-steam, vai sincronizar no save-state", with Save State as
-the source of truth. How: [ADR 013](adr/013-steam-plugin-account.md).
-
-- **Connecting.** The plugin shows a code and opens `/connect` with it. The page shows the computer's name and
-  the code, warns to allow only what I started myself, and says what it will be able to do: read my games'
-  scores and change them; when it asks for that, see which games are private or archived, make them private or
-  public, archive them, and hide or show them everywhere; and nothing else. A computer connected before private
-  games came, or before they went both ways, goes on with scores alone until I allow it again. Signed out, I sign in and come back to the same code. Without a
-  code, or with one that is over, I type it.
-- **My computers.** Settings > Platforms lists each one, when it was connected and last used, and disconnects
-  it after asking. Nothing changes in either place.
-- **Which score stays.** Changed on one side, it is changed on the other. Changed on both, Save State's stays.
-  Taking a score away takes it away in both. A game that is not in my library keeps its score in Steam, which
-  is sent once I add it.
-- **Hidden in Steam, private here** (the owner, 25 Dec 2026: "Um jogo escondido pelo plugin deve ficar privado no
-  save state"). A game the plugin hides becomes private (11.1), and one that is private here is hidden there. The
-  other way too (28 Dec 2026): made public here, it is no longer hidden there, adult or not; unmarked as private in
-  Steam, it is public here again if it was Steam that made it private. A game not in my library comes in private
-  when I add it.
-- **Archived here, in Steam's Hidden** (the owner, 26 Dec 2026). Steam has no archive, so a game archived here (7.4)
-  goes to Hidden there and stays: showing hidden games again does not bring it back, and one taken out of Hidden
-  is put back. Bringing it back here takes it out. A game I hide in Steam with its own Hide is archived here; those
-  already there when I connect are counted in the first sync, and archived once I say so.
-- **Hiding and showing** (11.1), in Steam or here, holds in both, and on every other computer when it next looks. A
-  "show" that arrives late, from a computer that was offline, does not undo a later hiding: that computer hides them
-  again and says how to show them. "Hide when Steam starts" is that computer's alone.
-- **Nothing before I say so.** The first sync shows, in Steam, how many scores go each way and how many games
-  become private, are archived or go to Hidden, and waits.
-- **Quietly.** Private games' scores are kept in step as any other's, and no page, count or message says that
-  any of them is private.
 
 ## 5. Filters
 
@@ -2591,7 +2556,7 @@ privado. Ou seja, so eu vejo ele no meu shelf."
   level de conta." **Hide private games** (Esconder jogos privados) is a switch in Settings,
   Privacy & content, after who can see the shelf. Since 28 Dec 2026 it covers adult games (3.13) as
   well, except one I make public myself. It is off until I turn it on, saved at once, and the
-  account's, not the device's: it holds wherever I sign in, and in my connected Steam (4.8).
+  account's, not the device's: it holds wherever I sign in.
   - **While it is on, my private games are nowhere of mine:** not on the shelf in any view, the
     trophy wall, the duel, a filter's values, Organize and its count in the header, or in what my own
     assistant reads (MCP); no count or stat has them, `is:private` finds none, and nothing says how
@@ -2616,13 +2581,13 @@ privado. Ou seja, so eu vejo ele no meu shelf."
     on the right of the header on every page, there only while I am signed in and this device shows a
     private or an adult game of mine; with none, or with them hidden, there is no sign of it. One
     press, no question: this setting goes on for the account, here,
-    on my other browsers within a minute of being looked at, and in Steam (4.8). It happens on the
+    and on my other browsers within a minute of being looked at. It happens on the
     screen before the server answers. A private or adult game's page gives way to my shelf, and a
     notice that names a game goes. Offline it hides all the same and is told to the account later;
     only this setting says "Not saved to your account yet."
   - **Shown again, they are shown everywhere** (changed 28 Dec 2026). The owner: "pode ser todos os
-    lugares. Dessa forma as coisas ficam mais sincronizadas corretamente." Turning this setting off, or
-    showing them in Steam, holds for the account: this browser at once, others at their next look.
+    lugares. Dessa forma as coisas ficam mais sincronizadas corretamente." Turning this setting off
+    holds for the account: this browser at once, others at their next look.
   - **A linked account's counts and lists** in Settings leave them out: games on the shelf, waiting
     to be placed, no longer listed, and with achievements read.
   - **Making a game private while it is on** takes it away with a notice that says only "Saved."

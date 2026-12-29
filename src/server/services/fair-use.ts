@@ -40,10 +40,6 @@ export const FAIR_USE = {
    * of a minute of Steam's time at most: an hour of them, end to end.
    */
   achievements: { per: HOUR, max: 240 },
-  /** Codes looked at while connecting Steam (ADR 013): too few to guess someone else's. */
-  'steam-code': { per: HOUR, max: 30 },
-  /** Codes one internet address asks for. */
-  'steam-connect': { per: HOUR, max: 30 },
 } as const
 
 export type FairUse = keyof typeof FAIR_USE
@@ -56,11 +52,7 @@ export class TooManyError extends Error {
 }
 
 /** Counts `amount` against this account's hour, and refuses when it is spent. */
-export const spend = (account: Account, what: FairUse, amount = 1): Promise<void> =>
-  spendAs(account.id, what, amount)
-
-/** The same for whoever `who` names: an account's id, or, before there is one, an internet address. */
-export const spendAs = async (who: string, what: FairUse, amount = 1): Promise<void> => {
+export const spend = async (account: Account, what: FairUse, amount = 1): Promise<void> => {
   if (mocksRequested()) return
   const { per, max } = FAIR_USE[what]
   const now = Date.now()
@@ -69,7 +61,7 @@ export const spendAs = async (who: string, what: FairUse, amount = 1): Promise<v
     .insert(rateLimits)
     .values({
       id: randomUUID(),
-      key: `shelf:${what}:${who}`,
+      key: `shelf:${what}:${account.id}`,
       count: amount,
       lastRequest: now,
     })

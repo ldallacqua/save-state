@@ -302,7 +302,7 @@ again on its next visit. Ratings are out of ten and time is in hours, as the rea
 | Method and path | Does |
 | --- | --- |
 | `GET /me` | Who is signed in: `{ "signedIn": true, "handle", "name", "shelfPublic", "hidePrivate", "hiddenAt"?, "waiting", "holds" }`: `hiddenAt` is when it last pressed Hide now (milliseconds), `waiting` how many games have no status, `holds` whether any is `private` or `adult`. Or `{ "signedIn": false }` |
-| `PATCH /me` | Changes the name, the handle, whether the shelf is public, or whether private games are hidden from their own account: `{ "name"?, "handle"?, "shelfPublic"?, "hidePrivate"? }`. `"hideEverywhere": true` is Hide now: it hides them on every device and connected computer. A taken handle answers 409 `handle-taken`; one that cannot be, 400 `handle-short`, `handle-long`, `handle-shape` or `handle-reserved`. |
+| `PATCH /me` | Changes the name, the handle, whether the shelf is public, or whether private games are hidden from their own account: `{ "name"?, "handle"?, "shelfPublic"?, "hidePrivate"? }`. `"hideEverywhere": true` is Hide now: it hides them on every device. A taken handle answers 409 `handle-taken`; one that cannot be, 400 `handle-short`, `handle-long`, `handle-shape` or `handle-reserved`. |
 | `GET /me/library`, `GET /me/games/{slug}`, `GET /me/keywords`, `GET /me/tags`, `GET /me/shelves` | One's own library, as the public files and reads give a public one, read fresh: what a private shelf's pages are filled from |
 | `GET /me/achievements/{slug}?locale=` | A game's achievements in one's own library, private games among them, as `GET /libraries/{key}/achievements/{slug}` gives a public one's, read fresh |
 | `GET /me/trophies/achievements?locale=&year=&q=&rarity=` | The trophy page's achievements in one's own library, private games among them ([spec 3.9](spec.md#39-trophy-wall-and-stats)): the figures worked out on the server, of all time or of `year`, of the games `q` matches, the vault kept to `rarity` (`ultra`, `very`, `rare`, `uncommon`, `common`, `most`); `hidden` is the same without adult games. Read fresh |
@@ -348,32 +348,6 @@ report together.
 `not-signed-in` (401), `invalid` (400), `not-found` (404), `conflict` (409), `too-many` (429,
 past an account's hourly share of IGDB: 600 searches, 100 matched lists, 300 games added),
 `not-kept` (503, on a deployment with no database), `igdb` (502).
-
-## Save State for Steam
-
-What the Steam plugin says to Save State ([ADR 013](adr/013-steam-plugin-account.md)). Connected, it sends its
-key as `Authorization: Bearer …`; without a good one, these answer 401 `not-connected`. The session cookie
-opens none of them. Scores are out of 100, by Steam app id; `null` is a game without one.
-
-| Request | What it does |
-| --- | --- |
-| `POST /steam/connect` | `{ "computer", "privateGames"?, "bothWays"? }`: its name, whether it asks for private games too, and whether what it does to them there holds here. Answers `{ "code", "secret", "expiresIn", "interval" }`: the code to allow at `/connect?code=`, the secret to collect the answer with, and seconds. Thirty an hour from one address. |
-| `POST /steam/connect/answer` | `{ "secret" }`. Answers `{ "state" }`: `waiting`, `refused`, `expired`, or `connected` with `key` and `account` (`name`, `handle`), once. |
-| `GET /steam/scores?since=` | `{ "version", "scores" }`, every game's score on each of its apps; `scores` is null when the library is still at version `since` |
-| `POST /steam/scores` | `{ "known", "changes": [{ "app", "was", "score" }] }`, up to 200, `known` being the version last read. A score is taken only if the game's is still `was`. Answers `scores` (what each of those games now has), `missing` (apps of no game in the library) and `version`, null when something else changed since `known`: read them all again. |
-| `GET /steam/private?since=` | `{ "version", "hide", "hiddenAt", "apps", "archived", "shown", "bothWays" }`: whether the account hides its private games, when it last hid them, every private app, every app whose game is archived, and every app heard from Steam whose game is public again; the lists are null when the library is still at version `since`. `bothWays` is false for a computer allowed before that existed. 403 `not-allowed` for a computer allowed scores alone. |
-| `POST /steam/private` | `{ "apps", "marked", "unmarked", "archived", "hide"?, "seen"? }`, each list up to 200 apps. `apps` are hidden there, each heard once; `marked` and `unmarked` were just marked private in Steam or no longer are, and unmarking makes public only what Steam made private; `archived` were hidden by hand there. `"hide": true` hides them everywhere, and `false` shows them again, unless they were hidden once more since `seen`, the `hiddenAt` last read. All but `apps` and `"hide": true` need `bothWays` (403). Answers `hide` and `hiddenAt`. |
-| `POST /steam/hidden` | `{ "steamUser", "put", "took" }`: the apps the plugin put in that Steam account's Hidden, each with why (`private` or `archived`), and those it took out. Answers `{ "hidden" }`, every one still there by any of the account's computers. Needs `bothWays`. |
-| `DELETE /steam/connection` | The computer disconnects itself |
-
-And the site's own side of it, with the session:
-
-| Request | What it does |
-| --- | --- |
-| `GET /me/steam/codes/{code}` | Which computer asks with that code: `{ "code", "computer", "privateGames" }`. 404 when it is unknown, over or answered. |
-| `POST /me/steam/codes/{code}` | `{ "allow": true }` or `false`, once |
-| `GET /me/steam/computers` | The account's connected computers: `id`, `computer`, `connectedAt` and `lastUsedAt` (milliseconds) |
-| `DELETE /me/steam/computers/{id}` | Disconnects one, at once |
 
 ## MCP, for AI assistants
 

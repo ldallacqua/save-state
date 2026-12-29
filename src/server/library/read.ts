@@ -32,12 +32,6 @@ import type {
 } from '@/domain/library/editing'
 import type { Device } from '@/domain/library/devices'
 import { steamFirst, type GameExtras, type ShelfScore } from '@/domain/library/game-page'
-import {
-  appsOfGames,
-  gamesOfApps,
-  type AppClaim,
-  type SteamScore,
-} from '@/domain/library/steam-scores'
 import { linksOfRecord, mergeStoreLinks, steamStoreLink } from '@/domain/library/store-links'
 import { accountsReading } from '@/server/library/read-from'
 import {
@@ -948,88 +942,6 @@ export const readOwnerPlay = async (db: Executor, libraryId: string): Promise<Pl
       return [{ slug: primary.slug, entryId, steam: steam?.known ?? [] }]
     })
     .sort((a, b) => a.slug.localeCompare(b.slug))
-}
-
-/** Which of a library's games are on Steam, and as which apps: what `appsOfGames` decides from. */
-const readSteamClaims = async (db: Executor, libraryId: string, archived: boolean) => {
-  const [versionRows, ownedRows] = await Promise.all([
-    db
-      .select({
-        entryId: entryVersions.entryId,
-        relation: entryVersions.relation,
-        rating: entries.rating,
-        isPrivate: entries.isPrivate,
-        archivedAt: entries.archivedAt,
-        storeIds: games.storeIds,
-      })
-      .from(entryVersions)
-      .innerJoin(entries, eq(entries.id, entryVersions.entryId))
-      .innerJoin(games, eq(games.id, entryVersions.gameId))
-      .where(and(eq(entries.userId, libraryId), archived ? undefined : isNull(entries.archivedAt))),
-    db
-      .select({ entryId: copies.entryId, app: sourceItems.storeId })
-      .from(sourceItems)
-      .innerJoin(copies, eq(copies.id, sourceItems.copyId))
-      .where(and(eq(sourceItems.userId, libraryId), eq(sourceItems.source, 'steam'))),
-  ])
-  const held = new Map(versionRows.map((row) => [row.entryId, row]))
-  const claims = [
-    ...ownedRows.map((row): AppClaim => ({ ...row, by: 'owned' })),
-    ...versionRows.flatMap((row) =>
-      row.storeIds.flatMap((store): AppClaim[] =>
-        store.source === 'steam'
-          ? [
-              {
-                entryId: row.entryId,
-                app: store.uid,
-                by: row.relation === 'primary' ? 'game' : 'version',
-              },
-            ]
-          : [],
-      ),
-    ),
-  ].filter((claim) => held.has(claim.entryId))
-  return { held, claims }
-}
-
-/**
- * Every Steam app of a library's games, with the game's score (ADR 013). Archived games are left
- * out, as everywhere. Which game an app is comes from `appsOfGames`.
- */
-export const readSteamScores = async (
-  db: Executor,
-  libraryId: string,
-): Promise<Map<string, SteamScore>> => {
-  const { held, claims } = await readSteamClaims(db, libraryId, false)
-  return new Map(
-    [...appsOfGames(claims)].map(([app, entryId]) => [
-      app,
-      { entryId, score: held.get(entryId)?.rating ?? null },
-    ]),
-  )
-}
-
-/**
- * Every Steam app of a library's games, with the games it may be, whether any is private and
- * whether all are archived (ADR 013). Unlike a score, an app two games claim alike is told for
- * both: better one hidden too many, but never archived while one of them is on the shelf. Archived
- * games count as private too: one brought back still is.
- */
-export const readSteamPrivacy = async (
-  db: Executor,
-  libraryId: string,
-): Promise<Map<string, { entryIds: string[]; private: boolean; archived: boolean }>> => {
-  const { held, claims } = await readSteamClaims(db, libraryId, true)
-  return new Map(
-    [...gamesOfApps(claims)].map(([app, entryIds]) => [
-      app,
-      {
-        entryIds: [...entryIds],
-        private: [...entryIds].some((id) => held.get(id)?.isPrivate),
-        archived: [...entryIds].every((id) => (held.get(id)?.archivedAt ?? null) !== null),
-      },
-    ]),
-  )
 }
 
 const byEntry = <Row extends { entryId: string }>(rows: readonly Row[]) => {

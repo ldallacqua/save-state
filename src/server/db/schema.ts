@@ -254,8 +254,9 @@ export const entries = sqliteTable(
     /** Only its own account sees it (spec 11.1): never in a public file or answer. */
     isPrivate: integer({ mode: 'boolean' }).notNull().default(false),
     /**
-     * Who last changed `isPrivate` (ADR 013). Private by `steam`, it is public again once unmarked
-     * there. Public by `me`, it is on screen even when it is an adult game and those are hidden.
+     * Who last changed `isPrivate`. Public by `me`, it is on screen even when it is an adult game and
+     * those are hidden (spec 11.1). `steam` is no longer written: the plugin that said so has left
+     * (ADR 014).
      */
     privacyBy: text({ enum: ['me', 'steam'] }),
     /**
@@ -432,7 +433,11 @@ export const devices = sqliteTable(
 )
 
 /**
- * A computer whose Steam has Save State for Steam connected to an account (ADR 013). It may read
+ * Used by nothing any more, nor are the next three: the Steam plugin has left (ADR 014). They wait
+ * for a later release to drop them; meanwhile what they hold goes on time (`steam-leftovers.ts`) and
+ * with its account.
+ *
+ * A computer whose Steam had Save State for Steam connected to an account (ADR 013). It may read
  * and change the scores of that account's games and, where its account said so, its private games
  * (`privateGames`); nothing else. Its key is known to that computer alone: kept here only as its
  * hash, and good until the row goes.
@@ -900,8 +905,7 @@ export const users = sqliteTable('users', {
   hidePrivate: integer({ mode: 'boolean' }).notNull().default(false),
   /**
    * When the owner last asked for everything private or adult to be hidden everywhere at once
-   * (spec 11.1), in milliseconds. A device or a computer's Steam that has not seen this moment
-   * yet hides too; one told to show again since then is left alone.
+   * (spec 11.1), in milliseconds. A device that has not seen this moment yet hides too; one told to show again since then is left alone.
    */
   hiddenAt: integer(),
   /**

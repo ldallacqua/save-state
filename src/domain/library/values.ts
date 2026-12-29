@@ -11,8 +11,7 @@
  * `on-hold`, one I started and mean to come back to and finish; `someday`, one
  * I may play one day, after my backlog; `played`, one I played with no goal
  * left in it, ended or not. `unsorted` is a game a sync brought in that I have
- * not placed yet: not my backlog until I say so. The Steam plugin has the same
- * ones, by the same names.
+ * not placed yet: not my backlog until I say so.
  */
 export const statuses = [
   'playing',

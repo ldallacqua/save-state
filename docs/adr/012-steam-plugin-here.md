@@ -1,6 +1,6 @@
 # ADR 012: The Steam plugin lives in this repository
 
-- **Status:** accepted, 26 Dec 2026
+- **Status:** superseded by [ADR 014](014-steam-plugin-leaves.md), 29 Dec 2026
 - **Date:** 26 Dec 2026
 - **Decides:** where Save State for Steam's code lives, what it shares with the rest, and where its releases go.
 
@@ -19,7 +19,7 @@ dentro do repo grande. Ai os dois podem compartilhar partes do código se precis
 1. **The folder `steam-plugin/`, with its history.** Added with `git subtree`, so each of its commits is in
    this repository's history. The API a sync needs and the plugin that calls it then change in one pull request.
 2. **A project of its own inside.** It keeps npm, its lockfile, its Node and TypeScript settings and its
-   [AGENTS.md](../../steam-plugin/AGENTS.md). It is built by Millennium's own compiler, which knows nothing of
+   `AGENTS.md`. It is built by Millennium's own compiler, which knows nothing of
    pnpm, and runs inside Steam with Steam's React. The site's format, lint, types, tests and CSS leave the folder
    out, and a change to it alone builds no site in CI.
 3. **Its own CI job,** Steam plugin, in the gate: `npm run verify` on Linux and Windows, when the folder changed.

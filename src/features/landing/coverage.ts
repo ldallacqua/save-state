@@ -85,10 +85,6 @@ export const landingCoverage: Record<string, Coverage> = {
     title: 'Hours a store counted',
     left: 'A correction inside Organize; the FAQ’s hours answer says where hours come from.',
   },
-  '4.8': {
-    title: 'Scores and private games in Steam',
-    left: 'Waits for hidden games and statuses to sync too, to be drawn once as one part: issue #260.',
-  },
   '5': { title: 'Filters', shown: ['how'] },
   '5.1': { title: 'What can be filtered', shown: ['how'] },
   '5.2': { title: 'Combining them', shown: ['how'] },

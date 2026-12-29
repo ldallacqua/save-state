@@ -12,10 +12,10 @@ import { announceChange } from './library-change'
 
 /**
  * "Hide now" (spec 11.1): every private and adult game leaves the screen at once, then the account
- * hears it, and with it every browser and every Steam that is connected to it. Here it holds
+ * hears it, and with it every browser I am signed in on. Here it holds
  * whatever the server answers: what did not reach it is kept, and told again until it does.
  *
- * The switch in Settings shows again, and so does a connected Steam: the account has one state.
+ * The switch in Settings shows again: the account has one state.
  */
 
 type Account = Omit<SignedIn, 'status'>
