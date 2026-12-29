@@ -10,7 +10,6 @@ const SECTIONS = [
   'shelf',
   'signIn',
   'steam',
-  'steamPlugin',
   'nintendo',
   'desktop',
   'saves',

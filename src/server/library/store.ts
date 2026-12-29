@@ -53,8 +53,6 @@ import {
   removedEntries,
   shelves,
   sourceItems,
-  steamHiddenApps,
-  steamPrivateApps,
   tags,
   vocab,
 } from '@/server/db/schema'
@@ -1860,9 +1858,6 @@ export const removeLibrary = (db: Db, libraryId: string) =>
     await tx.delete(tags).where(eq(tags.userId, libraryId))
     await tx.delete(shelves).where(eq(shelves.userId, libraryId))
     await tx.delete(removedEntries).where(eq(removedEntries.userId, libraryId))
-    // What the Steam plugin's connection left (ADR 014): it goes with the library until its tables do.
-    await tx.delete(steamPrivateApps).where(eq(steamPrivateApps.userId, libraryId))
-    await tx.delete(steamHiddenApps).where(eq(steamHiddenApps.userId, libraryId))
     await tx.delete(devices).where(eq(devices.userId, libraryId))
     await tx.delete(libraries).where(eq(libraries.userId, libraryId))
   })
