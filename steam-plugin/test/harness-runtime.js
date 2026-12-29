@@ -1011,10 +1011,14 @@
     privates();
     await later();
     check('a lista de privados inteira some de uma vez: é a Steam que ainda não a trouxe, e nada sai', writes() === w && inHidden() === '2,4,10,12,15', inHidden());
+    await toggle();
+    check('se ela sumiu mesmo, mostrar traz esses jogos de volta', inHidden() === '12,15', inHidden());
+    await toggle();
     privates(900002, 900012, 900004);
     await later();
 
     // ---------- outro PC ----------
+    await later();
     w = writes();
     synced(900010, 900012, 900004, 900015);
     await later(1000);

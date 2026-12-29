@@ -3,7 +3,7 @@
 // Fica no topo da lista de jogos, ao lado do botão de coleções (patch 1), e copia o visual dele.
 // Um clique liga "Esconder jogos privados" na hora e sai da página de um deles, se estiver aberta. Enquanto
 // os jogos estão escondidos o botão some: mostrar de novo é pelas configurações ou por Ctrl+Shift+A
-// (adult-hotkey.ts). Também some quando não há o que esconder ou o filtro não funciona nesta Steam.
+// (adult-hotkey.ts). Também some quando não há o que esconder.
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { hasAdultGames, isHidingAdult, setHide } from './adult-filter';
 import { getVersion, subscribe } from './collections';

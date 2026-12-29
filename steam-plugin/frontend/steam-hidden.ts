@@ -188,7 +188,9 @@ function reconcile(f: Filter) {
   const ids = new Set(covered.map((app) => app.appid));
   releasePublic(f, hidden, ignored, ids);
   putIn(hidden, covered);
-  writeList('hidden-seen', [...ids].filter((id) => hidden.apps.has(id)).sort((a, b) => a - b));
+  // Os que já não são privados e continuam lá seguem anotados, senão "mostrar" não os traria de volta.
+  const seen = new Set([...ids, ...readList('hidden-seen')]);
+  writeList('hidden-seen', [...seen].filter((id) => hidden.apps.has(id)).sort((a, b) => a - b));
 }
 
 /** Nunca lança erro: esconder neste PC não pode depender da conta. */
