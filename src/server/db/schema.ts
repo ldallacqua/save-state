@@ -61,6 +61,7 @@ import {
   type StoreKind,
 } from '@/domain/sync/items'
 import { linkProblems, type LinkProblem } from '@/domain/sync/link'
+import { wishStates, type WishlistProblem, type WishState } from '@/domain/sync/wishlist'
 import type { StoreLink, StoreName } from '@/domain/library/stores'
 import { evidences, type Evidence } from '@/domain/sync/sources'
 import {
@@ -642,6 +643,8 @@ export const platformLinks = sqliteTable(
      * for a source read with Shelf's own key, as Steam is.
      */
     secret: text(),
+    /** Why its wishlist could not be read, apart from its games. Null when it was, or it has none. */
+    wishlistProblem: text().$type<WishlistProblem>(),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.source] }),
@@ -717,6 +720,40 @@ export const sourceItems = sqliteTable(
       'source_items_kind',
       sql`${table.kind} is null or ${table.kind} in (${oneOf(storeKinds)})`,
     ),
+  ],
+)
+
+/**
+ * The wishlist of an account at a source, as last read (ADR 003): each game on it, the IGDB record
+ * it was matched to, and what became of it. Its own table, for none of these is owned: no copy, no
+ * hours. One the source's list drops is dropped here, so wished for again it is new again.
+ */
+export const wishlistItems = sqliteTable(
+  'wishlist_items',
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    source: text().$type<SyncSource>().notNull(),
+    /** The source's own id: a Steam app id. */
+    storeId: text().notNull(),
+    /** Its name on the store, whose list has none. Null until asked, or for a page it does not show. */
+    title: text(),
+    igdbId: integer(),
+    state: text().$type<WishState>().notNull().default('new'),
+    /** When IGDB last had no game for it, so it is asked again only after a while. */
+    triedAt: integer(),
+    firstSeenAt: integer().notNull(),
+    /**
+     * The entry it made on the wishlist here. No foreign key: a game taken off the shelf and put
+     * back by Undo is the same entry, and still the one this made.
+     */
+    entryId: text(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.source, table.storeId] }),
+    check('wishlist_items_source', sql`${table.source} in (${oneOf(syncSources)})`),
+    check('wishlist_items_state', sql`${table.state} in (${oneOf(wishStates)})`),
   ],
 )
 

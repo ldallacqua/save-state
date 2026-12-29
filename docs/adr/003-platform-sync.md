@@ -105,7 +105,7 @@ that source and that copy, kept apart from what Shelf for Windows counted.
 
 | Source | Matching | First version |
 | --- | --- | --- |
-| **Steam** | Rung 2 for almost everything; rung 3 for what IGDB lacks | Owned games and playtime. The wishlist (`IWishlistService`) can follow. |
+| **Steam** | Rung 2 for almost everything; rung 3 for what IGDB lacks | Owned games and playtime; since 29 Dec 2026 the wishlist too (`IWishlistService`, below). |
 | **PlayStation** | Rung 2 by concept id for PS4 and PS5; rung 3 for PS3 and Vita, which arrive by name from the trophy list | Played games, playtime, the format question |
 | **Xbox** | Rung 2 by Microsoft Store product id for Xbox One, Series and PC titles, if the title history's `productId` decoration carries it (to confirm first). Xbox 360 by title id: its Marketplace id is `66acd000-77fe-1000-9115-d802` followed by the title id in hex, which IGDB holds under source 31 (seen on every sample checked; to confirm on my own history). Original Xbox titles by rung 3. | Played games, the format question. Starts with a one-day spike against my account to settle access and the two confirmations. |
 | **Nintendo** | Rung 3 at best, and every match confirmed: there are no store ids to trust | An import: paste a list of titles (from the eShop's purchase history, or typed), pick the platform, confirm each match. Physical cartridges come in the same way, or by hand. |
@@ -119,7 +119,16 @@ match on rung 2 if a file gives their ids.
 **May:** add `source_items`; add copies for owned games and for played games once I answer;
 update a source's playtime and last-played date on the copy it feeds.
 
-**Never:** change status, rating, notes, tags or dates I set; delete a copy or an entry (a game
+**One status it does change** (29 Dec 2026, the owner's ask): a game on the wishlist that the source says I
+own goes to unsorted, because owning it is what ends the wish (spec 7.5).
+
+**Steam's wishlist** is read after the games, by app id. Its items are kept apart from `source_items`, in
+`wishlist_items`: they are not owned, feed no copy and carry no hours. A private wishlist answers with an
+empty body and `x-eresult: 15`, an empty one with `x-eresult: 1`, so the header tells them apart; a list that
+could not be read changes nothing. **Steam's family library is not read:** `IFamilyGroupsService` answers 401
+to our key, as it wants the person's own signed-in Steam session, which Save State never holds.
+
+**Never:** change any other status, rating, notes, tags or dates I set; delete a copy or an entry (a game
 no longer reported is marked "not seen in Steam since 2 May" for me to decide); match below the
 bar of rung 3 without asking; write anywhere but through `src/server/library/store.ts`, in one
 transaction that raises the library's version, like every other write.

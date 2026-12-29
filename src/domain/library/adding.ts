@@ -4,7 +4,7 @@ import type { FamilyLink } from '@/domain/igdb/game'
 import type { SearchResult } from '@/domain/igdb/search'
 import { storeList } from '@/domain/library/store-list'
 import type { StoreName } from '@/domain/library/stores'
-import { formats, statuses, type Format, type Relation } from '@/domain/library/values'
+import { formats, statuses, type Format, type Relation, type Status } from '@/domain/library/values'
 
 /**
  * Adding a game (spec 4): what the search answers, how a game relates to
@@ -139,6 +139,11 @@ export type Added = {
   /** True when the record was linked to the entry by this add. */
   newVersion: boolean
   copyIds: string[]
+  /**
+   * It was on my wishlist until its copy came: what I wanted, for Undo to put back (spec 7.5), and
+   * where I placed it with that copy, if I said.
+   */
+  wished?: { wanted: number[]; stores: StoreName[]; placed?: Status }
 }
 
 /** Set when my own library does not show me the game (spec 11.1): the answer is only "Saved." */
@@ -165,6 +170,7 @@ export const refusalReasons = [
   'invalid',
   'not-found',
   'conflict',
+  'owned',
   'not-kept',
   'igdb',
   'too-many',

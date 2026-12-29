@@ -6,6 +6,7 @@ import { progressProblems } from '@/domain/achievements/achievements'
 import { syncSources } from '@/domain/library/values'
 import { decisions, storeKinds } from '@/domain/sync/items'
 import { linkProblems, nintendoLinkOutcomes } from '@/domain/sync/link'
+import { wishlistProblems } from '@/domain/sync/wishlist'
 
 /**
  * What the account page's Platforms section is answered with (ADR 003):
@@ -47,6 +48,17 @@ export const apiLink = z
     achievements: achievementCounts
       .optional()
       .describe('How far its achievements are read, for a source Save State reads them from'),
+    wishlist: z
+      .object({
+        games: z.int().describe('Games it put on your wishlist that are still there'),
+        adding: z.int().describe('Games on it still to be looked for or added'),
+        problem: z
+          .enum(wishlistProblems)
+          .nullable()
+          .describe('private: the source hides it; unreachable: it did not answer for it'),
+      })
+      .optional()
+      .describe('Its wishlist, for a source Save State reads one from'),
   })
   .meta({ id: 'PlatformLink' })
 
@@ -75,7 +87,15 @@ export const apiAchievementStep = z
 export const apiSyncStep = z
   .object({
     link: apiLink,
-    added: z.int().describe('Games this step put on the shelf'),
+    added: z
+      .int()
+      .describe('Games you own that this step put on the shelf, but for those in `bought`'),
+    wishlisted: z.int().describe('Games from the source’s wishlist this step put on yours'),
+    bought: z
+      .int()
+      .describe(
+        'Games it took off your wishlist, for the source lists them as yours: now unsorted',
+      ),
     remaining: z.int().describe('Work left: ask for another step while above 0'),
     version: z.int().describe('The library’s version after this step'),
   })

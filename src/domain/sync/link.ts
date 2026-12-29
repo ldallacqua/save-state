@@ -1,6 +1,7 @@
 import type { AchievementCounts } from '@/domain/achievements/achievements'
 import type { SyncSource } from '@/domain/library/values'
 import type { Decision, ItemState, StoreKind } from '@/domain/sync/items'
+import type { WishlistView } from '@/domain/sync/wishlist'
 
 /**
  * An account's link to a source as the account page shows it, and what one
@@ -47,13 +48,19 @@ export type LinkView = {
   counts: ItemCounts
   /** How far its achievements are read, for a source Shelf reads them from (issue 72). */
   achievements?: AchievementCounts
+  /** Its wishlist, for a source Shelf reads one from. */
+  wishlist?: WishlistView
 }
 
 /** One step of a sync. The page asks for steps until nothing is left to add. */
 export type SyncStep = {
   link: LinkView
-  /** Games put on the shelf by this step. */
+  /** Games I own put on the shelf by this step. */
   added: number
+  /** Games from the source's wishlist put on mine. */
+  wishlisted: number
+  /** Games that left my wishlist because the source lists them as mine now (spec 7.5). */
+  bought: number
   /** Matched games still to add: another step is worth asking for. */
   remaining: number
   /** The library's version after this step, for the shelf to fetch. */

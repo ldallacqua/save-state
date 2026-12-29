@@ -300,12 +300,12 @@ describe('PlaceGames', () => {
     await user.click(within(rowOf('Hades')).getByRole('checkbox'))
     await user.click(within(rowOf('Celeste')).getByRole('checkbox'))
     const bar = screen.getByRole('group', { name: '2 games selected' })
-    await user.click(within(bar).getByRole('button', { name: 'Wishlist' }))
-    await waitFor(() => expect(notices.at(-1)?.message).toBe('Put 2 games in Wishlist.'))
+    await user.click(within(bar).getByRole('button', { name: 'Someday' }))
+    await waitFor(() => expect(notices.at(-1)?.message).toBe('Put 2 games in Someday.'))
 
     await notices.at(-1)!.actions![0]!.run()
     await waitFor(() => expect(chip('Hades', 'Backlog')).toHaveAttribute('aria-pressed', 'true'))
-    expect(chip('Celeste', 'Wishlist')).toHaveAttribute('aria-pressed', 'false')
+    expect(chip('Celeste', 'Someday')).toHaveAttribute('aria-pressed', 'false')
     expect(patches().slice(-2)).toEqual([
       { path: '/api/v1/entries', method: 'PATCH', body: { entries: ['hades'], status: 'backlog' } },
       {
@@ -315,6 +315,23 @@ describe('PlaceGames', () => {
       },
     ])
     expect(within(tally()).getByText('2 games left to place.')).toBeInTheDocument()
+  })
+
+  it('offers the wishlist only for a game I have no copy of (spec 7.5)', async () => {
+    const user = userEvent.setup()
+    placing = { ...PLACING, games: [...PLACING.games, game('ori', 'Ori', 0, { platforms: [] })] }
+    renderWithIntl(<PlaceGames />)
+    await screen.findByRole('list', { name: 'Unsorted games' })
+    expect(within(rowOf('Hades')).queryByRole('button', { name: 'Wishlist' })).toBeNull()
+    expect(chip('Ori', 'Wishlist')).toBeInTheDocument()
+
+    const bar = () => within(screen.getByRole('group', { name: /selected/ }))
+    await user.click(within(rowOf('Ori')).getByRole('checkbox'))
+    expect(bar().getByRole('button', { name: 'Wishlist' })).toBeInTheDocument()
+    // One of them owned is enough: the server would refuse them all.
+    await user.click(within(rowOf('Hades')).getByRole('checkbox'))
+    expect(bar().queryByRole('button', { name: 'Wishlist' })).toBeNull()
+    expect(bar().getByRole('button', { name: 'Dropped' })).toBeInTheDocument()
   })
 
   it('keeps a game I only rated, and saves the rating', async () => {

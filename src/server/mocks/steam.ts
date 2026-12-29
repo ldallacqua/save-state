@@ -3,14 +3,14 @@ import { join } from 'node:path'
 
 import { http, HttpResponse } from 'msw'
 
-import { STEAM_OPENID } from '@/domain/sync/steam'
+import { STEAM_OPENID, STEAM_RESULT_HEADER } from '@/domain/sync/steam'
 import { MOCK_STEAM } from '@/server/mocks/owner'
 import { MOCK_STEAM_SIGNATURE } from '@/server/mocks/steam-answer'
 import { STEAM_API } from '@/server/sync/steam'
 
 /**
  * A test double for Steam, answering as Steam answers: the made-up
- * account's games from `fixtures/steam/`, an empty answer for its private
+ * account's games and wishlist from `fixtures/steam/`, an empty answer for its private
  * twin, the store's word on what kind of app each is, three games'
  * achievements and the account's progress through them, counted for many
  * games at once as Steam counts them, and Steam's sign-in check for answers
@@ -40,6 +40,8 @@ export type SteamMockState = {
   failWith?: number
   /** Apps whose achievement questions answer 500, as Steam does when it is failing. */
   failApps?: Set<string>
+  /** The apps on the account's wishlist, in place of the fixture's; or that it hides them, or Steam failing. */
+  wishlist?: readonly number[] | 'private' | 'failing'
   /** The account's achievements answered as a profile whose game details are not public. */
   achievementsPrivate?: boolean
   /**
@@ -85,6 +87,7 @@ const read = (file: string): Record<string, unknown> =>
 
 export const createSteamHandlers = (state: SteamMockState = newSteamMockState()) => {
   const owned = read('owned-games.json')
+  const wished = read('wishlist.json')
   const store = new Map(
     (
       read('store-items.json') as { response: { store_items: { id: number }[] } }
@@ -132,6 +135,23 @@ export const createSteamHandlers = (state: SteamMockState = newSteamMockState())
       if (id === MOCK_STEAM.steamId) return HttpResponse.json(owned)
       if (id === MOCK_STEAM.privateSteamId) return HttpResponse.json({ response: {} })
       return HttpResponse.json({ response: {} })
+    }),
+
+    // Steam's word on how it went is in a header: a hidden wishlist's body is an empty one's.
+    http.get(`${STEAM_API}/IWishlistService/GetWishlist/v1/`, ({ request }) => {
+      const { refused, address } = keyed(request)
+      if (refused) return refused
+      if (state.wishlist === 'failing') return new HttpResponse(null, { status: 500 })
+      const says = (result: string) => ({ headers: { [STEAM_RESULT_HEADER]: result } })
+      if (
+        address.searchParams.get('steamid') !== MOCK_STEAM.steamId ||
+        state.wishlist === 'private'
+      ) {
+        return HttpResponse.json({ response: {} }, says('15'))
+      }
+      if (!state.wishlist) return HttpResponse.json(wished, says('1'))
+      const items = state.wishlist.map((appid, priority) => ({ appid, priority, date_added: 1 }))
+      return HttpResponse.json({ response: items.length > 0 ? { items } : {} }, says('1'))
     }),
 
     http.get(`${STEAM_API}/ISteamUser/GetPlayerSummaries/v2/`, ({ request }) => {

@@ -37,8 +37,9 @@ import {
   type PastedLine,
 } from '@/domain/library/bulk'
 import { proposeGrouping } from '@/domain/library/family'
-import type { Format } from '@/domain/library/values'
+import { statuses, type Format } from '@/domain/library/values'
 import type { Platform } from '@/domain/platforms/platforms'
+import { storeList } from '@/domain/library/store-list'
 import type { Account } from '@/server/auth/account'
 import { database, type Db } from '@/server/db/client'
 import { copies, entries, entryVersions, games } from '@/server/db/schema'
@@ -320,6 +321,7 @@ const forLibrary = (
         kind: 'join',
         entryId: proposal.entryId,
         copies: wanted.filter((copy) => !have.has(`${copy.platformId}:${copy.format}`)),
+        placed: input.status,
       }
     } else if (
       (proposal.action === 'join' && input.grouping !== 'separate') ||
@@ -330,6 +332,7 @@ const forLibrary = (
         entryId: proposal.entryId,
         version: proposal.relation === 'primary' ? 'other' : proposal.relation,
         copies: wanted,
+        placed: input.status,
       }
     } else {
       placement = {
@@ -493,6 +496,13 @@ const addedShape = z.object({
   newEntry: z.boolean(),
   newVersion: z.boolean(),
   copyIds: z.array(z.string().min(1)).max(30),
+  wished: z
+    .object({
+      wanted: z.array(igdbId).max(20),
+      stores: storeList,
+      placed: z.enum(statuses).optional(),
+    })
+    .optional(),
 })
 
 export const searchToAdd = (text: unknown) => {

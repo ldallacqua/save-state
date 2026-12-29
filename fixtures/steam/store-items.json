@@ -222,6 +222,36 @@
         "success": 1,
         "name": "A Made-up Soundtrack",
         "type": 11
+      },
+      {
+        "id": 1895880,
+        "success": 1,
+        "name": "Ratchet & Clank: Rift Apart",
+        "type": 0
+      },
+      {
+        "id": 1057090,
+        "success": 1,
+        "name": "Ori and the Will of the Wisps",
+        "type": 0
+      },
+      {
+        "id": 1240440,
+        "success": 1,
+        "name": "Halo Infinite",
+        "type": 0
+      },
+      {
+        "id": 9900002,
+        "success": 1,
+        "name": "Sea of Thieves™",
+        "type": 0
+      },
+      {
+        "id": 2000004,
+        "success": 1,
+        "name": "A Made-up Expansion",
+        "type": 4
       }
     ]
   }

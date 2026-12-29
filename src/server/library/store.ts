@@ -67,7 +67,8 @@ import {
  * `platforms`) are every library's.
  */
 
-export type LibraryErrorCode = 'not-found' | 'invalid' | 'conflict'
+/** `owned`: the wishlist refused, for a game that has a copy (spec 7.5). */
+export type LibraryErrorCode = 'not-found' | 'invalid' | 'conflict' | 'owned'
 
 export class LibraryError extends Error {
   readonly code: LibraryErrorCode
@@ -354,6 +355,59 @@ const insertCopy = async (tx: Executor, entryId: string, copy: NewCopy, now: num
   return id
 }
 
+const OWNED_IS_NOT_WISHED = 'A game with a copy is not on the wishlist'
+
+/**
+ * Of these entries, or all of the library's, those on the wishlist that have a copy: a game I
+ * own waits to be placed instead, and what I wanted is let go (spec 7.5). `from`: only copies
+ * this source lists. The entries it moved, as they were.
+ */
+const leaveWishlist = async (
+  tx: Executor,
+  libraryId: string,
+  { entryId, from }: { entryId?: string; from?: SyncSource },
+) => {
+  const had = await tx
+    .selectDistinct({
+      id: entries.id,
+      wanted: entries.wanted,
+      wantedStores: entries.wantedStores,
+    })
+    .from(entries)
+    .innerJoin(copies, eq(copies.entryId, entries.id))
+    .where(
+      and(
+        eq(entries.userId, libraryId),
+        eq(entries.status, 'wishlist'),
+        ...(entryId ? [eq(entries.id, entryId)] : []),
+        ...(from
+          ? [
+              sql`exists (select 1 from ${sourceItems} where ${sourceItems.copyId} = ${copies.id} and ${sourceItems.source} = ${from})`,
+            ]
+          : []),
+      ),
+    )
+  for (const { id } of had) {
+    await tx
+      .update(entries)
+      .set({ status: 'unsorted', wanted: null, wantedStores: null })
+      .where(eq(entries.id, id))
+  }
+  return had
+}
+
+/** Refuses the wishlist to any of these entries that has a copy, unless it is there already. */
+const refuseOwned = async (tx: Executor, entryIds: readonly string[], status?: Status) => {
+  if (status !== 'wishlist' || entryIds.length === 0) return
+  const [owned] = await tx
+    .select({ id: entries.id })
+    .from(entries)
+    .innerJoin(copies, eq(copies.entryId, entries.id))
+    .where(and(inArray(entries.id, [...entryIds]), sql`${entries.status} != 'wishlist'`))
+    .limit(1)
+  if (owned) throw new LibraryError('owned', OWNED_IS_NOT_WISHED)
+}
+
 /** Which store I would buy it from: only while I want it, and want it on a PC. */
 const wantedStoresOf = (
   status: Status,
@@ -431,6 +485,9 @@ const insertEntry = async (
   input: NewEntry,
   now: number,
 ): Promise<string> => {
+  if (input.status === 'wishlist' && input.copies?.length) {
+    throw new LibraryError('owned', OWNED_IS_NOT_WISHED)
+  }
   const id = randomUUID()
   await tx.insert(entries).values({
     id,
@@ -495,6 +552,8 @@ export type Placement =
       entryId: string
       version?: Exclude<Relation, 'primary'>
       copies: readonly Omit<NewCopy, 'gameId'>[]
+      /** Where I said it stands, for a game its first copy takes off the wishlist (spec 7.5). */
+      placed?: Status
     }
 
 /** Stores a record and the names and platforms it uses: our id for it. */
@@ -553,7 +612,27 @@ const placeGame = async (
     copyIds.push(await insertCopy(tx, entryId, { ...copy, ...version }, now))
   }
   await tx.update(entries).set({ updatedAt: now }).where(eq(entries.id, entryId))
-  return { entryId, gameId, newEntry: false, newVersion: Boolean(placement.version), copyIds }
+  const [wished] = copyIds.length > 0 ? await leaveWishlist(tx, libraryId, { entryId }) : []
+  const placed = placement.placed === 'wishlist' ? undefined : placement.placed
+  if (wished && placed) {
+    await tx.update(entries).set({ status: placed }).where(eq(entries.id, entryId))
+  }
+  return {
+    entryId,
+    gameId,
+    newEntry: false,
+    newVersion: Boolean(placement.version),
+    copyIds,
+    ...(wished
+      ? {
+          wished: {
+            wanted: wished.wanted ?? [],
+            stores: wished.wantedStores ?? [],
+            ...(placed ? { placed } : {}),
+          },
+        }
+      : {}),
+  }
 }
 
 /**
@@ -572,6 +651,24 @@ export const addFromIgdb = (
   return withConflict('That game is already in the library', () =>
     db.transaction(async (tx) => {
       const added = await placeRecord(tx, libraryId, record, placement, now)
+      await bumpVersion(tx, libraryId)
+      return added
+    }),
+  )
+}
+
+/** Adds a game the catalog has already, as `addFromIgdb` does, asking nothing about it. */
+export const addStored = (
+  db: Db,
+  libraryId: string,
+  gameId: string,
+  placement: Placement,
+  now = Date.now(),
+): Promise<Added> => {
+  if (placement.kind === 'entry') checkMine(placement.entry)
+  return withConflict('That game is already in the library', () =>
+    db.transaction(async (tx) => {
+      const added = await placeGame(tx, libraryId, gameId, placement, now)
       await bumpVersion(tx, libraryId)
       return added
     }),
@@ -1021,6 +1118,18 @@ export const feedCopies = (
   })
 
 /**
+ * Games on the wishlist that a source lists as mine, off it and waiting to be placed (spec 7.5):
+ * what a sync brings joins its entry already so, and this finds the ones that had their copy
+ * before. How many there were.
+ */
+export const settleBought = (db: Db, libraryId: string, source: SyncSource): Promise<number> =>
+  db.transaction(async (tx) => {
+    const bought = await leaveWishlist(tx, libraryId, { from: source })
+    if (bought.length > 0) await bumpVersion(tx, libraryId)
+    return bought.length
+  })
+
+/**
  * The sync's items that fed copies about to be deleted: marked as removed by
  * me, so the next sync does not put them back.
  */
@@ -1051,8 +1160,9 @@ const dropUnusedGames = async (tx: Executor, gameIds: readonly string[]) => {
 
 /**
  * Undoes an add that joined an existing entry: its copies, and the version
- * it linked, with the record when nothing else uses it. An add that made an
- * entry of its own is undone with `removeEntry`.
+ * it linked, with the record when nothing else uses it; and the game back on
+ * the wishlist, when the copy took it off and it is still where that left it. An
+ * add that made an entry of its own is undone with `removeEntry`.
  */
 export const undoJoin = (db: Db, libraryId: string, added: Added, now = Date.now()) =>
   db.transaction(async (tx) => {
@@ -1078,6 +1188,20 @@ export const undoJoin = (db: Db, libraryId: string, added: Added, now = Date.now
           ),
         )
       await dropUnusedGames(tx, [added.gameId])
+    }
+    if (added.wished) {
+      const wished = { wanted: added.wished.wanted, wantedStores: added.wished.stores }
+      checkMine(wished)
+      await tx
+        .update(entries)
+        .set({ status: 'wishlist', ...letGo(wished) })
+        .where(
+          and(
+            eq(entries.id, added.entryId),
+            eq(entries.status, added.wished.placed ?? 'unsorted'),
+            sql`not exists (select 1 from ${copies} where ${copies.entryId} = ${entries.id})`,
+          ),
+        )
     }
     await tx.update(entries).set({ updatedAt: now }).where(eq(entries.id, added.entryId))
     await bumpVersion(tx, libraryId)
@@ -1144,6 +1268,7 @@ export const updateEntry = (
         .limit(1)
       if (!copy) throw invalid('That copy belongs to another game')
     }
+    await refuseOwned(tx, [entryId], patch.status)
     const notes = patch.notes === undefined ? undefined : patch.notes?.trim() || null
     const { wanted: _, wantedStores: __, private: hidden, ...rest } = patch
     await tx
@@ -1178,6 +1303,7 @@ export const patchEntry = (
   if (patch.idle !== undefined) checkMine({ idle: patch.idle })
   return db.transaction(async (tx) => {
     await requireEntry(tx, libraryId, entryId)
+    await refuseOwned(tx, [entryId], patch.mine?.status)
     if (patch.mine && Object.keys(patch.mine).length > 0) {
       const notes = patch.mine.notes === undefined ? undefined : patch.mine.notes?.trim() || null
       const { wanted: _, wantedStores: __, private: hidden, ...rest } = patch.mine
@@ -1230,7 +1356,8 @@ const IDS_PER_QUERY = 200
 /**
  * Gives many games one status in one write (spec 4.5): placing what a sync
  * brought in, or taking that back. Nothing else about them changes. Every
- * one must be the library's own, or none is changed.
+ * one must be the library's own, and none with a copy goes on the wishlist,
+ * or none is changed.
  */
 export const setStatuses = async (
   db: Db,
@@ -1247,6 +1374,7 @@ export const setStatuses = async (
       const own = and(eq(entries.userId, libraryId), inArray(entries.id, some))
       const found = await tx.select({ id: entries.id }).from(entries).where(own)
       if (found.length !== some.length) throw notFound('A game')
+      await refuseOwned(tx, some, status)
       await tx
         .update(entries)
         .set({ status, ...letGo({ status }), updatedAt: now })
@@ -1579,6 +1707,15 @@ export const rematchEntry = (
           now,
         )
       }
+      // Not placed yet, or only wished for until these copies came: it takes the status of the
+      // game folded into it, though never the wishlist while it has a copy (spec 7.5).
+      const takes =
+        target.status === 'unsorted' || (target.status === 'wishlist' && owned.length > 0)
+      const placed = !takes
+        ? undefined
+        : wrong.status === 'wishlist' && owned.length + theirs.length > 0
+          ? ('unsorted' as const)
+          : wrong.status
       const typed = (id: string) =>
         tx
           .select({ id: playTime.id })
@@ -1608,7 +1745,7 @@ export const rematchEntry = (
       await tx
         .update(entries)
         .set({
-          ...(target.status === 'unsorted' ? { status: wrong.status } : {}),
+          ...(placed ? { status: placed, ...letGo({ status: placed }) } : {}),
           ...(target.rating === null ? { rating: wrong.rating } : {}),
           ...(target.notes === null ? { notes: wrong.notes, notesPublic: wrong.notesPublic } : {}),
           // Its copies brought their hours, so the time they sat idle comes too.
@@ -1639,6 +1776,7 @@ export const addCopy = (
     db.transaction(async (tx) => {
       await requireEntry(tx, libraryId, entryId)
       const id = await insertCopy(tx, entryId, copy, now)
+      await leaveWishlist(tx, libraryId, { entryId })
       await tx.update(entries).set({ updatedAt: now }).where(eq(entries.id, entryId))
       await bumpVersion(tx, libraryId)
       return id

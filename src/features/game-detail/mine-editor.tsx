@@ -260,6 +260,10 @@ export function MineEditor({
     })
   }
 
+  // What I own is not what I wish for (spec 7.5). One on the wishlist already is never locked there.
+  const notWished = owned.copies.length > 0 && owned.status !== 'wishlist'
+  const notWishedId = `${id}-not-wished`
+
   const labels = new Map(owned.platforms.map((platform) => [platform.id, platform]))
   const dayText = (day: string) =>
     new Intl.DateTimeFormat(locale, { timeZone: 'UTC', dateStyle: 'medium' }).format(
@@ -455,11 +459,19 @@ export function MineEditor({
                     name={`${id}-status`}
                     checked={owned.status === each}
                     onChange={() => setStatus(each)}
+                    {...(each === 'wishlist' && notWished
+                      ? { disabled: true, 'aria-describedby': notWishedId }
+                      : {})}
                   >
                     {library(`status.${each}`)}
                   </ChoiceChip>
                 ))}
               </div>
+              {notWished ? (
+                <p id={notWishedId} className="text-xs text-pretty text-muted">
+                  {t('ownedNoWishlist')}
+                </p>
+              ) : null}
             </fieldset>
 
             <SavedRating
@@ -601,6 +613,10 @@ export function MineEditor({
                       ...owned.copies,
                       { id: `new-${platformId}-${format}`, platformId, format, stores },
                     ],
+                    // Mine now: off the wishlist, and waiting for me to place it (spec 7.5).
+                    ...(owned.status === 'wishlist'
+                      ? { status: 'unsorted' as const, wanted: [], wantedStores: [] }
+                      : {}),
                   },
                   () =>
                     actions.addCopy(owned.entryId, {

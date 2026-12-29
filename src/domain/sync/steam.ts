@@ -3,9 +3,10 @@ import { z } from 'zod'
 import type { Reported, StoreKind, StoreKindOf } from '@/domain/sync/items'
 
 /**
- * What Steam sends, for the three questions a sync asks it (ADR 003): the
- * games an account owns (`IPlayerService/GetOwnedGames`), the account's
- * name (`ISteamUser/GetPlayerSummaries`), and what kind of app each one is
+ * What Steam sends, for the four questions a sync asks it (ADR 003): the
+ * games an account owns (`IPlayerService/GetOwnedGames`), those on its
+ * wishlist (`IWishlistService/GetWishlist`), the account's name
+ * (`ISteamUser/GetPlayerSummaries`), and what kind of app each one is
  * (`IStoreBrowseService/GetItems`, the store's own). Every answer passes
  * these schemas first.
  */
@@ -77,6 +78,7 @@ export const steamStoreItemsSchema = z.object({
         z.object({
           id: z.number().int().nonnegative(),
           success: z.number().int(),
+          name: z.string().trim().min(1).optional().catch(undefined),
           /** The store's app type: see `STORE_KIND`. */
           type: z.number().int().nonnegative().optional(),
           related_items: z
@@ -154,6 +156,57 @@ export const kindsFromSteam = (
   }
   return kinds
 }
+
+/** Steam's own word on how a question went, in this header: 1 is an answer, 15 one it keeps private. */
+export const STEAM_RESULT_HEADER = 'x-eresult'
+const RESULT_OK = '1'
+const RESULT_ACCESS_DENIED = '15'
+
+/** An account's wishlist: app ids and no names. An empty one has no `items`, as a private one hasn't. */
+const steamWishlistSchema = z.object({
+  response: z.object({
+    items: z.array(z.object({ appid: z.number().int().positive() })).optional(),
+  }),
+})
+
+/**
+ * The apps on a wishlist, by an answer and its result header: `private` when the account hides
+ * them, and undefined when the answer is neither. An answer without games is an empty wishlist
+ * only when Steam says it answered: taken for one otherwise, it would forget what was wished.
+ */
+export const wishlistFromSteam = (
+  body: unknown,
+  result: string | null,
+): string[] | 'private' | undefined => {
+  if (result === RESULT_ACCESS_DENIED) return 'private'
+  const parsed = steamWishlistSchema.safeParse(body)
+  if (!parsed.success) return undefined
+  const { items } = parsed.data.response
+  if (!items) return result === RESULT_OK ? [] : undefined
+  return [...new Set(items.map((item) => String(item.appid)))]
+}
+
+/** A game on its own, or a mod that is one: what of a wishlist goes on a shelf. */
+const WISHED_TYPES = new Set([0, 2])
+
+/**
+ * What the store says of apps on a wishlist: a game, by its name; something else (a DLC, a demo,
+ * software), which no shelf has; or a page it does not show here, whose app may still be a game.
+ * An app the answer leaves out is left out here too, to be asked again.
+ */
+export type WishedApp = { is: 'game'; title: string } | { is: 'other' } | { is: 'unknown' }
+
+export const wishedFromSteam = (answer: SteamStoreItems): Map<string, WishedApp> =>
+  new Map(
+    answer.response.store_items.map((item): [string, WishedApp] => [
+      String(item.id),
+      item.success !== 1 || !item.name
+        ? { is: 'unknown' }
+        : WISHED_TYPES.has(item.type ?? 0)
+          ? { is: 'game', title: item.name }
+          : { is: 'other' },
+    ]),
+  )
 
 /** Steam's OpenID 2.0 provider, the "Sign in through Steam" page. */
 export const STEAM_OPENID = 'https://steamcommunity.com/openid/login'

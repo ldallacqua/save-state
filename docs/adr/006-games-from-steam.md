@@ -70,8 +70,8 @@ nothing per game. Backloggd, which also reads IGDB, [has the same gap](https://b
     checked; read in Pacific time it matched the store's page on all ten.
 
 11. **A sync recognizes these games by their app,** before IGDB's rungs, so a title can't take one for
-    another game. A game on my shelf gets the copy and the hours, and keeps what I set, a wishlist status
-    too, as a game from IGDB does (spec 7.5); otherwise it starts as any game a sync adds. A game a moderator
+    another game. A game on my shelf gets the copy and the hours, and keeps what I set, but a wishlist status,
+    which becomes unsorted (since 29 Dec 2026), as for a game from IGDB (spec 7.5); otherwise it starts as any game a sync adds. A game a moderator
     adds after the source listed it is found at the next sync, on every shelf linked to Steam. That is what
     gives one achievements: they are read for what a sync put on a copy. `GetOwnedGames` also answers for
     only the apps it is asked about (`appids_filter`, read from what it answers: Valve lists the parameter
@@ -85,7 +85,8 @@ nothing per game. Backloggd, which also reads IGDB, [has the same gap](https://b
     the app, through a sign-in nobody can make up, and its store that the app is a game. So when IGDB's
     rungs find nothing for an app, its store page is read, and it is stored as in decision 4 and placed as in
     decision 11. One row for an app, however many lists have it: a later list takes that row and its title.
-    A moderator is still what adds a game **nobody's list vouches for**, as for a wishlist. An app with no
+    A moderator is still what adds a game **nobody's list vouches for**. A Steam wishlist does not vouch for one: anyone can wish for anything,
+    so a wished app that neither IGDB nor the catalog has is left out, and looked for again weekly. An app with no
     store page, or that is not a game, still waits for an answer, and its page is read again after a week.
     **An adult game comes in private** (spec 11.1): nobody chose to show it, and the moment "Not mine" gave
     to keep it off a public shelf is gone. The owner can turn that off game by game.

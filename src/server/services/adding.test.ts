@@ -146,6 +146,21 @@ describe('adding a game', () => {
     expect(added.undo.newEntry).toBe(false)
   })
 
+  it('a game I wished for goes where I said as I add its copy (spec 7.5), and back when undone', async () => {
+    const wished = await adding.add({ igdbId: HALF_LIFE, status: 'wishlist', copies: [] })
+    const added = await adding.add({
+      igdbId: HALF_LIFE,
+      status: 'playing',
+      copies: [{ platformId: PC, format: 'digital' }],
+    })
+    const game = async () =>
+      (await readLibrary(db, sample)).games.find((each) => each.slug === 'half-life')
+    expect(await game()).toMatchObject({ status: 'playing', copies: [{ platform: PC }] })
+    await adding.undo(added.undo)
+    expect(await game()).toMatchObject({ status: 'wishlist', copies: [] })
+    await adding.undo(wished.undo)
+  })
+
   it('a port of a game I have folds into it, as ADR 001 proposes, and undoes cleanly', async () => {
     // Make the Switch port a stranger to the shelf again.
     const [port] = await db.select().from(games).where(eq(games.igdbId, SKYRIM_SWITCH))

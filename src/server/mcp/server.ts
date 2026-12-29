@@ -315,7 +315,7 @@ const registerWrites = (server: McpServer) => {
     {
       title: 'Set a game’s status',
       description:
-        'Playing, up-next (picked to play soon), backlog, on-hold (started, to come back to and finish), someday (owned, maybe one day, after the backlog), completed, played (played with no goal left in it, ended or not), dropped, wishlist, or unsorted (a game a sync brought in that its owner has not placed yet): nothing else changes.',
+        'Playing, up-next (picked to play soon), backlog, on-hold (started, to come back to and finish), someday (owned, maybe one day, after the backlog), completed, played (played with no goal left in it, ended or not), dropped, wishlist, or unsorted (a game a sync brought in that its owner has not placed yet): nothing else changes. A game with a copy cannot go on the wishlist.',
       inputSchema: z.object({ id: ENTRY, status: z.enum(statuses) }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },

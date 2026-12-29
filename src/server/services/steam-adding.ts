@@ -194,6 +194,7 @@ const forLibrary = (
           kind: 'join',
           entryId: shelved.entryId,
           copies: wanted.filter((copy) => !have.has(`${copy.platformId}:${copy.format}`)),
+          placed: input.status,
         },
         ...(shelved.onShelf ? { shelved: shelved.onShelf } : { quiet: true }),
       }

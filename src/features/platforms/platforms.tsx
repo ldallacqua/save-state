@@ -77,7 +77,7 @@ const takeOutcome = (): Outcome | undefined => {
   return outcome
 }
 
-/** How far a sync has got: games added, of those matched so far. */
+/** How far a sync has got: games added, owned and wished for, of those matched so far. */
 type Running = { done: number; total: number }
 
 /**
@@ -113,6 +113,7 @@ function PlatformCard({
   const source: SyncSource = row.source
   const name = t(`source.${source}`)
   const link = row.link
+  const wishes = link?.wishlist?.games ?? 0
   const starting = outcome === 'linked' && link !== null
   const [running, setRunning] = useState<Running | undefined>(
     starting ? { done: 0, total: 0 } : undefined,
@@ -170,12 +171,18 @@ function PlatformCard({
   /** After the first step, the rest until nothing is left, the progress shown as they come. */
   const steps = useCallback(
     async (first: Answer<SyncStep>) => {
-      let done = 0
+      let owned = 0
+      let wished = 0
+      let bought = 0
       let answer = first
       while (answer.ok && !stopped.current) {
-        done += answer.value.added
-        onChange(answer.value.link)
-        setRunning({ done, total: done + answer.value.link.counts.adding })
+        const { added, wishlisted, link: now } = answer.value
+        owned += added
+        wished += wishlisted
+        bought += answer.value.bought
+        onChange(now)
+        const done = owned + wished + bought
+        setRunning({ done, total: done + now.counts.adding + (now.wishlist?.adding ?? 0) })
         if (answer.value.remaining === 0) break
         answer = await syncStep(source, false)
       }
@@ -192,15 +199,21 @@ function PlatformCard({
         if (counts) void readAchievements(counts)
         // Games waiting for me are not "up to date": the card says how many.
         const waiting = answer.value.link.counts['needs-you']
-        const came = t('done', { count: done, source: name })
+        const news = [
+          owned > 0 ? t('done', { count: owned, source: name }) : undefined,
+          wished > 0 ? t('wishlisted', { count: wished }) : undefined,
+          bought > 0 ? t('bought', { count: bought }) : undefined,
+          waiting > 0 ? t('waiting', { count: waiting }) : undefined,
+        ].filter((line) => line !== undefined)
         setSaid({
           tone: 'done',
           text:
-            waiting === 0
-              ? came
-              : done === 0
-                ? t('waiting', { count: waiting })
-                : `${came} ${t('waiting', { count: waiting })}`,
+            news.length > 0
+              ? news.join(' ')
+              : // Its wishlist unread, not all of it is up to date: the notice above says why.
+                answer.value.link.wishlist?.problem
+                ? t('upToDateOwned')
+                : t('done', { count: 0, source: name }),
         })
       }
     },
@@ -294,7 +307,10 @@ function PlatformCard({
       ) : (
         <>
           <div className="grid gap-1 text-sm">
-            <p>{t('onShelf', { count: link.counts['on-shelf'], source: name })}</p>
+            {link.counts['on-shelf'] > 0 || wishes === 0 ? (
+              <p>{t('onShelf', { count: link.counts['on-shelf'], source: name })}</p>
+            ) : null}
+            {wishes > 0 ? <p>{t('onWishlist', { count: wishes, source: name })}</p> : null}
             {link.achievements && !reading ? (
               <p>
                 {t('achievements.known', {
@@ -311,6 +327,14 @@ function PlatformCard({
                   })
                 : t('never')}
             </p>
+            {/* Always here, so what comes into it is read out. */}
+            <div aria-live="polite">
+              {link.wishlist?.problem && !link.problem && !running ? (
+                <p className="mt-3 rounded-control border border-line-strong px-4 py-3">
+                  {t.rich(`wishlistProblem.${link.wishlist.problem}`, { settings: steamSettings })}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           {link.problem ? (
@@ -406,7 +430,11 @@ function PlatformCard({
 
           {asking ? (
             <div className="grid gap-3 border-t border-line pt-4">
-              <p className="max-w-xl text-sm text-pretty">{t('disconnectAsk', { source: name })}</p>
+              <p className="max-w-xl text-sm text-pretty">
+                {source === 'steam'
+                  ? t('steam.disconnectAsk')
+                  : t('disconnectAsk', { source: name })}
+              </p>
               <div className="flex flex-wrap gap-3">
                 <Button
                   variant="primary"

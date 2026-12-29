@@ -1,7 +1,15 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+} from 'react'
 
 import {
   MAX_STEAM_TITLE,
@@ -347,7 +355,7 @@ function AddForm({ candidate, answer, labels, actions, onBack, onAdded }: AddFor
   const t = useTranslations('Add')
   const library = useTranslations('Library')
   const formId = useId()
-  const [status, setStatus] = useState<Status>('backlog')
+  const [picked, setPicked] = useState<Status>('backlog')
   const [owned, setOwned] = useState<
     { platformId: number; format: Format; stores?: StoreName[] }[]
   >([])
@@ -393,6 +401,17 @@ function AddForm({ candidate, answer, labels, actions, onBack, onAdded }: AddFor
   const related =
     grouping?.action === 'join' || grouping?.action === 'separate' ? grouping : undefined
   const joins = related ? (together ?? related.action === 'join') : false
+  // Joined to a game I have a copy of, it is one I own, and not one to wish for (spec 7.5).
+  const blocked = joins && related !== undefined && related.entry.platforms.length > 0
+  const status = blocked && picked === 'wishlist' ? 'backlog' : picked
+  // The answer can come after I chose the wishlist: its radio, now disabled, would lose the focus.
+  useLayoutEffect(() => {
+    if (!blocked) return
+    const at = document.activeElement
+    if (at instanceof HTMLInputElement && at.disabled && form.current?.contains(at)) {
+      form.current.querySelector<HTMLInputElement>(`input[name="${at.name}"]:checked`)?.focus()
+    }
+  }, [blocked])
   // Asked with the grouping. Until it answers, the field offers what nearly every PC game is on.
   const soldOn = steam ? (['steam'] as const) : grouping?.soldOn
 
@@ -529,7 +548,7 @@ function AddForm({ candidate, answer, labels, actions, onBack, onAdded }: AddFor
         </fieldset>
       ) : null}
 
-      <fieldset className="grid gap-2">
+      <fieldset>
         <legend className="mb-2 text-sm font-semibold">{t('status')}</legend>
         <div className="flex flex-wrap gap-2">
           {statuses.map((each) => (
@@ -539,11 +558,22 @@ function AddForm({ candidate, answer, labels, actions, onBack, onAdded }: AddFor
               name={`${formId}-status`}
               value={each}
               checked={status === each}
-              onChange={() => setStatus(each)}
+              onChange={() => setPicked(each)}
+              {...(each === 'wishlist' && blocked
+                ? { disabled: true, 'aria-describedby': `${formId}-not-wished` }
+                : {})}
             >
               {library(`status.${each}`)}
             </ChoiceChip>
           ))}
+        </div>
+        {/* Always here, so that a screen reader hears the line when it comes after the choice. */}
+        <div aria-live="polite">
+          {blocked ? (
+            <p id={`${formId}-not-wished`} className="mt-2 text-xs text-pretty text-muted">
+              {t('ownedNoWishlist', { title: related.entry.title })}
+            </p>
+          ) : null}
         </div>
       </fieldset>
 

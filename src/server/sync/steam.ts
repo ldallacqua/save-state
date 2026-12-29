@@ -23,10 +23,15 @@ import {
   kindsFromSteam,
   reportedFromSteam,
   STEAM_OPENID,
+  STEAM_RESULT_HEADER,
   steamOwnedGamesSchema,
   steamPlayersSchema,
   steamStoreItemsSchema,
   storeItemsQuestion,
+  wishedFromSteam,
+  wishlistFromSteam,
+  type SteamStoreItems,
+  type WishedApp,
 } from '@/domain/sync/steam'
 import {
   onTheStore,
@@ -40,7 +45,7 @@ import { SourceError } from '@/server/sync/source-error'
 /**
  * Steam, the first source (ADR 003): the only code that knows Steam's
  * addresses. It asks the Web API, with Shelf's key, what an account that
- * signed in through Steam owns and what it is called, the store what kind
+ * signed in through Steam owns, wishes for and is called, the store what kind
  * of app each game is, and each game's achievements and the account's
  * progress through them, many games at a time where Steam allows it; and it
  * checks that sign-in with Steam itself.
@@ -85,7 +90,14 @@ export const createSteam = ({ key, fetch: given, timeoutMs = 15_000, sleep = wai
   // Looked up at each call, not when made, so whatever wraps fetch later is used.
   const send: typeof fetch = (input, init) => (given ?? fetch)(input, init)
   /** A Web API question. The key travels in the address, as Steam asks; that address is never logged. */
-  const ask = async (path: string, params: Record<string, string>): Promise<unknown> => {
+  const ask = async (path: string, params: Record<string, string>): Promise<unknown> =>
+    (await askWhole(path, params)).body
+
+  /** The same, with Steam's own word on how it went, for the questions whose body does not say. */
+  const askWhole = async (
+    path: string,
+    params: Record<string, string>,
+  ): Promise<{ body: unknown; result: string | null }> => {
     const secret = key()
     if (!secret) throw new SourceError('unset', 'This server has no Steam Web API key.')
     const address = new URL(`${STEAM_API}${path}`)
@@ -98,9 +110,10 @@ export const createSteam = ({ key, fetch: given, timeoutMs = 15_000, sleep = wai
     }
     if (!response.ok)
       throw new SourceError('unreachable', `Steam answered ${path} with ${response.status}.`)
-    return response.json().catch(() => {
+    const body: unknown = await response.json().catch(() => {
       throw new SourceError('unreachable', `Steam's answer to ${path} was not JSON.`)
     })
+    return { body, result: response.headers.get(STEAM_RESULT_HEADER) }
   }
 
   /**
@@ -229,6 +242,16 @@ export const createSteam = ({ key, fetch: given, timeoutMs = 15_000, sleep = wai
     return reportedFromSteam(parsed.data)
   }
 
+  /** The apps on the account's wishlist. Undefined when the account hides it. */
+  const wishlist = async (steamId: string): Promise<string[] | undefined> => {
+    const { body, result } = await askWhole('/IWishlistService/GetWishlist/v1/', {
+      steamid: steamId,
+    })
+    const wished = wishlistFromSteam(body, result)
+    if (!wished) throw new SourceError('unreachable', 'Steam listed a wishlist in a new shape.')
+    return wished === 'private' ? undefined : wished
+  }
+
   /** The account's name on Steam, for the page. */
   const playerName = async (steamId: string): Promise<string | undefined> => {
     const parsed = steamPlayersSchema.safeParse(
@@ -239,18 +262,19 @@ export const createSteam = ({ key, fetch: given, timeoutMs = 15_000, sleep = wai
   }
 
   /**
-   * What kind of app each of these is, by the store: a game, a demo,
-   * software. The apps go a hundred to a request, four requests at a time;
-   * an app whose request failed is left out of the answer, to be asked again.
+   * What the store says of these apps, as `read` takes it from each answer.
+   * The apps go a hundred to a request, four requests at a time; an app whose
+   * request failed is left out, to be asked again.
    */
-  const appKinds = async (
-    apps: readonly { storeId: string; title: string }[],
-  ): Promise<Map<string, StoreKindOf>> => {
-    const batches: (typeof apps)[] = []
+  const storeItems = async <App extends { storeId: string }, Said>(
+    apps: readonly App[],
+    read: (answer: SteamStoreItems, batch: readonly App[]) => Map<string, Said>,
+  ): Promise<Map<string, Said>> => {
+    const batches: (readonly App[])[] = []
     for (let i = 0; i < apps.length; i += APPS_PER_REQUEST) {
       batches.push(apps.slice(i, i + APPS_PER_REQUEST))
     }
-    const kinds = new Map<string, StoreKindOf>()
+    const said = new Map<string, Said>()
     for (let i = 0; i < batches.length; i += 4) {
       const answers = await Promise.allSettled(
         batches.slice(i, i + 4).map(async (batch) => {
@@ -259,16 +283,27 @@ export const createSteam = ({ key, fetch: given, timeoutMs = 15_000, sleep = wai
               input_json: storeItemsQuestion(batch.map((app) => app.storeId)),
             }),
           )
-          return parsed.success ? kindsFromSteam(parsed.data, batch) : new Map()
+          return parsed.success ? read(parsed.data, batch) : new Map<string, Said>()
         }),
       )
       for (const answer of answers) {
-        if (answer.status === 'fulfilled')
-          for (const [id, kind] of answer.value) kinds.set(id, kind)
+        if (answer.status === 'fulfilled') for (const [id, each] of answer.value) said.set(id, each)
       }
     }
-    return kinds
+    return said
   }
+
+  /** What kind of app each of these is, by the store: a game, a demo, software. */
+  const appKinds = (
+    apps: readonly { storeId: string; title: string }[],
+  ): Promise<Map<string, StoreKindOf>> => storeItems(apps, kindsFromSteam)
+
+  /** The names of these apps from a wishlist, which has none, and which of them are games. */
+  const wishedApps = (storeIds: readonly string[]): Promise<Map<string, WishedApp>> =>
+    storeItems(
+      storeIds.map((storeId) => ({ storeId })),
+      wishedFromSteam,
+    )
 
   /**
    * Games' pages on the store, a hundred to a request, each in the first of
@@ -364,8 +399,10 @@ export const createSteam = ({ key, fetch: given, timeoutMs = 15_000, sleep = wai
 
   return {
     ownedGames,
+    wishlist,
     playerName,
     appKinds,
+    wishedApps,
     storeGame,
     storeGames,
     reviews,
