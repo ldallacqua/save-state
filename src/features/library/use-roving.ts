@@ -59,6 +59,22 @@ export function useRovingShelf(
   const focusNext = useRef<number | undefined>(undefined)
   /** Set when the grid's top was scrolled to, no row being drawn to measure the game's row by. */
   const roughly = useRef(false)
+  /** While a press is giving focus to what is under it. */
+  const pressing = useRef(false)
+
+  // A press on the space beside the games focuses the grid too, as anything focusable by script:
+  // that is no one asking for a game, and handing focus on scrolled the page up to the first one.
+  useEffect(() => {
+    const grid = ref.current
+    if (!grid) return
+    const press = () => {
+      pressing.current = true
+      // The browser moves focus right after this event, before any timer.
+      setTimeout(() => (pressing.current = false))
+    }
+    grid.addEventListener('mousedown', press)
+    return () => grid.removeEventListener('mousedown', press)
+  }, [ref])
 
   // A game asked for before it was drawn takes focus as soon as it is. Scrolled roughly, the
   // grid is asked again once a row is drawn to measure by.
@@ -120,6 +136,7 @@ export function useRovingShelf(
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const grid = event.currentTarget
     if (event.target === grid) {
+      if (pressing.current) return
       // The grid itself: its stop isn't drawn. Draw it, and hand focus on: after the browser has
       // scrolled to what took focus, the middle of a tall grid, which would undo this.
       requestAnimationFrame(() => {
