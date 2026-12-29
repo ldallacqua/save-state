@@ -117,6 +117,9 @@ export function useRowWindow(
     schedule()
     const observer = new ResizeObserver(schedule)
     observer.observe(element)
+    // A shelf folded above moves this one with no scroll and no change to its own size. The page's
+    // height changes then: without this, the games it brought into view waited for a scroll.
+    observer.observe(document.body)
     // Scrolling does not bubble, but it can be caught on its way down: one
     // listener hears the page and every shelf that scrolls by itself.
     window.addEventListener('scroll', schedule, { passive: true, capture: true })
