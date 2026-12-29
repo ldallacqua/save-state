@@ -1,6 +1,6 @@
 # ADR 013: Save State for Steam on one's account
 
-- **Status:** accepted, 26 Dec 2026
+- **Status:** superseded by [ADR 014](014-steam-plugin-leaves.md), 29 Dec 2026
 - **Date:** 26 Dec 2026
 - **Decides:** how a computer's Steam plugin is let into an account, and how scores stay the same in both.
 
@@ -52,7 +52,7 @@ typed there would pass through code anyone can change. The account it reaches ho
      never does, so a computer long off cannot show an old game to everyone. And it only undoes what Steam did:
      `entries.privacy_by` says who made a game private, and one I made private here stays so.
    - An app of no game here waits in that table, and the game comes in private when it is added.
-10. **Hidden or shown is one state, the account's** ([all the rules on one page](../../steam-plugin/docs/hiding.md); changed 28 Dec 2026; showing used to be each place's own).
+10. **Hidden or shown is one state, the account's** (changed 28 Dec 2026; showing used to be each place's own).
     The owner: "pode ser todos os lugares. Se a gente tiver que gerenciar estado local e a distância por causa do
     oculto vai ficar complicado." `users.hide_private` is that state, for private and adult games alike, and
     `users.hidden_at` when they were last hidden. To show them, a computer says which hiding it saw: if they were

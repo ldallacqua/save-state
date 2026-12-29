@@ -20,7 +20,7 @@ export type Saving = 'saving' | 'saved' | 'failed'
 
 /**
  * One's own private games, hidden from oneself too, and adult games with them (spec 11.1): the
- * account's one switch, so it holds wherever I sign in and in every Steam connected to it. It is here, not beside the shelf, so nothing on a shelf shows that anything
+ * account's one switch, so it holds wherever I sign in. It is here, not beside the shelf, so nothing on a shelf shows that anything
  * is hidden, and it says no count of them (spec 3.13).
  */
 export function PrivateGames({ account }: { account: SignedIn }) {

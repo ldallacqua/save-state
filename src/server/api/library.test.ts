@@ -181,15 +181,6 @@ describe('the OpenAPI document', () => {
       '/me/archived',
       '/me/hours',
       '/me/play/sessions',
-      '/steam/connect',
-      '/steam/connect/answer',
-      '/steam/connection',
-      '/steam/scores',
-      '/steam/private',
-      '/steam/hidden',
-      '/me/steam/codes/{code}',
-      '/me/steam/computers',
-      '/me/steam/computers/{id}',
       '/me/devices',
       '/me/devices/{id}',
       '/me/play',
@@ -237,20 +228,6 @@ describe('the OpenAPI document', () => {
       'SmartShelf',
       'SmartShelves',
       'StatusPatch',
-      'SteamComputers',
-      'SteamConnectAnswer',
-      'SteamConnectAsk',
-      'SteamConnectAsked',
-      'SteamConnectCollect',
-      'SteamConnectCollected',
-      'SteamConnectRequest',
-      'SteamDisconnected',
-      'SteamPrivateChanges',
-      'SteamPrivateGames',
-      'SteamPrivateGamesTaken',
-      'SteamScoreChanges',
-      'SteamScores',
-      'SteamScoresTaken',
       'StoreHours',
       'UndoAdditions',
     ])
@@ -262,19 +239,11 @@ describe('the OpenAPI document', () => {
       '/me/hours',
       '/me/devices',
       '/me/play',
-      '/me/steam/codes/{code}',
-      '/me/steam/computers',
-      '/steam/scores',
-      '/steam/private',
     ]
-    // Before a computer is connected there is nothing to sign in with: its code is what it has.
-    const unsigned = ['/steam/connect', '/steam/connect/answer']
     for (const [path, methods] of Object.entries(document.paths)) {
       for (const [method, operation] of Object.entries(methods)) {
         const secured = 'security' in operation
-        expect(secured, `${method} ${path}`).toBe(
-          !unsigned.includes(path) && (method !== 'get' || ownerReads.includes(path)),
-        )
+        expect(secured, `${method} ${path}`).toBe(method !== 'get' || ownerReads.includes(path))
       }
     }
     expect(JSON.stringify(document.components.schemas?.Library)).toContain(

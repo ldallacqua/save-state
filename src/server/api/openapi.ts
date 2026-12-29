@@ -17,22 +17,6 @@ import {
   shelvesAnswer,
 } from './library'
 import {
-  apiSteamAnswer,
-  apiSteamAsk,
-  apiSteamAsked,
-  apiSteamChanges,
-  apiSteamCollect,
-  apiSteamCollected,
-  apiSteamComputers,
-  apiSteamDisconnected,
-  apiSteamPrivate,
-  apiSteamPrivateChanges,
-  apiSteamPrivateTaken,
-  apiSteamRequest,
-  apiSteamScores,
-  apiSteamTaken,
-} from './steam'
-import {
   apiAdded,
   apiAdditions,
   apiArchived,
@@ -96,13 +80,6 @@ const REFUSALS = {
   503: { description: 'This deployment keeps nothing it is given', ...json('Error') },
 }
 
-/** A computer's Steam, by the key it was handed when connected (ADR 013). */
-const STEAM = [{ steam: [] }]
-
-const STEAM_REFUSALS = {
-  401: { description: 'No key, or one that no longer works', ...json('Error') },
-}
-
 /** Whose shelf a read is of: a public one's handle. */
 const HANDLE = {
   name: 'handle',
@@ -110,14 +87,6 @@ const HANDLE = {
   required: true,
   description: 'The shelf’s handle, as in its address /u/{handle}. Public shelves only.',
   schema: { type: 'string' },
-}
-
-const STEAM_CODE = {
-  name: 'code',
-  in: 'path',
-  required: true,
-  description: 'The code Steam shows',
-  schema: { type: 'string', example: 'BCDF-GHJK' },
 }
 
 const NO_SHELF = { description: 'No public shelf has that handle', ...json('Error') }
@@ -189,20 +158,6 @@ export const openApiDocument = () => {
     apiAddUndo,
     apiAdditions,
     apiUndoAdditions,
-    apiSteamAsk,
-    apiSteamAsked,
-    apiSteamCollect,
-    apiSteamCollected,
-    apiSteamScores,
-    apiSteamChanges,
-    apiSteamTaken,
-    apiSteamPrivate,
-    apiSteamPrivateChanges,
-    apiSteamPrivateTaken,
-    apiSteamDisconnected,
-    apiSteamRequest,
-    apiSteamAnswer,
-    apiSteamComputers,
   ]) {
     registry.add(schema, { id: (schema.meta() as { id: string }).id })
   }
@@ -493,164 +448,6 @@ export const openApiDocument = () => {
           },
         },
       },
-      '/steam/connect': {
-        post: {
-          summary:
-            'Save State for Steam asks for a code, which its account then allows at /connect on the site.',
-          requestBody: { required: true, ...json('SteamConnectAsk') },
-          responses: {
-            200: { description: 'The code, for ten minutes', ...json('SteamConnectAsked') },
-            400: REFUSALS[400],
-            429: { description: 'Too many codes from there this hour', ...json('Error') },
-            503: REFUSALS[503],
-          },
-        },
-      },
-      '/steam/connect/answer': {
-        post: {
-          summary: 'What came of a code; once allowed, the computer’s key, handed out once.',
-          requestBody: { required: true, ...json('SteamConnectCollect') },
-          responses: {
-            200: { description: 'So far', ...json('SteamConnectCollected') },
-            400: REFUSALS[400],
-          },
-        },
-      },
-      '/steam/connection': {
-        delete: {
-          summary: 'A computer’s Steam disconnects itself: its key opens nothing from then on.',
-          security: STEAM,
-          responses: {
-            200: { description: 'Disconnected', ...json('SteamDisconnected') },
-            ...STEAM_REFUSALS,
-          },
-        },
-      },
-      '/steam/scores': {
-        get: {
-          summary: 'The account’s scores, by Steam app id, for a connected computer.',
-          security: STEAM,
-          parameters: [
-            query('since', 'The version last read: at it still, no scores are sent again', {
-              type: 'integer',
-              minimum: 0,
-            }),
-          ],
-          responses: {
-            200: { description: 'Scores', ...json('SteamScores') },
-            ...STEAM_REFUSALS,
-          },
-        },
-        post: {
-          summary:
-            'Scores given in Steam. Each is taken only if the game’s is still what Steam last knew; otherwise Save State’s stays.',
-          security: STEAM,
-          requestBody: { required: true, ...json('SteamScoreChanges') },
-          responses: {
-            200: { description: 'What those scores are now', ...json('SteamScoresTaken') },
-            400: REFUSALS[400],
-            ...STEAM_REFUSALS,
-            503: REFUSALS[503],
-          },
-        },
-      },
-      '/steam/private': {
-        get: {
-          summary:
-            'The account’s private games, by Steam app id, for a connected computer its account let see them.',
-          security: STEAM,
-          parameters: [
-            query('since', 'The version last read: at it still, no apps are sent again', {
-              type: 'integer',
-              minimum: 0,
-            }),
-          ],
-          responses: {
-            200: { description: 'Private games', ...json('SteamPrivateGames') },
-            ...STEAM_REFUSALS,
-            403: { description: 'Allowed for scores alone', ...json('Error') },
-          },
-        },
-        post: {
-          summary:
-            'What was done in Steam, done here too: games hidden there become private, ones unmarked there are public again if Steam had made them private, ones put in its Hidden are archived; and hiding or showing everywhere.',
-          security: STEAM,
-          requestBody: { required: true, ...json('SteamPrivateChanges') },
-          responses: {
-            200: { description: 'How the account hides now', ...json('SteamPrivateGamesTaken') },
-            400: REFUSALS[400],
-            ...STEAM_REFUSALS,
-            403: { description: 'Allowed for scores alone', ...json('Error') },
-            503: REFUSALS[503],
-          },
-        },
-      },
-      '/steam/hidden': {
-        post: {
-          summary:
-            'Notes what the plugin puts in Steam’s own Hidden and takes out, so any computer of the account can undo it. Empty, it only reads.',
-          security: STEAM,
-          requestBody: { required: true, ...json('SteamHiddenChanges') },
-          responses: {
-            200: { description: 'All the plugin put there', ...json('SteamHidden') },
-            400: REFUSALS[400],
-            ...STEAM_REFUSALS,
-            403: { description: 'Not allowed by its account', ...json('Error') },
-            503: REFUSALS[503],
-          },
-        },
-      },
-      '/me/steam/codes/{code}': {
-        get: {
-          summary: 'Which computer asks to be connected with a code. Signed in.',
-          security: OWNER,
-          parameters: [STEAM_CODE],
-          responses: {
-            200: { description: 'The computer', ...json('SteamConnectRequest') },
-            ...REFUSALS,
-          },
-        },
-        post: {
-          summary: 'The signed-in account’s yes or no to it, once. Signed in.',
-          security: OWNER,
-          parameters: [STEAM_CODE],
-          requestBody: { required: true, ...json('SteamConnectAnswer') },
-          responses: {
-            200: { description: 'Answered', ...json('SteamConnectRequest') },
-            ...REFUSALS,
-          },
-        },
-      },
-      '/me/steam/computers': {
-        get: {
-          summary:
-            'The signed-in account’s computers with Save State for Steam connected. Signed in.',
-          security: OWNER,
-          responses: {
-            200: { description: 'Computers', ...json('SteamComputers') },
-            ...REFUSALS,
-          },
-        },
-      },
-      '/me/steam/computers/{id}': {
-        delete: {
-          summary: 'Disconnects one of them, at once. Signed in.',
-          security: OWNER,
-          parameters: [
-            {
-              name: 'id',
-              in: 'path',
-              required: true,
-              description: 'From GET /me/steam/computers',
-              schema: { type: 'string', format: 'uuid' },
-            },
-          ],
-          responses: {
-            200: { description: 'Disconnected', ...json('SteamDisconnected') },
-            ...REFUSALS,
-          },
-        },
-      },
       '/me/devices': {
         get: {
           summary:
@@ -802,12 +599,6 @@ export const openApiDocument = () => {
     components: {
       schemas,
       securitySchemes: {
-        steam: {
-          type: 'http',
-          scheme: 'bearer',
-          description:
-            'A computer’s key, handed to Save State for Steam once its account allows it. It opens that account’s scores and nothing else, until it is disconnected or goes ninety days unused.',
-        },
         session: {
           type: 'apiKey',
           in: 'cookie',

@@ -59,7 +59,6 @@ describe('robots.txt', () => {
       '/api/v1/u/lucas/library',
       '/en/account',
       '/pt-BR/consent',
-      '/en/connect',
       '/en/welcome',
     ]) {
       expect(mayCrawl(address), address).toBe(false)

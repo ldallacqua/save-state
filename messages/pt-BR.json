@@ -1639,7 +1639,7 @@
     "privateGames": {
       "title": "Seus jogos privados",
       "label": "Esconder jogos privados",
-      "body": "Tira da tela os seus jogos privados e, em qualquer estante, os adultos, em todos os aparelhos em que você entrar e na Steam conectada. Um jogo que você mesmo torna público continua à vista, adulto ou não. Os outros nunca veem os privados, com isto ligado ou desligado. Nada é apagado.",
+      "body": "Tira da tela os seus jogos privados e, em qualquer estante, os adultos, em todos os aparelhos em que você entrar. Um jogo que você mesmo torna público continua à vista, adulto ou não. Os outros nunca veem os privados, com isto ligado ou desligado. Nada é apagado.",
       "waits": "Ainda não foi salvo na sua conta. Vamos tentar de novo."
     },
     "adult": {
@@ -2160,8 +2160,8 @@
         "body": "Se você conectar a Steam, o Save State guarda o id e o nome da sua conta Steam e os jogos que a Steam lista para ela, com as horas jogadas, quando cada um foi jogado pela última vez e o que a loja da Steam diz que cada um é (um jogo, uma demo, um programa). Desses jogos, guarda as conquistas como a Steam as lista, quais você desbloqueou e quando, e quantos jogadores da Steam desbloquearam cada uma; as imagens delas são mostradas dos próprios servidores da Steam. Ele os lê quando você conecta a Steam ou aperta Sincronizar agora, e uma vez por dia enquanto a sincronização diária está ligada. Sua senha da Steam nunca chega a ele. Desconectar a Steam apaga o que ela listou; os jogos que ela pôs na sua estante ficam, como seus, com as conquistas como foram lidas por último. Conectar outra conta Steam apaga essas."
       },
       "steamPlugin": {
-        "title": "Save State for Steam",
-        "body": "Se você conectar o plugin Save State for Steam, o Save State guarda o nome daquele computador, quando você o conectou e quando ele foi usado pela última vez, e só você vê isso. O plugin lê e muda as notas dos seus jogos. Se você permitir os jogos privados também, ele lê quais jogos são privados ou arquivados e se eles estão escondidos, e o que você faz na Steam vale aqui também: os jogos que você esconde ou marca como privados lá ficam privados, os que você desmarca voltam a ser públicos se foi a Steam que os tornou privados, os que você coloca em Ocultos na Steam são arquivados, e esconder ou mostrar vale para a sua conta. Para isso, o Save State guarda, até você apagar a sua conta, os números de identificação desses jogos na Steam, inclusive os que não estão na sua estante, e quais jogos o plugin colocou em Ocultos, com o seu ID da Steam. Ele não lê nem muda mais nada. A chave dele fica naquele computador: o Save State guarda só uma forma embaralhada dela, que não pode ser transformada de volta. Desconectar o computador apaga o nome, as datas e a chave dele, e 90 dias sem uso também. Para evitar abusos, ele também guarda por cerca de um dia o endereço de internet que pede um código."
+        "title": "Save State for Steam, descontinuado",
+        "body": "O Save State não se conecta mais ao plugin Save State for Steam. Se você o tinha conectado, parte do que ele deixou continua guardada, mas não é mais usada. De cada PC que você conectou: o nome, quando foi conectado e usado pela última vez, o que você permitiu nele e uma forma embaralhada da chave dele, tudo apagado 90 dias depois do último uso. Dos seus jogos: o número de identificação da sua conta Steam e os números de identificação, na Steam, de jogos que eram privados ou que o plugin colocou em Ocultos. Nada disso é mostrado a mais ninguém, e tudo é apagado junto com a sua conta."
       },
       "nintendo": {
         "title": "Nintendo",
@@ -2491,78 +2491,5 @@
     "allow": "Permitir",
     "deny": "Recusar",
     "failed": "Não deu certo. Comece de novo pelo assistente."
-  },
-  "SteamConnect": {
-    "title": "Conectar o Save State for Steam",
-    "checking": "Verificando o código…",
-    "signIn": {
-      "body": "Entre para conectar o seu PC. Depois você volta para esta página.",
-      "button": "Entrar",
-      "noAccount": "Ainda não tem conta? <link>Crie uma</link> e depois clique em Abrir o navegador de novo, na Steam."
-    },
-    "code": {
-      "label": "Código que aparece na Steam",
-      "hint": "8 letras, como BCDF-GHJK.",
-      "incomplete": "Não confere. Veja as 8 letras que a Steam mostra.",
-      "continue": "Continuar"
-    },
-    "ask": {
-      "title": "Conectar o PC abaixo à sua conta?",
-      "computer": "Nome informado pelo PC",
-      "code": "Código",
-      "warning": "Permita só se foi você quem começou, no seu PC, e a Steam mostra este mesmo código. Se alguém mandou este link ou este código para você, não permita.",
-      "able": "Ele vai poder:",
-      "read": "Ler as notas dos seus jogos",
-      "change": "Mudar essas notas",
-      "readPrivate": "Ver quais dos seus jogos são privados ou arquivados",
-      "changePrivate": "Tornar jogos privados",
-      "hearHide": "Saber quando você usa o botão “Esconder agora”",
-      "onlyPrivate": "Nada além disso: ele não pode tornar um jogo público. Continua conectado até você desconectar ou até passarem 90 dias sem uso.",
-      "only": "Nada além disso. Ele continua conectado até você desconectar ou até passarem 90 dias sem uso.",
-      "signedInAs": "Você entrou como {name}.",
-      "allow": "Permitir",
-      "deny": "Não permitir",
-      "connecting": "Um momento…",
-      "changeBoth": "Tornar jogos privados, e voltar a deixar públicos os que a Steam tornou privados",
-      "archive": "Arquivar os jogos que você ocultar à mão na Steam",
-      "showHide": "Esconder ou mostrar os jogos privados e adultos em todos os lugares em que você entrou",
-      "onlyBoth": "Nada além disso: ele não traz de volta um jogo arquivado nem torna público um jogo que você tornou privado no Save State. Continua conectado até você desconectar ou até passarem 90 dias sem uso."
-    },
-    "allowed": {
-      "title": "PC conectado",
-      "body": "Volte para a Steam para terminar. Nada é sincronizado até você confirmar lá.",
-      "bodyPrivate": "Volte para a Steam para terminar. Nenhum jogo muda até você confirmar lá.",
-      "see": "Ver PCs conectados"
-    },
-    "denied": {
-      "title": "Não conectado",
-      "body": "Esse código não funciona mais. Você pode fechar esta página."
-    },
-    "unknown": {
-      "title": "Esse código não funciona",
-      "body": "Ele pode ter vencido ou já ter sido usado. Na Steam, peça um código novo."
-    },
-    "unread": "Não deu para verificar o código",
-    "tooMany": "Tentativas demais. Daqui a uma hora, peça um código novo na Steam.",
-    "failed": "Não deu certo. Confira a sua conexão e tente de novo.",
-    "tryAgain": "Tentar de novo"
-  },
-  "SteamComputers": {
-    "title": "Save State for Steam",
-    "intro": "Um plugin dentro da Steam que sincroniza as suas notas e os seus jogos privados com esta conta. Ele é separado da conexão com a Steam acima, que traz os seus jogos.",
-    "empty": "Nenhum PC conectado. Instale o plugin e conecte pelas configurações dele, na Steam.",
-    "get": "Baixar o Save State for Steam",
-    "loading": "Carregando os seus PCs…",
-    "unread": "Não deu para carregar os seus PCs.",
-    "tryAgain": "Tentar de novo",
-    "connectedOn": "Conectado em {date}",
-    "lastUsed": "Último uso {when}",
-    "disconnect": "Desconectar",
-    "disconnectOne": "Desconectar {name}",
-    "ask": "Desconectar {name}?",
-    "askBody": "Ele para de sincronizar. Nada muda aqui nem nesse PC.",
-    "keep": "Manter",
-    "disconnected": "{name} desconectado.",
-    "failed": "Não deu para desconectar. Tente de novo."
   }
 }

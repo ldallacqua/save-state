@@ -2,7 +2,7 @@ import 'server-only'
 
 import { randomBytes, randomUUID } from 'node:crypto'
 
-import { and, eq, gte, inArray, isNull, sql, type SQL } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
 
 import { isAchievementProvider, setIdOf } from '@/domain/achievements/achievements'
 import type { Palette } from '@/domain/color/palette'
@@ -417,7 +417,7 @@ const writeTags = async (
   await dropUnwornTags(tx, libraryId)
 }
 
-/** Private or public by its own account's word: from then on it is not Steam's to undo. */
+/** Private or public by its own account's word. Made public on purpose, it stays on screen (spec 11.1). */
 const privacy = (hidden: boolean | undefined) =>
   hidden === undefined
     ? {}
@@ -426,44 +426,6 @@ const privacy = (hidden: boolean | undefined) =>
         // Said again as it was, it changes nothing.
         privacyBy: sql<'me'>`case when ${entries.isPrivate} = ${hidden ? 1 : 0} then ${entries.privacyBy} else 'me' end`,
       }
-
-/**
- * Makes a game private that a computer's Steam said is, before the game was here (ADR 013). Once:
- * made public afterwards, it stays so.
- */
-const keepPrivate = async (tx: Executor, libraryId: string, entryId: string) => {
-  const waiting = await tx
-    .select({ app: steamPrivateApps.app })
-    .from(steamPrivateApps)
-    .where(and(eq(steamPrivateApps.userId, libraryId), eq(steamPrivateApps.waiting, true)))
-  if (waiting.length === 0) return
-  const listed = await tx
-    .select({ storeIds: games.storeIds })
-    .from(entryVersions)
-    .innerJoin(games, eq(games.id, entryVersions.gameId))
-    .where(eq(entryVersions.entryId, entryId))
-  const owned = await tx
-    .select({ app: sourceItems.storeId })
-    .from(sourceItems)
-    .innerJoin(copies, eq(copies.id, sourceItems.copyId))
-    .where(and(eq(copies.entryId, entryId), eq(sourceItems.source, 'steam')))
-  const its = new Set([
-    ...owned.map((item) => item.app),
-    ...listed.flatMap((game) =>
-      game.storeIds.flatMap((store) => (store.source === 'steam' ? [store.uid] : [])),
-    ),
-  ])
-  const found = waiting.map((row) => row.app).filter((app) => its.has(app))
-  if (found.length === 0) return
-  await tx
-    .update(entries)
-    .set({ isPrivate: true, privacyBy: 'steam' })
-    .where(and(eq(entries.id, entryId), eq(entries.isPrivate, false)))
-  await tx
-    .update(steamPrivateApps)
-    .set({ waiting: false })
-    .where(and(eq(steamPrivateApps.userId, libraryId), inArray(steamPrivateApps.app, found)))
-}
 
 const insertEntry = async (
   tx: Executor,
@@ -493,7 +455,6 @@ const insertEntry = async (
     .values({ entryId: id, gameId: input.primaryGameId, userId: libraryId, relation: 'primary' })
   for (const copy of input.copies ?? []) await insertCopy(tx, id, copy, now)
   if (input.tags?.length) await writeTags(tx, libraryId, id, input.tags)
-  await keepPrivate(tx, libraryId, id)
   return id
 }
 
@@ -1030,8 +991,6 @@ const placeAndFeed = (
         now,
       )
       await dateFinishes(tx, libraryId, [added.entryId])
-      // Its items may be apps IGDB does not list for it.
-      await keepPrivate(tx, libraryId, added.entryId)
       await bumpVersion(tx, libraryId)
       return added
     }),
@@ -1299,198 +1258,6 @@ export const setStatuses = async (
     await bumpVersion(tx, libraryId)
   })
 }
-
-/** A score given in Steam: the game, what it was there when last in step with here, and what it is now. */
-export type ScoreChange = { entryId: string; was: number | null; score: number | null }
-
-/**
- * Scores given in Steam (ADR 013), in one write. Each is taken only if the game's score here is
- * still what Steam last knew: changed here meanwhile, this library's stays. Answers with the
- * library's version before and after, which are the same when nothing was taken.
- */
-export const setScores = async (
-  db: Db,
-  libraryId: string,
-  changes: readonly ScoreChange[],
-  now = Date.now(),
-): Promise<{ before: number; after: number }> => {
-  for (const { score } of changes) checkMine({ rating: score })
-  return db.transaction(async (tx) => {
-    const before = await readVersion(tx, libraryId)
-    let taken = 0
-    for (const { entryId, was, score } of changes) {
-      if (was === score) continue
-      const done = await tx
-        .update(entries)
-        .set({ rating: score, updatedAt: now })
-        .where(
-          and(
-            eq(entries.id, entryId),
-            eq(entries.userId, libraryId),
-            was === null ? isNull(entries.rating) : eq(entries.rating, was),
-          ),
-        )
-        .returning({ id: entries.id })
-      taken += done.length
-    }
-    if (taken > 0) await bumpVersion(tx, libraryId)
-    return { before, after: taken > 0 ? before + 1 : before }
-  })
-}
-
-/** A Steam app, and the library's games it is: none when it has no such game. */
-export type SteamApp = { app: string; entryIds: readonly string[] }
-
-/** What a computer's Steam says of its games (ADR 013). */
-export type SteamMarks = {
-  /** Hidden there now. Each is heard once, so a game made public here since stays public. */
-  listed?: readonly SteamApp[]
-  /** Hidden there just now, by the person: heard whatever was decided before. */
-  marked?: readonly SteamApp[]
-  /** Hidden there no longer, by the person: public again if it was Steam that made it private. */
-  unmarked?: readonly SteamApp[]
-  /** Put in Steam's Hidden by the person: archived. */
-  archived?: readonly SteamApp[]
-}
-
-/**
- * Takes what a computer's Steam says of its games, in one write. An app of no game waits for its
- * game to be private (`keepPrivate`). Answers with the library's version before and after, which are
- * the same when nothing was new.
- */
-export const takeSteamMarks = async (
-  db: Db,
-  libraryId: string,
-  { listed = [], marked = [], unmarked = [], archived = [] }: SteamMarks,
-  now = Date.now(),
-): Promise<{ before: number; after: number }> =>
-  db.transaction(async (tx) => {
-    const before = await readVersion(tx, libraryId)
-    let changed = false
-    const change = async (
-      apps: readonly SteamApp[],
-      set: Partial<typeof entries.$inferInsert>,
-      where: SQL,
-    ) => {
-      const ids = [...new Set(apps.flatMap((each) => each.entryIds))]
-      for (let at = 0; at < ids.length; at += IDS_PER_QUERY) {
-        const done = await tx
-          .update(entries)
-          .set({ ...set, updatedAt: now })
-          .where(
-            and(
-              eq(entries.userId, libraryId),
-              inArray(entries.id, ids.slice(at, at + IDS_PER_QUERY)),
-              where,
-            ),
-          )
-          .returning({ id: entries.id })
-        changed ||= done.length > 0
-      }
-    }
-    /** Written and read in one step: two computers saying so at once, only one is heard. */
-    const hear = async (apps: readonly SteamApp[]): Promise<SteamApp[]> => {
-      const told = new Map(apps.map((each) => [each.app, each]))
-      if (told.size === 0) return []
-      const fresh = await tx
-        .insert(steamPrivateApps)
-        .values(
-          [...told.values()].map(({ app, entryIds }) => ({
-            userId: libraryId,
-            app,
-            waiting: entryIds.length === 0,
-            heardAt: now,
-          })),
-        )
-        .onConflictDoNothing()
-        .returning({ app: steamPrivateApps.app })
-      changed ||= fresh.length > 0
-      return fresh.map(({ app }) => told.get(app)!)
-    }
-
-    const gone = [...new Set(unmarked.map((each) => each.app))]
-    if (gone.length > 0) {
-      const forgotten = await tx
-        .delete(steamPrivateApps)
-        .where(and(eq(steamPrivateApps.userId, libraryId), inArray(steamPrivateApps.app, gone)))
-        .returning({ app: steamPrivateApps.app })
-      changed ||= forgotten.length > 0
-      await change(
-        unmarked,
-        { isPrivate: false, privacyBy: null },
-        and(eq(entries.isPrivate, true), eq(entries.privacyBy, 'steam'))!,
-      )
-    }
-    await hear(marked)
-    const priv = [...(await hear(listed)), ...marked]
-    await change(priv, { isPrivate: true, privacyBy: 'steam' }, eq(entries.isPrivate, false))
-    await change(archived, { archivedAt: now }, isNull(entries.archivedAt))
-    if (changed) await bumpVersion(tx, libraryId)
-    return { before, after: changed ? before + 1 : before }
-  })
-
-/** The apps a computer's Steam said are hidden, and whether each still waits for its game. */
-export const readSteamPrivateApps = async (
-  db: Executor,
-  libraryId: string,
-): Promise<{ app: string; waiting: boolean }[]> =>
-  db
-    .select({ app: steamPrivateApps.app, waiting: steamPrivateApps.waiting })
-    .from(steamPrivateApps)
-    .where(eq(steamPrivateApps.userId, libraryId))
-
-/** Why the plugin put an app in Steam's Hidden. */
-export type HiddenReason = (typeof steamHiddenApps.$inferSelect)['reason']
-
-/** What the plugin put in one Steam user's Hidden, by app. */
-export const readSteamHidden = async (
-  db: Executor,
-  libraryId: string,
-  steamUser: string,
-): Promise<{ app: string; reason: HiddenReason }[]> =>
-  db
-    .select({ app: steamHiddenApps.app, reason: steamHiddenApps.reason })
-    .from(steamHiddenApps)
-    .where(and(eq(steamHiddenApps.userId, libraryId), eq(steamHiddenApps.steamUser, steamUser)))
-
-/** Notes what the plugin is about to put in Steam's Hidden, and what it took out. */
-export const noteSteamHidden = async (
-  db: Db,
-  libraryId: string,
-  steamUser: string,
-  { put, took }: { put: ReadonlyMap<string, HiddenReason>; took: readonly string[] },
-  now = Date.now(),
-): Promise<void> =>
-  db.transaction(async (tx) => {
-    if (took.length > 0) {
-      await tx
-        .delete(steamHiddenApps)
-        .where(
-          and(
-            eq(steamHiddenApps.userId, libraryId),
-            eq(steamHiddenApps.steamUser, steamUser),
-            inArray(steamHiddenApps.app, [...took]),
-          ),
-        )
-    }
-    if (put.size > 0) {
-      await tx
-        .insert(steamHiddenApps)
-        .values(
-          [...put].map(([app, reason]) => ({
-            userId: libraryId,
-            steamUser,
-            app,
-            reason,
-            putAt: now,
-          })),
-        )
-        .onConflictDoUpdate({
-          target: [steamHiddenApps.userId, steamHiddenApps.steamUser, steamHiddenApps.app],
-          set: { reason: sql`excluded.reason` },
-        })
-    }
-  })
 
 /** Folds another IGDB record into an entry: an edition, a port, a remaster. */
 export const addVersion = (
@@ -2093,6 +1860,7 @@ export const removeLibrary = (db: Db, libraryId: string) =>
     await tx.delete(tags).where(eq(tags.userId, libraryId))
     await tx.delete(shelves).where(eq(shelves.userId, libraryId))
     await tx.delete(removedEntries).where(eq(removedEntries.userId, libraryId))
+    // What the Steam plugin's connection left (ADR 014): it goes with the library until its tables do.
     await tx.delete(steamPrivateApps).where(eq(steamPrivateApps.userId, libraryId))
     await tx.delete(steamHiddenApps).where(eq(steamHiddenApps.userId, libraryId))
     await tx.delete(devices).where(eq(devices.userId, libraryId))

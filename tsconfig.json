@@ -39,12 +39,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": [
-    ".claude",
-    "node_modules",
-    "storybook-static",
-    "playwright-report",
-    "test-results",
-    "steam-plugin"
-  ]
+  "exclude": [".claude", "node_modules", "storybook-static", "playwright-report", "test-results"]
 }
