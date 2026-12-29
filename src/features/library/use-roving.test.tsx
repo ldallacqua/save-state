@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { useRef } from 'react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { useRovingShelf } from './use-roving'
@@ -44,6 +45,19 @@ describe('useRovingShelf (review 01, findings 20, 28 and 30)', () => {
     render(<Shelf drawn={3} />)
     act(() => screen.getByRole('list', { name: 'A shelf' }).focus())
     // On the next frame, after the browser's own scroll to the grid (finding 48).
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Game 1' })).toHaveFocus())
+  })
+
+  it('stays where it is when the space beside its games is clicked', async () => {
+    render(<Shelf drawn={3} />)
+    const grid = screen.getByRole('list', { name: 'A shelf' })
+    await userEvent.click(grid)
+    await act(() => new Promise((done) => setTimeout(done, 50)))
+    expect(grid).toHaveFocus()
+
+    // The click is over: focus handed to the grid by script still goes on to its stop.
+    act(() => grid.blur())
+    act(() => grid.focus())
     await waitFor(() => expect(screen.getByRole('button', { name: 'Game 1' })).toHaveFocus())
   })
 })
