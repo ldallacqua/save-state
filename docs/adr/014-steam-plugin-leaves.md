@@ -26,11 +26,9 @@ on privacy, and that's it."
    scores and statuses, and linking a Steam account to bring in its games ([ADR 003](003-platform-sync.md)).
 4. **A game keeps what the sync gave it.** One that Steam made private stays private, and one it archived stays
    archived, until its account says otherwise: nothing a person hid is shown by this change.
-5. **The tables wait.** `steam_connections`, `steam_connect_requests`, `steam_private_apps` and `steam_hidden_apps`
-   are used by nothing and no longer written. What they hold goes with its account, and the daily job still forgets
-   computers 90 days after their last use, codes that are over and the addresses that asked for them, as `/privacy`
-   had promised (`steam-leftovers.ts`). A later release drops them, once no deployed
-   code names them and the owner has said yes to deleting what they hold. `/privacy` says so until then.
+5. **What it stored is deleted.** The owner said yes on 29 Dec 2026. Migration 0040 empties `steam_connections`,
+   `steam_connect_requests`, `steam_private_apps` and `steam_hidden_apps`, and deletes the counts of codes asked for,
+   once no deployed code writes them; `/privacy` stops naming them with it. A later release drops the empty tables.
    `entries.privacy_by` and `users.hidden_at` stay: the site uses both itself.
 
 ## Consequences

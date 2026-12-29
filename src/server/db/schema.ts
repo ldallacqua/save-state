@@ -433,9 +433,8 @@ export const devices = sqliteTable(
 )
 
 /**
- * Used by nothing any more, nor are the next three: the Steam plugin has left (ADR 014). They wait
- * for a later release to drop them; meanwhile what they hold goes on time (`steam-leftovers.ts`) and
- * with its account.
+ * Used by nothing any more, nor are the next three: the Steam plugin has left (ADR 014). Migration
+ * 0040 emptied them, and a later release drops them.
  *
  * A computer whose Steam had Save State for Steam connected to an account (ADR 013). It may read
  * and change the scores of that account's games and, where its account said so, its private games

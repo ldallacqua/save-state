@@ -295,3 +295,43 @@ describe('Steam artwork stored at the older image path (0022)', () => {
     }
   })
 })
+
+describe('what the Steam plugin left (0040)', () => {
+  it('deletes it all, and nothing else', async () => {
+    const before = migrationsBefore('0040_forget-steam-plugin')
+    const db = openDatabase({ kind: 'memory' })
+    try {
+      await migrateDatabase(db, before)
+      const me = await createTestAccount(db, 'lucas')
+      await db.run(sql`insert into steam_connections (id, user_id, computer, key_hash, created_at, last_used_at)
+        values ('pc', ${me}, 'DESKTOP-1', 'hash', 1, 1)`)
+      await db.run(sql`insert into steam_connect_requests (id, code, secret_hash, computer, expires_at)
+        values ('ask', 'BCDFGHJK', 'hash', 'DESKTOP-1', 1)`)
+      await db.run(
+        sql`insert into steam_private_apps (user_id, app, waiting, heard_at) values (${me}, '10', 1, 1)`,
+      )
+      await db.run(sql`insert into steam_hidden_apps (user_id, steam_user, app, reason, put_at)
+        values (${me}, '1', '10', 'private', 1)`)
+      for (const key of ['shelf:steam-connect:192.0.2.1', 'shelf:steam-code:me', 'shelf:sync:me']) {
+        await db.run(
+          sql`insert into rate_limits (id, key, count, last_request) values (${key}, ${key}, 1, 1)`,
+        )
+      }
+
+      await migrateDatabase(db)
+
+      for (const table of [
+        'steam_connections',
+        'steam_connect_requests',
+        'steam_private_apps',
+        'steam_hidden_apps',
+      ]) {
+        expect(await db.all(sql`select * from ${sql.identifier(table)}`), table).toEqual([])
+      }
+      expect(await db.all(sql`select key from rate_limits`)).toEqual([{ key: 'shelf:sync:me' }])
+      expect(await db.all(sql`select id from users`)).toEqual([{ id: me }])
+    } finally {
+      rmSync(before, { recursive: true, force: true })
+    }
+  })
+})

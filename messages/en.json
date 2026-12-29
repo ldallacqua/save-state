@@ -2159,10 +2159,6 @@
         "title": "Steam",
         "body": "If you link Steam, Save State keeps your Steam account’s id and name, and the games Steam lists for it, with the hours played, when each was last played, and what Steam’s store calls each one (a game, a demo, software). For those games, it keeps their achievements as Steam lists them, which of them you unlocked and when, and how many of Steam’s players unlocked each; their artwork is shown from Steam’s own servers. It reads them when you link Steam or press Sync now, and once a day while daily sync is on. Your Steam password never reaches it. Disconnecting Steam deletes what Steam listed; the games it put on your shelf stay, as your own, with their achievements as last read. Linking another Steam account deletes those."
       },
-      "steamPlugin": {
-        "title": "Save State for Steam, discontinued",
-        "body": "Save State no longer connects to the Save State for Steam plugin. If you had connected it, some of what it left is still stored, but no longer used. For each PC you connected: its name, when it was connected and last used, what you allowed on it, and a scrambled form of its key, all deleted 90 days after its last use. For your games: your Steam account’s ID number, and Steam’s ID numbers of games that were private or that the plugin put in Hidden. Nobody else is shown any of it, and it is all deleted with your account."
-      },
       "nintendo": {
         "title": "Nintendo",
         "body": "If you link Nintendo, Save State keeps your Nintendo Account’s id and nickname, the games your Nintendo play history lists, with the hours played and when each was last played, and the sign-in Nintendo gives it to read them. That sign-in is kept sealed: what is in the database alone cannot be used. Nintendo’s page names it “Nintendo Store”, because Save State reads the history that app shows: when you link Nintendo or press Sync now, and once a day while daily sync is on. Your Nintendo password never reaches Save State. Disconnecting Nintendo deletes the sign-in and what Nintendo listed; the games it put on your shelf stay, as your own."
