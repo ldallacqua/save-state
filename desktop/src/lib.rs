@@ -34,7 +34,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tauri::ipc::CapabilityBuilder;
-use tauri::webview::{NewWindowResponse, PageLoadEvent};
+use tauri::webview::{Color, NewWindowResponse, PageLoadEvent};
 use tauri::{
     AppHandle, Manager, RunEvent, State, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
@@ -237,7 +237,9 @@ fn open_splash(app: &AppHandle, shelf: Url, seen: bool) -> tauri::Result<()> {
     let own = own_addresses(&shelf);
     let mut splash = WebviewWindowBuilder::new(app, "splash", WebviewUrl::App("index.html".into()))
         .title("Save State")
-        .inner_size(320.0, 360.0)
+        // The installer's window, and its room (`desktop/splash/`), dark before the page is drawn.
+        .inner_size(900.0, 520.0)
+        .background_color(Color(0x0b, 0x0d, 0x12, 0xff))
         .resizable(false)
         .maximizable(false)
         .decorations(false)

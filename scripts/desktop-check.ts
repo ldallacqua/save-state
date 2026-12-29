@@ -1387,7 +1387,8 @@ try {
     ready: await library
       .getByRole('button', { name: 'Ready to play' })
       .getAttribute('aria-pressed'),
-    view: await library.locator('.library:not([aria-busy])').getAttribute('data-view'),
+    // Seen: for a moment the page may still hold the hidden copy it was streamed in.
+    view: await library.locator('.library:not([aria-busy]):visible').getAttribute('data-view'),
     address: new URL(library.url()).search,
   }
   if (survived.ready === 'true' && survived.view === 'wall' && survived.address === '?view=wall')

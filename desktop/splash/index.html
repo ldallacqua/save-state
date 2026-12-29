@@ -3,49 +3,62 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
     <title>Save State</title>
     <link rel="stylesheet" href="style.css" />
     <script src="app.js" defer></script>
   </head>
   <!-- The splash has no bar: any part of it moves the window. -->
   <body data-tauri-drag-region="deep">
-    <main id="splash" tabindex="-1">
-      <!-- The mark on its lit shelf (src/ui/lit-mark.tsx), photographed by `pnpm desktop:art`. -->
-      <picture class="art">
-        <source
-          media="(prefers-color-scheme: dark)"
-          srcset="
-            art/lit-mark-dark@1x.png,
-            art/lit-mark-dark@1.5x.png 1.5x,
-            art/lit-mark-dark@2x.png   2x,
-            art/lit-mark-dark@3x.png   3x
-          "
-        />
+    <main id="splash" tabindex="-1" data-state="opening">
+      <!-- The installer's room, drawn by its own code (`pnpm desktop:art`). -->
+      <div class="room" aria-hidden="true">
         <img
-          src="art/lit-mark-light@1x.png"
-          srcset="
-            art/lit-mark-light@1.5x.png 1.5x,
-            art/lit-mark-light@2x.png   2x,
-            art/lit-mark-light@3x.png   3x
-          "
-          width="240"
-          height="120"
+          id="unlit"
+          src="art/room-unlit@1x.webp"
+          srcset="art/room-unlit@1.5x.webp 1.5x, art/room-unlit@2x.webp 2x"
           alt=""
           draggable="false"
         />
-      </picture>
-      <div id="working" class="working">
-        <p id="status" class="status" role="status">Opening Save State</p>
-        <div class="bar" aria-hidden="true"><div class="fill"></div></div>
-      </div>
-      <section id="unreachable" class="unreachable" hidden>
-        <h1 id="title">Save State can't be reached</h1>
-        <p id="why">Check the internet connection, then try again.</p>
-        <div class="actions">
-          <button id="again" type="button" aria-describedby="title why">Try again</button>
-          <button id="close" class="quiet" type="button">Close</button>
+        <div class="reveal">
+          <img
+            id="lit"
+            src="art/room-lit@1x.webp"
+            srcset="art/room-lit@1.5x.webp 1.5x, art/room-lit@2x.webp 2x"
+            alt=""
+            draggable="false"
+          />
         </div>
-      </section>
+        <img
+          class="failed"
+          src="art/room-failed@1x.webp"
+          srcset="art/room-failed@1.5x.webp 1.5x, art/room-failed@2x.webp 2x"
+          alt=""
+          draggable="false"
+        />
+        <div class="breath"></div>
+        <div class="head"></div>
+      </div>
+      <!-- In the room's place, in Windows' contrast themes. -->
+      <img class="icon" src="art/icon.svg" width="96" height="96" alt="" draggable="false" />
+      <div class="words">
+        <div class="name">
+          <h1>Save State</h1>
+          <p id="descriptor">Your game library, on your PC</p>
+        </div>
+        <div class="working">
+          <p id="status" class="status" role="status"></p>
+          <div class="bar" aria-hidden="true"><div class="fill"></div></div>
+        </div>
+        <section class="unreachable" aria-labelledby="title">
+          <h2 id="title">Save State can't be reached</h2>
+          <p id="why">Check the internet connection, then try again.</p>
+          <div class="actions">
+            <button id="again" type="button" aria-describedby="title why">Try again</button>
+            <button id="close" class="quiet" type="button">Close</button>
+          </div>
+        </section>
+      </div>
     </main>
   </body>
 </html>

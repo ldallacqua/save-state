@@ -1,67 +1,49 @@
 /**
  * pnpm desktop:art
  *
- * Writes the pictures the splash and the installer open with, `desktop/splash/art/`: the lit mark
- * (`src/ui/lit-mark.tsx`) on no wall, in the light and the dark, at the scales Windows draws at. It
- * photographs the component's Asset story, so the app's pictures are the site's own drawing. It
- * starts Storybook for itself, or uses the one at `STORYBOOK_URL`. Run it again when the mark, the
- * shelf or the default colors change, and look at the pictures before committing them.
+ * Writes the pictures the splash opens with, `desktop/splash/art/`: the installer's room with its
+ * light off, on, and gone gray, at the scales Windows draws at. The installer's own code draws them
+ * (`desktop/installer/plugin/examples/preview.rs`), so the two windows are one scene. The app's icon
+ * goes beside them, for Windows' contrast themes. Needs Rust. Run it again when the installer's scene
+ * or the icon changes, and look at the pictures before committing them.
  */
-import { spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { chromium } from '@playwright/test'
+import sharp from 'sharp'
+
+import { rustEnv } from './lib/rust-env.ts'
 
 const OUT = resolve('desktop/splash/art')
-const SCALES = [1, 1.5, 2, 3]
-const PORT = 6107
-const url = process.env.STORYBOOK_URL ?? `http://localhost:${PORT}`
+const ROOMS = ['unlit', 'lit', 'failed'] as const
+// Above 200%, the largest is drawn bigger: a sharper one would be half the weight of them all.
+const SCALES = [1, 1.5, 2]
 
-const answers = () => fetch(`${url}/index.json`).then(({ ok }) => ok, () => false) // prettier-ignore
-const storybook = process.env.STORYBOOK_URL
-  ? undefined
-  : spawn(
-      process.execPath,
-      [
-        resolve('node_modules/storybook/dist/bin/dispatcher.js'),
-        'dev',
-        '--ci',
-        '--port',
-        `${PORT}`,
-      ],
-      { stdio: 'ignore' },
-    )
+mkdirSync(OUT, { recursive: true })
+const drawn = mkdtempSync(join(tmpdir(), 'desktop-art-'))
 try {
-  for (let waited = 0; !(await answers()); waited += 1) {
-    if (waited > 90) throw new Error(`No Storybook at ${url} after 90 seconds`)
-    await new Promise((done) => setTimeout(done, 1000))
-  }
-
-  mkdirSync(OUT, { recursive: true })
-  const browser = await chromium.launch()
-  for (const theme of ['light', 'dark'] as const) {
-    for (const deviceScaleFactor of SCALES) {
-      const page = await browser.newPage({ deviceScaleFactor, colorScheme: theme })
-      await page.goto(`${url}/iframe.html?id=ui-litmark--asset&globals=theme:${theme}`)
-      // No wall, so each surface's own shows; and the box on a whole pixel.
-      await page.addStyleTag({
-        content: `
-          html, body, #storybook-root { background: transparent !important; margin: 0; padding: 0 !important; }
-          body::before, body::after { display: none !important; }
-        `,
-      })
-      const mark = page.locator('[data-slot="lit-mark"]')
-      await mark.waitFor()
-      // The lights change with a transition: photographed once it has ended.
-      await page.evaluate(() => Promise.all(document.getAnimations().map((each) => each.finished)))
-      const file = `lit-mark-${theme}@${deviceScaleFactor}x.png`
-      await mark.screenshot({ path: join(OUT, file), omitBackground: true })
-      console.log(`Wrote ${file}`)
-      await page.close()
+  for (const scale of SCALES) {
+    const { status } = spawnSync(
+      'cargo',
+      [
+        ...['run', '--quiet', '--locked', '--example', 'preview'],
+        ...['--manifest-path', 'desktop/installer/plugin/Cargo.toml'],
+        ...['--', drawn, `${scale}`, 'room'],
+      ],
+      { stdio: 'inherit', env: rustEnv() },
+    )
+    if (status !== 0) throw new Error(`The installer's room at ${scale} could not be drawn`)
+    for (const room of ROOMS) {
+      const file = `room-${room}@${scale}x.webp`
+      const { size } = await sharp(join(drawn, `${room}.png`))
+        .webp({ quality: 90, effort: 6, smartSubsample: true })
+        .toFile(join(OUT, file))
+      console.log(`Wrote ${file}, ${Math.round(size / 1024)} KB`)
     }
   }
-  await browser.close()
 } finally {
-  storybook?.kill()
+  rmSync(drawn, { recursive: true, force: true })
 }
+copyFileSync(resolve('src/app/icon.svg'), join(OUT, 'icon.svg'))

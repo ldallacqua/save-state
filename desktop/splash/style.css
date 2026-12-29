@@ -1,11 +1,18 @@
-/* The splash (ADR 005, section 9): a small window of the app's own, first at every start,
-   while it looks for an update and opens Save State. Plain colors for the room's two lights,
-   as Windows has chosen, always in the default colorway: the site's tokens by the same names,
-   which src/ui/tokens/desktop.test.ts keeps equal. The installer draws the same window (desktop/installer/). */
+/* The splash (ADR 005, section 9): a window of the app's own, first at every start, while Save State
+   opens. It is the installer's window (desktop/installer/): the same room, 900 by 520, and the words in
+   the same column. Always dark, whatever Windows' theme: the light is the picture, and needs the dark.
+   Its colors are the site's tokens, by the same names, which src/ui/tokens/desktop.test.ts keeps equal. */
 @font-face {
   font-family: Archivo;
   src: url('fonts/archivo.woff2') format('woff2');
   font-weight: 100 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Archivo Title';
+  src: url('fonts/archivo-title.woff2') format('woff2');
+  font-weight: 800;
   font-display: block;
 }
 
@@ -17,35 +24,26 @@
 }
 
 :root {
-  color-scheme: light dark;
-  --wall: #eceef2;
-  --text: #0e1014;
-  --text-muted: #555c6b;
-  --accent: #5b3fe6;
-  --on-accent: #ffffff;
-  --line: #c3c8d2;
-  --line-strong: #7a8191;
+  color-scheme: dark;
+  --wall: #0b0d12;
+  --surface: #14171f;
+  --text: #f2f4f8;
+  --text-muted: #a3abbb;
+  --accent: #a796ff;
+  --on-accent: #0b0d12;
+  --line-strong: #6f7890;
+  --led: #7c5cff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --wall: #0b0d12;
-    --text: #f2f4f8;
-    --text-muted: #a3abbb;
-    --accent: #a796ff;
-    --on-accent: #0b0d12;
-    --line: #262b38;
-    --line-strong: #6f7890;
-  }
+:root {
+  --ease-glide: cubic-bezier(0.45, 0, 0.15, 1);
+  /* A pixel of the room, which is as wide as the window whatever the size of Windows' text. */
+  --x: calc(100vw / 900);
+  --y: calc(100vh / 520);
 }
 
 * {
   box-sizing: border-box;
-}
-
-/* What is put away stays away, whatever display it has when shown. */
-[hidden] {
-  display: none !important;
 }
 
 html,
@@ -55,62 +53,227 @@ body {
 
 body {
   margin: 0;
-  overflow: hidden auto;
+  overflow: hidden;
   background: var(--wall);
   color: var(--text);
   font:
-    400 14px/21px Archivo,
+    400 13px/20px Archivo,
     system-ui,
     'Segoe UI',
     sans-serif;
   user-select: none;
 }
 
-/* The window is 320 by 360. Windows' own text size makes everything in it bigger and the window no
-   larger, so nothing has a fixed place: with less room the art goes, and then the page scrolls. */
-main {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 100%;
-  padding: 72px 16px 16px;
-  text-align: center;
-}
-
 main:focus {
   outline: none;
 }
 
-.art img {
-  display: block;
+h1,
+h2,
+p {
+  margin: 0;
 }
 
-.working,
-.unreachable {
+/* The room */
+
+.room {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.room img {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* The lit room behind an edge 80 wide that crosses the window: the edge goes one way and the picture
+   as far the other, so the picture stands still. */
+.reveal {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(980 * var(--x));
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 80 * var(--x)), transparent);
+  transform: translateX(-100%);
+}
+
+.reveal img {
+  transform: translateX(calc(980 * var(--x)));
+}
+
+.head {
+  position: absolute;
+  top: calc(406 * var(--y) - 74 * var(--x));
+  left: calc(-74 * var(--x));
+  width: calc(148 * var(--x));
+  height: calc(148 * var(--x));
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.95),
+    rgb(225 215 255 / 0.8) 5%,
+    color-mix(in srgb, var(--accent) 42%, transparent) 18%,
+    color-mix(in srgb, var(--led) 0%, transparent)
+  );
+  mix-blend-mode: plus-lighter;
+  transform: translateX(calc(-80 * var(--x)));
+}
+
+.breath {
+  position: absolute;
+  top: calc(405 * var(--y));
+  left: 0;
   width: 100%;
-  max-width: 272px;
-  margin-top: 24px;
+  height: calc(3 * var(--y));
+  background: color-mix(in srgb, var(--led) 60%, white);
+  box-shadow: 0 0 16px 2px var(--led);
+  opacity: 0;
 }
 
-@media (max-height: 340px) {
-  .art {
+.failed {
+  opacity: 0;
+  transition: opacity 180ms var(--ease-glide);
+}
+
+[data-state='unreachable'] .failed {
+  opacity: 1;
+  transition-duration: 480ms;
+}
+
+/* Nothing moves while it waits for the person. */
+[data-state='unreachable'] :is(.head, .breath) {
+  display: none;
+}
+
+/* The light crosses once, and the room stays lit. Then its head alone goes by, again and again: there is
+   no telling how long, and a room that went dark again would look like starting over. */
+@media (prefers-reduced-motion: no-preference) {
+  .light .reveal {
+    animation: reveal 1100ms var(--ease-glide) both;
+  }
+
+  .light .reveal img {
+    animation: stand 1100ms var(--ease-glide) both;
+  }
+
+  .light .head {
+    animation:
+      arrive 1100ms var(--ease-glide) both,
+      pass 2400ms 1400ms infinite;
+  }
+}
+
+@keyframes reveal {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes stand {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translateX(calc(-40 * var(--x)));
+  }
+  to {
+    transform: translateX(calc(980 * var(--x)));
+  }
+}
+
+@keyframes pass {
+  from {
+    transform: translateX(calc(-80 * var(--x)));
+    animation-timing-function: var(--ease-glide);
+  }
+  66.67%,
+  to {
+    transform: translateX(calc(980 * var(--x)));
+  }
+}
+
+/* Without motion, the room lights where it stands, and the shelf's light breathes. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal img {
+    transform: none;
+  }
+
+  .reveal {
+    mask-image: none;
+    opacity: 0;
+  }
+
+  .light .reveal {
+    opacity: 1;
+    transition: opacity 800ms;
+  }
+
+  .head {
     display: none;
   }
 
-  main {
-    justify-content: center;
-    padding-top: 16px;
+  .light .breath {
+    animation: breathe 1600ms ease-in-out 800ms infinite;
   }
+}
 
-  .working,
-  .unreachable {
-    margin-top: 0;
+@keyframes breathe {
+  50% {
+    opacity: 0.6;
   }
+}
+
+/* The words, in the installer's column */
+
+.icon {
+  display: none;
+}
+
+.words {
+  position: fixed;
+  top: 0;
+  left: calc(580 * var(--x));
+  width: min(280px, 100vw - 580 * var(--x) - 16px);
+}
+
+.name {
+  position: absolute;
+  top: 112px;
+  width: 100%;
+}
+
+h1 {
+  font:
+    800 min(40px, 4.44vw) / 44px 'Archivo Title',
+    Archivo,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+
+#descriptor {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.working {
+  position: absolute;
+  top: 216px;
+  width: 100%;
 }
 
 /* What it is doing, as the site's read-outs are written: small capitals, spaced. */
 .status {
-  margin: 0;
   color: var(--text-muted);
   font:
     500 11px/16px 'Martian Mono',
@@ -121,23 +284,179 @@ main:focus {
   text-transform: uppercase;
 }
 
+/* The shelf's light says it is working. Only where there is no shelf is there a bar. */
 .bar {
-  width: 160px;
+  display: none;
+}
+
+.unreachable {
+  position: absolute;
+  top: 152px;
+  width: 100%;
+  visibility: hidden;
+  opacity: 0;
+}
+
+[data-state='unreachable'] .unreachable {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 180ms;
+}
+
+[data-state='unreachable'] .name {
+  transform: translateY(-48px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .name {
+    transition: transform 280ms var(--ease-glide);
+  }
+}
+
+/* The name is out of the way before the error is in its place. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 720px) and (min-height: 400px) {
+  [data-state='unreachable'] .unreachable {
+    transition-delay: 160ms;
+  }
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+/* Two lines of room, so the buttons keep their place whether the reason takes one or two. */
+.unreachable p {
+  min-height: 40px;
+  margin-top: 6px;
+  text-wrap: balance;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+button {
+  /* Room for its focus ring where the window scrolls. */
+  scroll-margin-block: 24px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#again {
+  flex: 1 0 min(160px, 100%);
+}
+
+#close {
+  flex: 1 0 min(112px, 100%);
+}
+
+button:hover {
+  background: color-mix(in srgb, var(--accent) 94%, white);
+}
+
+button.quiet {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+button.quiet:hover {
+  background: color-mix(in srgb, var(--surface) 94%, white);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Windows' own text size makes everything here bigger and the window no larger. The room keeps the
+   window's size up to about 125%; past that the words need all of it, and scroll if they must. */
+@media (max-width: 719px), (max-height: 399px) {
+  body {
+    overflow: hidden auto;
+  }
+
+  .room {
+    display: none;
+  }
+
+  main {
+    display: flex;
+    min-height: 100%;
+    padding: 24px;
+  }
+
+  .words {
+    position: static;
+    width: 100%;
+    max-width: 360px;
+    margin: auto;
+  }
+
+  .name,
+  .working,
+  .unreachable {
+    position: static;
+    transition: none;
+  }
+
+  [data-state='unreachable'] .name {
+    transform: none;
+  }
+
+  .working,
+  .unreachable {
+    margin-top: 16px;
+  }
+
+  /* Kept while it has nothing to say, or a screen reader would miss what it says next. */
+  [data-state='unreachable'] .working {
+    margin-top: 0;
+  }
+
+  [data-state='unreachable'] .bar,
+  [data-state='opening'] .unreachable {
+    display: none;
+  }
+
+  h1 {
+    font-size: min(40px, 11vw);
+  }
+
+  .bar {
+    display: block;
+  }
+}
+
+.bar {
+  width: 100%;
+  max-width: 280px;
   height: 4px;
-  margin: 12px auto 0;
+  margin-top: 12px;
   overflow: hidden;
   border-radius: 2px;
-  background: var(--line);
+  background: var(--surface);
 }
 
 .fill {
   width: 40%;
   height: 100%;
-  border-radius: 2px;
   background: var(--accent);
 }
 
-/* There is no telling how long: a segment that sweeps, or, without motion, one that breathes. */
 @media (prefers-reduced-motion: no-preference) {
   .fill {
     animation: sweep 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
@@ -147,7 +466,7 @@ main:focus {
 @media (prefers-reduced-motion: reduce) {
   .fill {
     width: 100%;
-    animation: breathe 1.6s ease-in-out infinite;
+    animation: breathe-bar 1.6s ease-in-out infinite;
   }
 }
 
@@ -160,76 +479,28 @@ main:focus {
   }
 }
 
-@keyframes breathe {
+@keyframes breathe-bar {
   50% {
     opacity: 0.4;
   }
 }
 
-.unreachable h1 {
-  margin: 0 0 4px;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 22px;
-}
-
-/* Two lines of room, so the buttons keep their place whether the reason takes one or two. */
-.unreachable p {
-  min-height: 42px;
-  margin: 0;
-  text-wrap: balance;
-  color: var(--text-muted);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-button {
-  height: 32px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-button:hover {
-  background: color-mix(in srgb, var(--accent) 88%, var(--text));
-}
-
-button.quiet {
-  border-color: var(--line-strong);
-  background: transparent;
-  color: var(--text);
-}
-
-button.quiet:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* Windows' contrast themes: system colors only, and the bar in the highlight. */
+/* Windows' contrast themes: system colors only, no room, and the bar in the highlight. */
 @media (forced-colors: active) {
+  .room {
+    display: none;
+  }
+
   .bar {
+    display: block;
+    height: 12px;
+    margin-top: 8px;
     border: 1px solid CanvasText;
-    height: 6px;
+    border-radius: 0;
+  }
+
+  [data-state='unreachable'] .bar {
+    display: none;
   }
 
   .fill {
@@ -239,5 +510,14 @@ button:disabled {
 
   button:focus-visible {
     outline-color: Highlight;
+  }
+}
+
+@media (forced-colors: active) and (min-width: 720px) and (min-height: 400px) {
+  .icon {
+    display: block;
+    position: fixed;
+    top: calc(177 * var(--y));
+    left: calc(200 * var(--x));
   }
 }
