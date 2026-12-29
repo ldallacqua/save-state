@@ -1,11 +1,14 @@
 //! Every state of the installer's window, as a picture, with nothing installed:
 //!
 //!     cargo run --manifest-path desktop/installer/plugin/Cargo.toml --example preview -- <folder> [scale]
+//!
+//! With `room` after the scale, the room alone, with no words: what the app's splash is made of
+//! (`pnpm desktop:art`).
 
 use std::path::{Path, PathBuf};
 
 use savestate::letters::Letters;
-use savestate::motion::{Stage, step_only};
+use savestate::motion::{Frame, GAMES, Led, Stage, step_only};
 use savestate::paint::{Kit, System, Touch, draw};
 use savestate::pen::{Pen, rgb};
 use savestate::setup::{Doing, Refused, Setup};
@@ -185,6 +188,25 @@ fn shoot(kit: &Kit, pen: &Pen, words: &'static Words, shot: &Shot) -> Result<()>
     }
 }
 
+/// The room before the light, lit, and gone gray, with nothing in it that moves.
+fn rooms() -> [(&'static str, Frame); 3] {
+    let room = |led, band, wall, dead| Frame {
+        t: 0.0,
+        led,
+        head: None,
+        picked: [0.0; GAMES],
+        band,
+        wall,
+        dead,
+        dust: false,
+    };
+    [
+        ("unlit", room(Led::Working { off: 1.0, front: 0.0, entered: 0.0 }, 0.3, 0.12, 0.0)),
+        ("lit", room(Led::Entering { front: WIDTH + 80.0 }, 1.0, 1.0, 0.0)),
+        ("failed", room(Led::Failed { k: 1.0, front: 0.0 }, 0.45, 0.1, 1.0)),
+    ]
+}
+
 fn save(wic: &IWICImagingFactory, bitmap: &IWICBitmap, path: &Path, w: u32, h: u32) -> Result<()> {
     unsafe {
         let stream = wic.CreateStream()?;
@@ -208,6 +230,7 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let folder = PathBuf::from(args.next().expect("a folder to write to"));
     let scale: f32 = args.next().map_or(1.0, |scale| scale.parse().expect("a scale, as 1.5"));
+    let room = args.next().is_some_and(|what| what == "room");
     std::fs::create_dir_all(&folder).unwrap();
     let (w, h) = ((WIDTH * scale) as u32, (HEIGHT * scale) as u32);
     unsafe {
@@ -224,6 +247,16 @@ fn main() -> Result<()> {
         let target = factory.CreateWicBitmapRenderTarget(&bitmap, &properties)?;
         target.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
         let pen = Pen::new(&factory, target.cast()?)?;
+        if room {
+            let shelf = Shelf::new(&pen)?;
+            for (name, frame) in rooms() {
+                pen.target.BeginDraw();
+                shelf.draw(&pen, &frame)?;
+                pen.target.EndDraw(None, None)?;
+                save(&wic, &bitmap, &folder.join(format!("{name}.png")), w, h)?;
+            }
+            return Ok(());
+        }
         let began = std::time::Instant::now();
         let kit = Kit { letters: Letters::new()?, shelf: Some(Shelf::new(&pen)?), border: false };
         println!("made in {:?}; own typefaces: {}", began.elapsed(), kit.letters.own());

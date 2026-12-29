@@ -15,6 +15,3 @@ export const Dark: Story = { globals: { theme: 'dark' } }
 
 /** Lights on: the same shelf in daylight. */
 export const Light: Story = { globals: { theme: 'light' } }
-
-/** Exactly what `pnpm desktop:art` photographs for the splash and the installer, on no wall. */
-export const Asset: Story = { parameters: { layout: 'fullscreen' } }

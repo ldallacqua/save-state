@@ -215,10 +215,18 @@ page as before.
   botão de atualizar no app que reinicia"). Those versions still take their next update by themselves.
 - **At every start** the splash shows, the main window loads the page unseen and appears once it is there,
   and the splash closes.
-- **Its look** (25 Dec 2026): the site's, always in the default colorway, since it can't know the one a person
-  chose there. The mark on a lit shelf (`src/ui/lit-mark.tsx`, photographed by `pnpm desktop:art`), the
-  site's fonts, and its colors written out in `desktop/splash/style.css`, which a unit test holds to the
-  tokens (`src/ui/tokens/desktop.test.ts`). The welcome page draws the same mark.
+- **Its look** (29 Dec 2026, the owner: "I thought we got a new cooler rectangle splash didn't we?"): the
+  installer's window (section 10), 900 by 520, so installing the app and opening it are one place. The room is
+  pictures the installer's own code draws (`pnpm desktop:art`): its light off, on, and gone gray. The light
+  crosses the shelf once, in 1.1 seconds, and lights the games; the room then stays lit and only the light's
+  head goes by, every 2.4 seconds. **Not a light that starts over:** there is no telling how long opening takes,
+  and a room that went dark again would read as progress lost. It goes as soon as Save State is there: nothing
+  waits for the light. Always dark, whatever Windows' theme, as the installer is, and always in the default
+  colorway, since it can't know the one a person chose on the site; its colors are written out in
+  `desktop/splash/style.css`, which a unit test holds to the tokens (`src/ui/tokens/desktop.test.ts`). With
+  Windows' animations off the room lights where it stands and the shelf's light breathes. In a contrast theme,
+  or with Windows' text past about 125%, there is no room: the words, and a bar. From 25 to 29 Dec 2026 it was
+  a window of 320 by 360 with the mark on a lit shelf, which the welcome page still draws.
 - **Where it opens** (25 Dec 2026): on the site's first page, or on its welcome (`/welcome`, spec 7.7)
   when nobody is signed in. `start` reads the cookie the site sets beside a sign-in
   (`shelf_signed_in`: that someone is, never who) from the web view the splash and the main window

@@ -103,7 +103,7 @@ to forget the rest.
 | `pnpm desktop:build` | The installer, with its window (which needs `rustup target add i686-pc-windows-msvc` once), a release build that opens production, `https://savestate.gg`: `desktop/target/release/bundle/nsis/Save State_<version>_x64-setup.exe` |
 | `pnpm desktop:test` | The Rust side's tests (`cargo test`), the app's and those of the installer's window |
 | `pnpm desktop:release` | From a clean `main` that is GitHub's: the installer for the version in `tauri.conf.json`, signed with the key in `.env.local`, and `latest.json`, published as the release `desktop-v{version}`, which every installed app finds at its next start ([step 6](#step-6-updates-and-the-installer-in-one-step)) |
-| `pnpm desktop:art` | The splash's picture, `desktop/splash/art/`: the lit mark (`src/ui/lit-mark.tsx`) photographed in Storybook, light and dark, at 1 to 3 times its size. Run it when the mark, the shelf or the default colors change |
+| `pnpm desktop:art` | The splash's pictures, `desktop/splash/art/`: the installer's room with its light off, on and gone gray, drawn by the installer's own code at 1, 1.5 and 2 times its size, and the app's icon. Needs Rust. Run it when the installer's scene or the icon changes |
 | `pnpm desktop:check` | The app against `pnpm serve:test`, driven through its web view's debugging port: signs in as the made-up owner and checks that the pages show what a browser shows ([section 5](#5-checking-it)) |
 
 The first build compiles Tauri and its dependencies, about five minutes; later ones take
@@ -127,7 +127,7 @@ desktop/
   tauri.conf.json        The app: name, identifier, window, installer
   capabilities/          What the local page may ask (Save State's origins get theirs in lib.rs)
   splash/                The one local page, the splash: opening Save State, or "Save State can't
-                         be reached" with Try again. art/ is the mark on its lit shelf, by
+                         be reached" with Try again. art/ is the installer's room, by
                          `pnpm desktop:art`; fonts/ the site's (src/ui/fonts/README.md)
   installer/             The installer's template, Tauri's with our changes; its window, a plugin
                          of NSIS's (plugin/, a crate of its own, and fonts/); and the check of
@@ -377,7 +377,7 @@ the sample's 230 games, Bloodborne and two whose Steam apps this computer has in
 - [x] Tauri's updater (`tauri-plugin-updater`), reading
       `https://github.com/ldallacqua/save-state/releases/latest/download/latest.json`, installing in
       the installer's passive mode.
-- [x] The splash: a small window of the app's own, first at every start. It opens Save State in the
+- [x] The splash: a window of the app's own, first at every start, the installer's since 0.21.0. It opens Save State in the
       main window, unseen until its page is there, and closes. Save State not answering: it says so,
       with Try again and Close. (Until 0.19.0 it installed updates first.)
 - [x] The installer in one step: a template of our own (`desktop/installer/`), Tauri 2.12.4's

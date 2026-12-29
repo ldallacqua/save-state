@@ -12,24 +12,18 @@ import { readColorway } from './read-tokens'
  * the page it opens (ADR 005, section 9).
  */
 const css = readFileSync(join(process.cwd(), 'desktop/splash/style.css'), 'utf8')
-const [light, dark] = [...css.matchAll(/:root\s*\{([^}]*)\}/g)].map(
-  ([, body = '']) =>
-    new Map(
-      [...body.matchAll(/(--[\w-]+):\s*(#[\da-f]{6});/g)].map(([, name = '', value = '']) => [
-        name,
-        value,
-      ]),
-    ),
+const splash = new Map(
+  [...css.matchAll(/(--[\w-]+):\s*(#[\da-f]{6});/g)].map(([, name = '', value = '']) => [
+    name,
+    value,
+  ]),
 )
 
-describe.each([
-  ['light', light!],
-  ['dark', dark!],
-] as const)("the splash's colors, %s", (theme, splash) => {
-  const site = readColorway('violet', theme)
+describe("the splash's colors, always dark", () => {
+  const site = readColorway('violet', 'dark')
 
   it('are the site’s', () => {
-    expect(splash.size).toBe(7)
+    expect(splash.size).toBe(8)
     for (const [name, value] of splash) expect(value, name).toBe(site.get(name))
   })
 
@@ -38,8 +32,9 @@ describe.each([
     expect(on('--text', '--wall')).toBeGreaterThanOrEqual(4.5)
     expect(on('--text-muted', '--wall')).toBeGreaterThanOrEqual(4.5)
     expect(on('--on-accent', '--accent')).toBeGreaterThanOrEqual(4.5)
+    expect(on('--text', '--surface')).toBeGreaterThanOrEqual(4.5)
     // Shapes: the bar's fill on its track, a button's border and the focus ring on the wall.
-    expect(on('--accent', '--line')).toBeGreaterThanOrEqual(3)
+    expect(on('--accent', '--surface')).toBeGreaterThanOrEqual(3)
     expect(on('--line-strong', '--wall')).toBeGreaterThanOrEqual(3)
     expect(on('--accent', '--wall')).toBeGreaterThanOrEqual(3)
   })

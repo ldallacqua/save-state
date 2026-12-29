@@ -5,10 +5,9 @@ import { Ledge } from '@/ui/ledge'
 import { LogoMark } from '@/ui/logo'
 
 /**
- * The mark standing on a lit shelf, 240 by 120: the picture the desktop app opens with. The welcome
- * page draws it with this; the splash and the installer show pictures of it (`pnpm desktop:art`),
- * so all three are one drawing. Its light fades out before the box's edges, and no text may sit in
- * it. Decoration: the name is always written beside it.
+ * The mark standing on a lit shelf, 240 by 120: what the desktop app's welcome page opens with. Its
+ * light fades out before the box's edges, and no text may sit in it. Decoration: the name is always
+ * written beside it.
  */
 function LitMark({ className, ...props }: ComponentProps<'div'>) {
   return (
