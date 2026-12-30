@@ -31,6 +31,7 @@ import type {
   StoreHoursGame,
 } from '@/domain/library/editing'
 import type { Device } from '@/domain/library/devices'
+import { familyMarks, isListedByFamily } from '@/domain/sync/family'
 import { steamFirst, type GameExtras, type ShelfScore } from '@/domain/library/game-page'
 import { linksOfRecord, mergeStoreLinks, steamStoreLink } from '@/domain/library/store-links'
 import { accountsReading } from '@/server/library/read-from'
@@ -67,6 +68,7 @@ import {
   devices,
   entries,
   entryTags,
+  familyItems,
   entryVersions,
   games,
   libraries,
@@ -171,6 +173,7 @@ export const readLibrary = async (
     entryTagRows,
     vocabRows,
     platformRows,
+    familyRows,
   ] = await db.batch([
     db
       .select({ version: libraries.version })
@@ -183,6 +186,8 @@ export const readLibrary = async (
         entryId: entryVersions.entryId,
         relation: entryVersions.relation,
         gameId: games.id,
+        igdbId: games.igdbId,
+        steamAppId: games.steamAppId,
         slug: games.slug,
         title: games.title,
         kind: games.kind,
@@ -243,7 +248,9 @@ export const readLibrary = async (
       .from(vocab)
       .where(sql`${vocab.kind} != 'keyword'`),
     db.select().from(platforms),
+    familyOf(db, libraryId),
   ])
+  const shared = familyMarks(familyRows)
   const version = versionRow[0]?.version ?? 0
 
   type VersionRow = (typeof versionRows)[number]
@@ -346,6 +353,8 @@ export const readLibrary = async (
       game.wantedStores = entry.wantedStores
     }
     if (entry.isPrivate) game.private = true
+    // Mine once it has a copy, whatever the family shares (ADR 015).
+    if (owned.length === 0 && isListedByFamily(shared, entry.id, versions)) game.family = true
     // Made public by its own account, it is on screen for that account though adult games are hidden.
     const onPurpose = mine && !entry.isPrivate && entry.privacyBy === 'me'
     if (
@@ -634,6 +643,17 @@ export const readKeywords = async (
   return { names, games: byGame }
 }
 
+/** What of a Steam family's list says which games are its (ADR 015): nothing for most libraries. */
+const familyOf = (db: Executor, libraryId: string) =>
+  db
+    .select({
+      storeId: familyItems.storeId,
+      igdbId: familyItems.igdbId,
+      entryId: familyItems.entryId,
+    })
+    .from(familyItems)
+    .where(eq(familyItems.userId, libraryId))
+
 /**
  * A game as its owner edits it: the ids the edits need, the notes whether or
  * not they are public, the versions folded into it, and every platform it
@@ -655,6 +675,7 @@ export const readOwnerGame = async (
     steamRows,
     playedRows,
     troubleRows,
+    familyRows,
   ] = await Promise.all([
     db
       .select()
@@ -666,6 +687,7 @@ export const readOwnerGame = async (
       .select({
         gameId: games.id,
         igdbId: games.igdbId,
+        steamAppId: games.steamAppId,
         storeIds: games.storeIds,
         storeLinks: games.storeLinks,
         slug: games.slug,
@@ -727,6 +749,7 @@ export const readOwnerGame = async (
       .select({ source: platformLinks.source })
       .from(platformLinks)
       .where(and(eq(platformLinks.userId, libraryId), isNotNull(platformLinks.problem))),
+    familyOf(db, libraryId),
   ])
   const entry = entryRows[0]
   const primary = versionRows.find((row) => row.relation === 'primary')
@@ -823,6 +846,7 @@ export const readOwnerGame = async (
     ...versionRows.filter((row) => row !== primary),
   ])
   if (steam) owned.steam = steam
+  if (isListedByFamily(familyMarks(familyRows), entryId, versionRows)) owned.family = true
   return owned
 }
 
@@ -1073,6 +1097,8 @@ export const readUnsorted = async (
     trackedRows,
     playedRows,
     platformRows,
+    familyRows,
+    versionRows,
   ] = await db.batch([
     db
       .select({ version: libraries.version })
@@ -1137,9 +1163,24 @@ export const readUnsorted = async (
       .where(and(eq(sourceItems.userId, libraryId), sql`${copies.entryId} in ${waiting}`))
       .groupBy(copies.entryId, sourceItems.source),
     db.select().from(platforms),
+    familyOf(db, libraryId),
+    db
+      .select({
+        entryId: entryVersions.entryId,
+        igdbId: games.igdbId,
+        steamAppId: games.steamAppId,
+      })
+      .from(entryVersions)
+      .innerJoin(games, eq(games.id, entryVersions.gameId))
+      .where(sql`${entryVersions.entryId} in ${waiting}`),
   ])
 
   const tally = tallyOf(statusRows)
+  const shared = familyMarks(familyRows)
+  const versionsOf = new Map<string, typeof versionRows>()
+  for (const row of versionRows) {
+    versionsOf.set(row.entryId, [...(versionsOf.get(row.entryId) ?? []), row])
+  }
 
   // The copy shown when the game stands once comes first, as on the shelf.
   const shownCopy = new Map(entryRows.map((row) => [row.entryId, row.displayCopyId]))
@@ -1195,6 +1236,12 @@ export const readUnsorted = async (
     if (row.colors) game.colors = row.colors
     if (row.thumbhash) game.hash = row.thumbhash
     if (row.adultsOnly || row.themes.includes(EROTIC) || row.adultOnSteam) game.adult = true
+    if (
+      game.platforms.length === 0 &&
+      isListedByFamily(shared, row.entryId, versionsOf.get(row.entryId) ?? [])
+    ) {
+      game.family = true
+    }
     return game
   })
 

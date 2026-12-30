@@ -21,6 +21,7 @@ import { useRovingShelf } from './use-roving'
 import { useRowWindow } from './use-row-window'
 import type { DrawnShelf, OpenBox, ViewProps } from './view-props'
 import { useFollowOnHover } from './follow-hover'
+import { cn } from '@/ui/cn'
 import { ghostOrder } from '@/ui/ghost'
 
 /** Rows drawn before the layout is measured, over all the tables: two screens of them. */
@@ -294,8 +295,13 @@ function ListTable({
                   </span>
                 ) : null}
               </td>
-              <td className="text-muted">
-                <Platforms copies={game.copies} platforms={platforms} />
+              {/* Whole, on two lines if it must: "Steam…" alone would say a copy on Steam. */}
+              <td className={cn('text-muted', game.family && 'whitespace-normal')}>
+                {game.family ? (
+                  t('family')
+                ) : (
+                  <Platforms copies={game.copies} platforms={platforms} />
+                )}
               </td>
               <td>
                 <StatusMark

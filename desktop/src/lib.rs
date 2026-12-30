@@ -22,6 +22,8 @@ mod shortcut;
 mod source_window;
 mod sources;
 mod steam;
+mod steam_family;
+mod steam_window;
 mod tracker;
 mod tray;
 mod updates;
@@ -353,7 +355,7 @@ pub fn run() {
     }));
     let mut window_state = tauri_plugin_window_state::Builder::default()
         .with_state_flags(kept_state())
-        .with_denylist(&["splash", source_window::LABEL])
+        .with_denylist(&["splash", source_window::LABEL, steam_window::LABEL])
         .skip_initial_state("main");
     // Where the window was is the installed app's to keep: a development build with a profile of
     // its own (`pnpm desktop:check`) keeps its window's there, and never touches the other.
@@ -413,6 +415,10 @@ pub fn run() {
             commands::real_debrid_sign_in,
             commands::real_debrid_cancel_sign_in,
             commands::real_debrid_sign_out,
+            commands::steam_family,
+            commands::steam_family_sign_in,
+            commands::steam_family_games,
+            commands::steam_family_sign_out,
             commands::saves,
             commands::turn_saves,
             commands::back_up_saves,
@@ -485,6 +491,10 @@ pub fn run() {
                     .permission("allow-real-debrid-sign-in")
                     .permission("allow-real-debrid-cancel-sign-in")
                     .permission("allow-real-debrid-sign-out")
+                    .permission("allow-steam-family")
+                    .permission("allow-steam-family-sign-in")
+                    .permission("allow-steam-family-games")
+                    .permission("allow-steam-family-sign-out")
                     .permission("allow-saves")
                     .permission("allow-turn-saves")
                     .permission("allow-back-up-saves")
@@ -543,6 +553,10 @@ pub fn run() {
             let version = app.package_info().version.to_string();
             let debrid = std::sync::Arc::new(real_debrid::RealDebrid::open(vault(), &version)?);
             app.manage(debrid.clone());
+            app.manage(steam_family::SteamFamily::open(
+                vault_named("steam-family"),
+                &version,
+            )?);
             let reading = app.handle().clone();
             let read_as = version.clone();
             tauri::async_runtime::spawn(async move {

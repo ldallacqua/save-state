@@ -633,6 +633,7 @@ export function MineEditor({
             <TagsField
               labelClassName={mineHeading}
               value={owned.tags}
+              family={owned.family === true && owned.copies.length === 0}
               onChange={(tags) => void update({ tags }, { tags })}
             />
             <div className="grid gap-2">

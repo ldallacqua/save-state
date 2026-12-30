@@ -359,6 +359,10 @@ export const apiOwnerGame = z
       }),
     ),
     tags: z.array(z.string()),
+    family: z
+      .literal(true)
+      .optional()
+      .describe('Your Steam family shares it: it is marked so while it has no copy'),
     versions: z.array(
       z.object({
         gameId: z.string().describe('For `mainVersion` in PATCH /entries/{id}'),

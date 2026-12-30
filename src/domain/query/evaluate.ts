@@ -204,6 +204,7 @@ export const buildIndex = (library: Library): LibraryIndex => {
     if (game.cover) add(lists.has, 'cover', 'cover', size, at)
     if (game.featured) add(lists.is, 'featured', 'featured', size, at)
     if (game.private) add(lists.is, 'private', 'private', size, at)
+    if (game.family) add(lists.is, 'family', 'family', size, at)
 
     for (const copy of game.copies) {
       copies.game[copyAt] = at

@@ -645,6 +645,8 @@ export const platformLinks = sqliteTable(
     secret: text(),
     /** Why its wishlist could not be read, apart from its games. Null when it was, or it has none. */
     wishlistProblem: text().$type<WishlistProblem>(),
+    /** When Save State for Windows last sent the family's games (ADR 015). Null until it does. */
+    familyReadAt: integer(),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.source] }),
@@ -755,6 +757,37 @@ export const wishlistItems = sqliteTable(
     check('wishlist_items_source', sql`${table.source} in (${oneOf(syncSources)})`),
     check('wishlist_items_state', sql`${table.state} in (${oneOf(wishStates)})`),
   ],
+)
+
+/**
+ * The games a Steam family shares with an account, as Save State for Windows last read them (ADR 015):
+ * the IGDB record each was matched to, and what a list to choose from shows of it. None is owned, and
+ * whose each one is was never sent. One the family drops is dropped here, and its mark goes with it.
+ */
+export const familyItems = sqliteTable(
+  'family_items',
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    source: text().$type<SyncSource>().notNull(),
+    /** The source's own id: a Steam app id. */
+    storeId: text().notNull(),
+    /** As the source names it. */
+    title: text().notNull(),
+    igdbId: integer(),
+    /** IGDB's, once matched: for the list, so opening it asks IGDB nothing. */
+    name: text(),
+    year: integer(),
+    cover: text(),
+    adult: integer({ mode: 'boolean' }).notNull().default(false),
+    /** When IGDB last had no game for it, so it is asked again only after a while. */
+    triedAt: integer(),
+    firstSeenAt: integer().notNull(),
+    /** The entry it was found to be, when that holds another version of the game. No foreign key: Undo. */
+    entryId: text(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.source, table.storeId] })],
 )
 
 /**

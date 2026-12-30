@@ -9,6 +9,8 @@ import { Tip } from '@/ui/tooltip'
 
 type TagInputProps = {
   id?: string
+  /** Tags that come and go by themselves: shown first, outlined, with nothing to take them away. */
+  fixed?: readonly string[]
   value: readonly string[]
   onChange: (tags: string[]) => void
   /** Tags already in use, most used first: offered as one is typed. */
@@ -38,6 +40,7 @@ const same = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivi
  */
 function TagInput({
   id,
+  fixed = [],
   value,
   onChange,
   suggestions = [],
@@ -139,6 +142,14 @@ function TagInput({
           disabled && 'pointer-events-none opacity-50',
         )}
       >
+        {fixed.map((tag) => (
+          <span
+            key={`fixed:${tag}`}
+            className="inline-flex h-7 max-w-full items-center rounded-full border border-line-strong px-2.5 text-sm"
+          >
+            <span className="truncate">{tag}</span>
+          </span>
+        ))}
         {value.map((tag) => (
           <span
             key={tag}
@@ -173,7 +184,7 @@ function TagInput({
           autoComplete="off"
           enterKeyHint="enter"
           disabled={disabled}
-          placeholder={value.length === 0 ? placeholder : undefined}
+          placeholder={value.length + fixed.length === 0 ? placeholder : undefined}
           value={text}
           onChange={(event) => {
             setText(event.target.value)

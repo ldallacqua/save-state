@@ -117,6 +117,24 @@ describe('GameDetail', () => {
     expect(screen.getAllByText('Read more')).toHaveLength(1)
   })
 
+  it('says a game is my Steam family’s first among its tags, apart from a tag I typed', () => {
+    const typed = [{ name: 'Steam family', slug: 'steam-family' }]
+    renderWithIntl(
+      <GameDetail
+        handle="sample"
+        game={game({ family: true })}
+        tags={typed}
+        platforms={platforms}
+        facts={facts()}
+      />,
+    )
+    const links = screen.getAllByRole('link', { name: 'Steam family' })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      expect.stringContaining(encodeURIComponent('is:family')),
+      expect.stringContaining(encodeURIComponent('tag:steam-family')),
+    ])
+  })
+
   it('cuts the hero’s summary only where About tells it whole', () => {
     const draw = (extra: Partial<GameFacts>) =>
       renderWithIntl(

@@ -238,6 +238,11 @@ export function MineSkeleton({ game, tags, platforms, level: Level }: MineSkelet
                 index={13}
                 className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-control border border-transparent p-1.5 pointer-coarse:min-h-11"
               >
+                {game.family ? (
+                  <span className="inline-flex h-7 max-w-full items-center px-2.5 text-sm">
+                    <span className="truncate">{library('family')}</span>
+                  </span>
+                ) : null}
                 {tags.map((tag) => (
                   <span
                     key={tag.slug}
@@ -250,6 +255,7 @@ export function MineSkeleton({ game, tags, platforms, level: Level }: MineSkelet
                 <span className="h-7 min-w-24 flex-1" />
               </Ghost>
               <p className="text-xs text-muted">{fields('tagsHint')}</p>
+              {game.family ? <p className="text-xs text-muted">{fields('familyHint')}</p> : null}
             </div>
 
             <div className="grid gap-2">

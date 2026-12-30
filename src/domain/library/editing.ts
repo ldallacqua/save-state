@@ -88,6 +88,8 @@ export type OwnerGame = {
   idle?: number
   copies: OwnedCopy[]
   tags: string[]
+  /** My Steam family shares it (ADR 015): marked so while I have no copy. */
+  family?: true
   versions: OwnedVersion[]
   /** Every platform it was released on, in any version, and any a copy is on. */
   platforms: PlatformLabel[]

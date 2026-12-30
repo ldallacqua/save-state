@@ -254,7 +254,7 @@
     "sync": {
       "eyebrow": "Steam e Nintendo",
       "title": "Traga seus jogos da Steam e do Switch com você.",
-      "body": "Entre pela Steam, e cada jogo que você tem lá chega à sua estante com as suas horas e conquistas. Sua lista de desejos da Steam vem junto. Conecte a Nintendo, e os jogos que você jogou num Switch ou num Switch 2 vêm também, assim que você disser se é cartucho ou download. As duas se mantêm em dia sozinhas, uma vez por dia, e um jogo que já está na sua estante ganha uma cópia, nunca uma segunda caixa. PlayStation e Xbox vêm a seguir.",
+      "body": "Entre pela Steam, e cada jogo que você tem lá chega à sua estante com as suas horas e conquistas. Sua lista de desejos da Steam vem junto. Com o Save State para Windows, você também adiciona os jogos que quiser entre os que sua família Steam compartilha. Conecte a Nintendo, e os jogos que você jogou num Switch ou num Switch 2 vêm também, assim que você disser se é cartucho ou download. As duas se mantêm em dia sozinhas, uma vez por dia, e um jogo que já está na sua estante ganha uma cópia, nunca uma segunda caixa. PlayStation e Xbox vêm a seguir.",
       "organize": "Os jogos novos esperam, a definir, numa página onde você dá a nota e diz em que pé está cada um, um toque por vez ou vários de uma vez.",
       "card": "Steam e Nintendo, sincronizando",
       "where": "PC · Steam",
@@ -422,7 +422,7 @@
       },
       "sync": {
         "q": "Dá para trazer os jogos que eu já tenho?",
-        "a": "Da Steam e da Nintendo, sim: conecte as duas logo depois de criar sua estante, ou mais tarde, em Configurações. Cada jogo que você tem na Steam chega à sua estante com as horas e as conquistas, e sua lista de desejos da Steam vem junto, já com esse status; da Nintendo, cada jogo que você jogou num Switch ou num Switch 2, assim que você disser se cada um é um cartucho ou um download. As duas sincronizam de novo uma vez por dia. Os jogos novos chegam a definir, e uma página deixa você dar a nota e um status a cada um, e corrigir um jogo reconhecido errado. PlayStation e Xbox vêm a seguir. Até lá, cole uma lista de títulos, um por linha."
+        "a": "Da Steam e da Nintendo, sim: conecte as duas logo depois de criar sua estante, ou mais tarde, em Configurações. Cada jogo que você tem na Steam chega à sua estante com as horas e as conquistas, e sua lista de desejos da Steam vem junto, já com esse status; da Nintendo, cada jogo que você jogou num Switch ou num Switch 2, assim que você disser se cada um é um cartucho ou um download. As duas sincronizam de novo uma vez por dia. Com o Save State para Windows, você também adiciona os jogos que quiser entre os que sua família Steam compartilha. Os jogos novos chegam a definir, e uma página deixa você dar a nota e um status a cada um, e corrigir um jogo reconhecido errado. PlayStation e Xbox vêm a seguir. Até lá, cole uma lista de títulos, um por linha."
       },
       "duel": {
         "q": "O Save State me ajuda a escolher o que jogar agora?",
@@ -664,7 +664,8 @@
         "platforms": "as plataformas em que está, no pé da capa quando você passa o mouse sobre ela ou chega nela com Tab; numa tela de toque, abra o jogo para vê-las",
         "unsorted": "uma caixa de entrada: veio de uma sincronização e ainda não tem lugar"
       }
-    }
+    },
+    "family": "Família Steam"
   },
   "Beside": {
     "hide": "Esconder lista",
@@ -1261,7 +1262,7 @@
       "added": "Adicionado em",
       "tag": "Tag",
       "has": "Tem",
-      "is": "Destaque",
+      "is": "Marcado como",
       "genre": "Gênero",
       "theme": "Tema",
       "age": "Classificação etária",
@@ -1297,7 +1298,8 @@
       },
       "is": {
         "featured": "Em destaque",
-        "private": "Privado"
+        "private": "Privado",
+        "family": "Família Steam"
       },
       "family": {
         "playstation": "Qualquer PlayStation",
@@ -1807,7 +1809,7 @@
   "Placing": {
     "metaTitle": "Organize seus jogos",
     "title": "Organize seus jogos",
-    "intro": "Os jogos que uma sincronização trouxe para a sua estante esperam aqui até você dizer em que pé está cada um.",
+    "intro": "Os jogos novos das suas plataformas esperam aqui até você dizer em que pé está cada um.",
     "tabs": {
       "label": "O que organizar",
       "unsorted": "A definir",
@@ -2143,7 +2145,35 @@
     "lastSeen": "Listado pela última vez {date}",
     "added": "Na sua estante como {title}.",
     "failed": "Isso não funcionou. Tente de novo.",
-    "tooMany": "É muita coisa de uma vez. O resto entra na próxima sincronização."
+    "tooMany": "É muita coisa de uma vez. O resto entra na próxima sincronização.",
+    "family": {
+      "title": "Família Steam",
+      "offer": "Está numa família Steam? O Save State para Windows também traz os jogos dela.",
+      "onShelf": "{count, plural, =0 {Nenhum jogo da família Steam na sua estante ainda} one {# jogo da família Steam na sua estante} other {# jogos da família Steam na sua estante}}",
+      "toChoose": "{count, plural, =0 {# para escolher} one {# para escolher} other {# para escolher}}",
+      "allHere": "Todos os jogos da família que o Save State encontrou estão na sua estante.",
+      "nothing": "Nenhum jogo de família Steam para adicionar.",
+      "read": "Lidos {when} pelo Save State para Windows",
+      "choose": "Escolher jogos",
+      "pickTitle": "Escolha os jogos da família",
+      "pickHelp": "O que você adicionar vai para a estante como A definir, com a tag Família Steam. Não conta como jogo seu.",
+      "keys": "As setas percorrem a lista, e Espaço seleciona um jogo.",
+      "list": "Jogos da família",
+      "search": "Buscar nestes jogos",
+      "matching": "{count, plural, =0 {Nenhum jogo encontrado} one {# jogo encontrado} other {# jogos encontrados}}",
+      "noneFound": "Nenhum jogo da família aqui bate com “{search}”.",
+      "unfound": "{count, plural, =0 {# jogos da família não foram encontrados no IGDB, então não dá para adicioná-los.} one {# jogo da família não foi encontrado no IGDB, então não dá para adicioná-lo.} other {# jogos da família não foram encontrados no IGDB, então não dá para adicioná-los.}}",
+      "finding": "Encontrando os jogos da família no IGDB: {done} de {total}…",
+      "added": "{count, plural, =0 {# jogos da família adicionados. Eles esperam em A definir.} one {# jogo da família adicionado. Ele espera em A definir.} other {# jogos da família adicionados. Eles esperam em A definir.}}",
+      "notAdded": "{count, plural, =0 {# não puderam ser adicionados.} one {# não pôde ser adicionado.} other {# não puderam ser adicionados.}}",
+      "stillChosen": "{count, plural, =0 {Continuam selecionados: escolha jogos para tentar de novo.} one {Continua selecionado: escolha jogos para tentar de novo.} other {Continuam selecionados: escolha jogos para tentar de novo.}}",
+      "stillOn": "{count, plural, =0 {# ainda estão nela. Desfaça de novo para tirá-los.} one {# ainda está nela. Desfaça de novo para tirá-lo.} other {# ainda estão nela. Desfaça de novo para tirá-los.}}",
+      "clear": "Limpar",
+      "hiddenHere": "{count, plural, =0 {# jogos adultos estão escondidos neste aparelho.} one {# jogo adulto está escondido neste aparelho.} other {# jogos adultos estão escondidos neste aparelho.}}",
+      "tooMany": "É muita coisa de uma vez. Tente o resto daqui a uma hora.",
+      "progressLabel": "Jogos da família Steam",
+      "disconnect": "A tag Família Steam sai dos jogos que a têm."
+    }
   },
   "Privacy": {
     "metaTitle": "Privacidade",
@@ -2166,7 +2196,7 @@
       },
       "steam": {
         "title": "Steam",
-        "body": "Se você conectar a Steam, o Save State guarda o id e o nome da sua conta Steam e os jogos que a Steam lista para ela, com as horas jogadas, quando cada um foi jogado pela última vez e o que a loja da Steam diz que cada um é (um jogo, uma demo, um programa). Também guarda quais jogos estão na sua lista de desejos da Steam. Dos jogos que você tem, guarda as conquistas como a Steam as lista, quais você desbloqueou e quando, e quantos jogadores da Steam desbloquearam cada uma; as imagens delas são mostradas dos próprios servidores da Steam. Ele os lê quando você conecta a Steam ou aperta Sincronizar agora, e uma vez por dia enquanto a sincronização diária está ligada. Sua senha da Steam nunca chega a ele. Desconectar a Steam apaga o que ela listou; os jogos que ela pôs na sua estante e na sua lista de desejos ficam, como seus, com as conquistas como foram lidas por último. Conectar outra conta Steam apaga essas."
+        "body": "Se você conectar a Steam, o Save State guarda o id e o nome da sua conta Steam e os jogos que a Steam lista para ela, com as horas jogadas, quando cada um foi jogado pela última vez e o que a loja da Steam diz que cada um é (um jogo, uma demo, um programa). Também guarda quais jogos estão na sua lista de desejos da Steam. Dos jogos que você tem, guarda as conquistas como a Steam as lista, quais você desbloqueou e quando, e quantos jogadores da Steam desbloquearam cada uma; as imagens delas são mostradas dos próprios servidores da Steam. Ele os lê quando você conecta a Steam ou aperta Sincronizar agora, e uma vez por dia enquanto a sincronização diária está ligada. Sua senha da Steam nunca chega a ele. Desconectar a Steam apaga o que ela listou; os jogos que ela pôs na sua estante e na sua lista de desejos ficam, como seus, com as conquistas como foram lidas por último. Conectar outra conta Steam apaga essas. Se você trouxer os jogos da sua família Steam, o Save State para Windows guarda esse acesso no seu computador, criptografado pelo Windows, e envia só a lista de jogos: o id na Steam e o nome de cada um. Não envia de quem é cada jogo."
       },
       "nintendo": {
         "title": "Nintendo",
@@ -2482,7 +2512,8 @@
     "previousMonth": "Mês anterior",
     "nextMonth": "Próximo mês",
     "clearDay": "Limpar",
-    "choose": "Escolha…"
+    "choose": "Escolha…",
+    "familyHint": "“Família Steam” entra e sai sozinha: fica aqui enquanto sua família Steam compartilha este jogo e você não tem uma cópia."
   },
   "Consent": {
     "metaTitle": "Deixar um assistente entrar",

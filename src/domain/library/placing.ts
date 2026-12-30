@@ -35,6 +35,8 @@ export type UnsortedGame = {
   minutes: number
   /** The platforms of its copies, the shown one first. */
   platforms: number[]
+  /** A Steam family's, with no copy of mine (ADR 015). */
+  family?: true
   played: PlayedOn[]
   /** IGDB's theme Erotic, or the ESRB's Adults Only: left out on a device that hides them (spec 3.13). */
   adult?: true

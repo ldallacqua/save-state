@@ -23,7 +23,7 @@ export type ShowcaseGame = {
 export const showcaseOf = (library: Library, count: number): ShowcaseGame[] => {
   const platforms = new Map(library.names.platform.map((platform) => [platform.id, platform]))
   return library.games
-    .filter((game) => game.cover && !game.adult && game.status !== 'wishlist')
+    .filter((game) => game.cover && !game.adult && !game.family && game.status !== 'wishlist')
     .toSorted(
       (a, b) =>
         b.minutes - a.minutes ||

@@ -18,12 +18,14 @@ import {
   type StoreKindOf,
 } from '@/domain/sync/items'
 import { runDaily, type DailyLink } from '@/domain/sync/daily'
+import { FAMILY_AT_ONCE, MAX_FAMILY_GAMES } from '@/domain/sync/family'
 import { chooseByStoreId } from '@/domain/sync/ladder'
 import {
   itemLists,
   type ItemList,
   type ItemMatch,
   type ItemView,
+  type LinkView,
   type SyncStep,
 } from '@/domain/sync/link'
 import type { WishedApp } from '@/domain/sync/steam'
@@ -43,6 +45,7 @@ import {
   addFromSource,
   addStored,
   addStoredFromSource,
+  bumpVersion,
   feedCopies,
   LibraryError,
   readLinkedMembers,
@@ -54,6 +57,7 @@ import {
 import { spend, TooManyError } from '@/server/services/fair-use'
 import { forAccount } from '@/server/services/for-account'
 import { createRecords, type Records, type RecordsDeps } from '@/server/services/igdb-records'
+import { createFamily } from '@/server/services/sync-family'
 import { askSteamAfterAdding } from '@/server/services/steam-pages'
 import {
   confirmItems,
@@ -833,7 +837,7 @@ const forLibrary = (
       await noteSynced(db, libraryId, source, now)
     }
     return {
-      link: await viewOf(db, await linkOf(source), own),
+      link: await shown(await linkOf(source)),
       added: recognized.added + fromSteam.added + fromIgdb.added,
       wishlisted: wishes.added,
       bought: recognized.bought + fromSteam.bought + fromIgdb.bought + settled,
@@ -1021,10 +1025,18 @@ const forLibrary = (
     return step(source, allow ? { allow } : {}, now)
   }
 
-  const links = async () =>
-    Promise.all((await readLinks(db, libraryId)).map((link) => viewOf(db, link, own)))
+  const family = createFamily({ db, api, records, libraryId, own, byTitles, linkOf })
 
-  return { step, games: someGames, list, answer, confirmMany, links, linkOf }
+  /** A link as the page shows it, with its family's games once the app has read them. */
+  const shown = async (link: Link): Promise<LinkView> => {
+    const view = await viewOf(db, link, own)
+    const shared = link.familyReadAt === null ? undefined : await family.view()
+    return shared ? { ...view, family: shared } : view
+  }
+
+  const links = async () => Promise.all((await readLinks(db, libraryId)).map(shown))
+
+  return { step, games: someGames, list, answer, confirmMany, links, linkOf, shown, family }
 }
 
 export type Answer =
@@ -1207,6 +1219,53 @@ export const confirmManyMine = (source: unknown, body: unknown) => {
   )
 }
 
+const steamApp = z
+  .string()
+  .regex(/^[1-9][0-9]{0,9}$/)
+  .refine((app) => Number(app) < 2 ** 32)
+
+const familyShape = z.union([
+  /** The list as Save State for Windows just read it, for one Steam account. */
+  z.object({
+    account: z.string().regex(/^[0-9]{17}$/),
+    games: z
+      .array(z.object({ app: steamApp, name: z.string().trim().max(300) }))
+      .max(MAX_FAMILY_GAMES),
+  }),
+  /** Another step of matching the list kept. */
+  z.strictObject({}),
+])
+
+/** The family's list kept (ADR 015), or one step of matching it. */
+export const familyMine = (source: unknown, body: unknown) => {
+  const parsed = familyShape.safeParse(body)
+  if (ready(source) !== 'steam' || !parsed.success) return invalid()
+  return forAccount(async (account) => {
+    const { family } = syncFor(account.id, account)
+    if (!('games' in parsed.data)) return family.match(() => spend(account, 'match'))
+    await spend(account, 'read')
+    return family.record(parsed.data.account, parsed.data.games)
+  }, true)
+}
+
+export const listFamilyMine = (source: unknown) => {
+  if (ready(source) !== 'steam') return invalid()
+  return forAccount((account) => syncFor(account.id, account).family.choices())
+}
+
+const chosenShape = z.object({ apps: z.array(steamApp).min(1).max(FAMILY_AT_ONCE) })
+
+/** Games chosen from the family's list, onto the shelf. */
+export const addFamilyMine = (source: unknown, body: unknown) => {
+  const parsed = chosenShape.safeParse(body)
+  if (ready(source) !== 'steam' || !parsed.success) return invalid()
+  return forAccount(async (account) => {
+    const put = await syncFor(account.id, account).family.add(parsed.data.apps, allowance(account))
+    if (put.added > 0) askSteamAfterAdding()
+    return put
+  }, true)
+}
+
 export const setMyDaily = (source: unknown, body: unknown) => {
   const which = ready(source)
   const parsed = z.object({ daily: z.boolean() }).safeParse(body)
@@ -1215,17 +1274,20 @@ export const setMyDaily = (source: unknown, body: unknown) => {
     const sync = syncFor(account.id, account)
     await sync.linkOf(which)
     await setDaily(database(), account.id, which, parsed.data.daily)
-    return viewOf(database(), await sync.linkOf(which), account)
+    return sync.shown(await sync.linkOf(which))
   }, true)
 }
 
 export const unlinkMine = (source: unknown) => {
   const which = sourceParam.safeParse(source)
   if (!which.success) return invalid()
-  return forAccount(
-    (account) => forgetLink(database(), account.id, which.data).then(() => true),
-    true,
-  )
+  return forAccount(async (account) => {
+    // Its family's marks go with the link (ADR 015), so the library's file is made again.
+    const marked = (await readLink(database(), account.id, which.data))?.familyReadAt
+    await forgetLink(database(), account.id, which.data)
+    if (marked) await bumpVersion(database(), account.id)
+    return true
+  }, true)
 }
 
 /** Links the daily sync looks at in one run. */

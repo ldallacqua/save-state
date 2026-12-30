@@ -5,13 +5,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { TagInput } from './tag-input'
 
-function Tags({ start = [] as string[], suggestions = [] as string[] }) {
+function Tags({ start = [] as string[], suggestions = [] as string[], fixed = [] as string[] }) {
   const [tags, setTags] = useState(start)
   return (
     <>
       <label htmlFor="tags">Tags</label>
       <TagInput
         id="tags"
+        fixed={fixed}
         value={tags}
         onChange={setTags}
         suggestions={suggestions}
@@ -42,6 +43,16 @@ describe('TagInput', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove rpg' }))
     expect(tags()).toBe('co-op')
     expect(field()).toHaveFocus()
+  })
+
+  it('shows a fixed tag first, which nothing here takes away', async () => {
+    render(<Tags fixed={['Steam family']} start={['rpg']} />)
+    expect(screen.getByText('Steam family')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove Steam family' })).not.toBeInTheDocument()
+    await userEvent.click(field())
+    await userEvent.keyboard('{Backspace}{Backspace}{Backspace}')
+    expect(tags()).toBe('')
+    expect(screen.getByText('Steam family')).toBeInTheDocument()
   })
 
   it('splits a pasted list at its commas', async () => {

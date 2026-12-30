@@ -128,6 +128,7 @@ const silksong = testGame('Hollow Knight: Silksong', {
   addedOn: '2025-01-03',
   platforms: [130, 6, 14],
   wanted: [130],
+  family: true,
 })
 const halo = testGame('Halo: Reach', {
   ...ownedOn(11),
@@ -246,6 +247,7 @@ describe('each filter on its own (spec 5.1)', () => {
     expect(matching('-has:cover')).toEqual([SILKSONG])
     expect(matching('is:featured')).toEqual([ZELDA])
     expect(matching('is:private')).toEqual([RE4])
+    expect(matching('is:family')).toEqual([SILKSONG])
   })
 
   it('genre, theme, mode and perspective, in short words or IGDB’s', () => {

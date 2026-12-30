@@ -29,6 +29,7 @@ export const apiUnsorted = z.object({
       addedOn: z.iso.date(),
       minutes: z.int().min(0),
       platforms: z.array(z.int()),
+      family: z.literal(true).optional(),
       played: z.array(
         z.object({
           source: z.enum(syncSources),

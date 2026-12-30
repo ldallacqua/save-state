@@ -1058,6 +1058,16 @@ owners do not allow, beyond Valve's own sign-in button.
      is left as it is, whatever its status. A DLC, a demo or software on it is left out, and so, without a
      word, is a game neither IGDB nor our catalog has: it is looked for again each week. The card
      counts them: "12 games on your wishlist from Steam".
+   - **The Steam family's games** (29 Dec 2026, [ADR 015](adr/015-steam-family-library.md)) are not part of a
+     sync: Steam gives them only to a person signed in, so Save State for Windows reads them. The Steam card has a
+     part for them. **Sign in to Steam** opens Steam's own page in a window; the sign-in stays on that computer,
+     encrypted by Windows, and only the list of games is sent. **Choose games** then lists the ones not on my shelf,
+     to search and tick, none ticked at first; it works in a browser too, once the app has read the list. What I add
+     is **Unsorted**, with no copy, so it is not owned, and wears the tag **Steam family** (7.1), with one Undo for all
+     of them, which stays in the card. A page left while they are added stops nothing: a notice says how it went, with the
+     same Undo. The app reads the list again when I ask, and by itself when this page is open and the last reading is over
+     a day old. **Sign out on this computer** deletes the sign-in and keeps the list. The card says how many are on
+     my shelf, how many are left to choose, and when it was read.
 3. **What IGDB has nothing for** is read from Steam's store and put on the shelf as a game of
    its own (4.2a), once a game is all Steam says it is. **What is left** (no store page, not a
    game) waits under "2 games need you": **Find it** (IGDB searched by the title, which I can
@@ -1091,6 +1101,8 @@ owners do not allow, beyond Valve's own sign-in button.
 | --- | --- |
 | Steam's game details are private | "Steam is not showing your games", with a link to where to change it |
 | Steam's wishlist is private, or does not answer | The owned games sync all the same; the card says so of the wishlist alone, with the same link when it is private |
+| Steam does not answer about the family, or ended the sign-in | Said there; no game loses its tag. Only a whole list, or Steam saying the account is in no family, takes a tag off |
+| Steam's window is closed, or another account signs in there | Said there; nothing is read or kept |
 | Steam keeps the achievements private | "Steam keeps your achievements private", with the same link; no game is shown as having none unlocked |
 | Steam keeps one game's achievements from Save State (a game no longer owned) | That game is read as none unlocked, as Steam counts it; the others are read, and nothing says the account is private |
 | Steam keeps a game's own list from Save State for its content (adult games, some mature ones) | Its unlocks are read from Steam's count of them, each "Unlocked, day not known": Steam gives no days there |
@@ -1105,6 +1117,8 @@ owners do not allow, beyond Valve's own sign-in button.
 - A game already on the shelf gains a copy, never a second entry, and keeps its status, unless that
   was Wishlist: then it is unsorted.
 - A game on the Steam wishlist is on mine after a sync, and a private wishlist stops nothing else.
+- A family game goes on the shelf only when I choose it, wears **Steam family** with no copy, and loses the tag when I
+  buy it or the family stops sharing it. Nothing of the Steam sign-in reaches a page or the server.
 - A game I removed is not put back by the next sync.
 - Steam's hours never overwrite or add to the hours I typed.
 - The sign-in links nothing for an answer the browser did not ask for, or one used before.
@@ -1307,8 +1321,8 @@ The page:
      your hours"; "Added by title for now"). A platform already linked ticks its place.
   2. **Bring your games in:** the platform cards of 4.4 for the places chosen (Steam for a PC,
      Nintendo for a Switch; both when neither is chosen; a linked one always), working as in
-     Settings, and **Add games by title**, which opens the Add dialog itself (4.1, 4.2) on its
-     search or its pasted list. It leads, as the primary action, when every place chosen is one
+     Settings, but that a Steam family's list is read again here only when asked, and **Add games
+     by title**, which opens the Add dialog itself (4.1, 4.2) on its search or its pasted list. It leads, as the primary action, when every place chosen is one
      no sync reaches. Done once the shelf has a game and no platform waits for an answer.
   3. **Make it yours:** the lights (the theme picker) and the colors (the colorway picker of 9),
      this device's, changing the page as they are picked. Done once passed.
@@ -1432,7 +1446,7 @@ word (`genre:racing`). Keywords, franchises, series and companies are names, and
 | Playtime | `hours` | Range |
 | Tag | `tag` | List |
 | Has | `has` | `notes`, `rating`, `playtime`, `cover` |
-| Featured | `is` | `featured` |
+| Marked as | `is` | `featured`; `family`, a game my Steam family shares and I have no copy of (4.4) |
 
 Franchise and series are two different lists in IGDB (Tomb Raider is a franchise; "Tomb Raider:
 Survivor" is a series), so they are two filters.
@@ -1587,7 +1601,7 @@ whole move takes at most 600ms. Under reduced motion it is a 150ms crossfade.
 | **Hero** | The cover, large, over the game's key art dimmed behind it: Steam's library hero first. No key art: a screenshot. No screenshot: the cover's own colors. |
 | **Heading** | Title, year, developer |
 | **Stores** | Where it is sold, with a link to its page there (section 7.9) |
-| **Mine** | Status, my rating, platforms owned with format, playtime, date added, date completed, tags, notes |
+| **Mine** | Status, my rating, platforms owned with format, playtime, date added, date completed, tags, notes. A game my Steam family shares and I have no copy of wears **Steam family** first among the tags; it comes and goes by itself (4.4) |
 | **Scores** | What others think of it, a place to a column: IGDB, Steam, and people on Save State (section 7.11) |
 | **About** | The long description of its page on Steam's store, its headings, lists, pictures and clips drawn by Save State; without one, Steam's short description or IGDB's summary, and IGDB's storyline, in their paragraphs. A long one shows its first paragraph and about a screen's worth, and the rest behind **Read more**, opened in place |
 | **Videos and screenshots** | Immediately after Scores, a large 16:9 selected frame with thumbnails beneath, ahead of About. Named gameplay comes first; at most two videos precede the screenshots, with the remaining videos after them. A thumbnail selects in place; pressing the large screenshot opens the full-screen viewer (arrow keys, swipe, pinch to zoom). Videos play inline from YouTube with its controls; public video posters are fetched through Save State's image service. Thumbnails carry no words, as on Steam's store page: a video's is marked by a play icon, and its name, numbered to tell similarly named trailers apart, is on its poster on the stage; a screenshot shows no name, its number is for screen readers alone (the owner's call, 11 Nov 2026) |
@@ -1727,6 +1741,9 @@ the versions, and archiving or removing.
   New copy) is Archivo semibold; the words beside a switch are an option's, in Archivo. Forms elsewhere,
   as Add a game's, keep a form's labels. In Portuguese my notes are **Anotações**, as Scores are Notas on
   the same page, and tags are **Tags** everywhere, as a visitor and the filters already said.
+- **Steam family** stands first in Tags, outlined and with nothing to remove it, while my Steam family shares the
+  game and I have no copy (4.4); a line under the field says so. The list says it in place of the platforms, and so
+  does Organize.
 
 - **Status** changes take effect on the shelf at once: the box changes posture.
 - **Completed** sets the completion date to the day a linked platform (Steam, Nintendo, any
