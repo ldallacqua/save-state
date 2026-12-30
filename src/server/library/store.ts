@@ -2,7 +2,7 @@ import 'server-only'
 
 import { randomBytes, randomUUID } from 'node:crypto'
 
-import { and, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNull, sql, or } from 'drizzle-orm'
 
 import { isAchievementProvider, setIdOf } from '@/domain/achievements/achievements'
 import type { Palette } from '@/domain/color/palette'
@@ -45,6 +45,7 @@ import {
   entries,
   entryTags,
   entryVersions,
+  familyItems,
   games,
   libraries,
   platforms,
@@ -1637,6 +1638,24 @@ export const rematchEntry = (
             ),
           )
       }
+
+      const taken = primary
+        ? await tx
+            .select({ igdbId: games.igdbId, steamAppId: games.steamAppId })
+            .from(games)
+            .where(eq(games.id, primary.gameId))
+        : []
+      // A Steam family's game taken for the wrong one is remembered as the right one (ADR 015).
+      const [was] = taken
+      const named = [
+        eq(familyItems.entryId, entryId),
+        ...(was && was.igdbId !== null ? [eq(familyItems.igdbId, was.igdbId)] : []),
+        ...(was && was.steamAppId !== null ? [eq(familyItems.storeId, was.steamAppId)] : []),
+      ]
+      await tx
+        .update(familyItems)
+        .set({ igdbId: record.data.igdbId, entryId: null, name: null, year: null, cover: null })
+        .where(and(eq(familyItems.userId, libraryId), or(...named)))
 
       if (!into) {
         // The record it was taken for steps out; the one I said it is takes its place.

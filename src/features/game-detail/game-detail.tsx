@@ -350,13 +350,17 @@ export function GameDetail({
           ) : null}
           <Row label={t('added')}>{day(game.addedOn)}</Row>
           {game.completedOn ? <Row label={t('completed')}>{day(game.completedOn)}</Row> : null}
-          {tags.length > 0 ? (
+          {tags.length > 0 || game.family ? (
             <Row label={t('tags')}>
               <ul className="flex flex-wrap gap-1.5">
-                {tags.map((tag) => (
-                  <li key={tag.slug}>
-                    <FilterLink handle={handle} filter={`tag:${tag.slug}`}>
-                      {tag.name}
+                {[
+                  // First, and never a typed tag's address (ADR 015): it comes and goes by itself.
+                  ...(game.family ? [['is:family', library('family')] as const] : []),
+                  ...tags.map((tag) => [`tag:${tag.slug}`, tag.name] as const),
+                ].map(([filter, name]) => (
+                  <li key={filter}>
+                    <FilterLink handle={handle} filter={filter}>
+                      {name}
                     </FilterLink>
                   </li>
                 ))}

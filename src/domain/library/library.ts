@@ -86,6 +86,8 @@ export type LibraryGame = {
   wantedStores?: StoreName[]
   /** Only its own account sees it (spec 11.1); in its own browser's file only. */
   private?: true
+  /** A Steam family shares it, and I have no copy (ADR 015). */
+  family?: true
   /** IGDB's theme Erotic, or the ESRB's Adults Only: hidden while a device asks (spec 3.13). */
   adult?: true
   /** What each board that rates games says of it, as words in `ageWords` (spec 5.1); absent when none. */

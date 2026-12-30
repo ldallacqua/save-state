@@ -166,6 +166,8 @@ function useTagSuggestions(): string[] {
 
 type TagsFieldProps = {
   value: readonly string[]
+  /** My Steam family's game (ADR 015): its tag stands first, and is not mine to take away. */
+  family?: boolean
   onChange: (tags: string[]) => void
   disabled?: boolean
   /** The label's look, where a page writes its labels its own way, as "Mine" does. */
@@ -174,11 +176,13 @@ type TagsFieldProps = {
 
 export function TagsField({
   value,
+  family = false,
   onChange,
   disabled,
   labelClassName = 'text-sm font-medium',
 }: TagsFieldProps) {
   const t = useTranslations('Fields')
+  const library = useTranslations('Library')
   const id = useId()
   const suggestions = useTagSuggestions()
   return (
@@ -188,6 +192,7 @@ export function TagsField({
       </label>
       <TagInput
         id={id}
+        fixed={family ? [library('family')] : []}
         value={value}
         onChange={onChange}
         suggestions={suggestions}
@@ -196,12 +201,17 @@ export function TagsField({
           remove: (tag) => t('removeTag', { tag }),
           suggestions: t('tagSuggestions'),
         }}
-        aria-describedby={`${id}-hint`}
+        aria-describedby={family ? `${id}-hint ${id}-family` : `${id}-hint`}
         disabled={disabled}
       />
       <p id={`${id}-hint`} className="text-xs text-muted">
         {t('tagsHint')}
       </p>
+      {family ? (
+        <p id={`${id}-family`} className="text-xs text-muted">
+          {t('familyHint')}
+        </p>
+      ) : null}
     </div>
   )
 }

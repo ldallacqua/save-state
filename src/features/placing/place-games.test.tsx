@@ -334,6 +334,17 @@ describe('PlaceGames', () => {
     expect(bar().getByRole('button', { name: 'Dropped' })).toBeInTheDocument()
   })
 
+  it('says a game is my Steam family’s where its platforms would stand', async () => {
+    placing = {
+      ...PLACING,
+      games: [...PLACING.games, game('ori', 'Ori', 0, { platforms: [], family: true })],
+    }
+    renderWithIntl(<PlaceGames />)
+    await screen.findByRole('list', { name: 'Unsorted games' })
+    expect(within(rowOf('Ori')).getByText('Steam family')).toBeInTheDocument()
+    expect(within(rowOf('Hades')).queryByText('Steam family')).toBeNull()
+  })
+
   it('keeps a game I only rated, and saves the rating', async () => {
     const user = userEvent.setup()
     renderWithIntl(<PlaceGames />)

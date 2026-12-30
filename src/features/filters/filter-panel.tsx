@@ -50,8 +50,8 @@ const MINE: readonly FilterKey[] = [
   'completed',
   'added',
   'tag',
-  'has',
   'is',
+  'has',
 ]
 const IGDB: readonly FilterKey[] = [
   'genre',

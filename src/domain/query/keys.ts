@@ -72,14 +72,14 @@ export const mineKeys: readonly FilterKey[] = [
   'completed',
   'added',
   'tag',
-  'has',
   'is',
+  'has',
 ]
 
 export const hasValues = ['notes', 'rating', 'playtime', 'cover'] as const
 export type HasValue = (typeof hasValues)[number]
 
-export const isValues = ['featured', 'private'] as const
+export const isValues = ['featured', 'private', 'family'] as const
 
 /**
  * The keys whose values are a fixed list Shelf itself defines. Any other

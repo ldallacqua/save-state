@@ -125,8 +125,9 @@ own goes to unsorted, because owning it is what ends the wish (spec 7.5).
 **Steam's wishlist** is read after the games, by app id. Its items are kept apart from `source_items`, in
 `wishlist_items`: they are not owned, feed no copy and carry no hours. A private wishlist answers with an
 empty body and `x-eresult: 15`, an empty one with `x-eresult: 1`, so the header tells them apart; a list that
-could not be read changes nothing. **Steam's family library is not read:** `IFamilyGroupsService` answers 401
-to our key, as it wants the person's own signed-in Steam session, which Save State never holds.
+could not be read changes nothing. **Steam's family library is not read by a sync:** `IFamilyGroupsService` answers 401
+to our key, as it wants the person's own signed-in Steam session, which the server never holds. Save State for
+Windows reads it on the person's computer ([ADR 015](015-steam-family-library.md)).
 
 **Never:** change any other status, rating, notes, tags or dates I set; delete a copy or an entry (a game
 no longer reported is marked "not seen in Steam since 2 May" for me to decide); match below the

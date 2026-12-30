@@ -21,7 +21,14 @@ import type { Evidence } from '@/domain/sync/sources'
 import type { WishedApp } from '@/domain/sync/steam'
 import type { WishlistProblem, WishlistView, WishState } from '@/domain/sync/wishlist'
 import type { Db, Executor } from '@/server/db/client'
-import { copies, entries, platformLinks, sourceItems, wishlistItems } from '@/server/db/schema'
+import {
+  copies,
+  entries,
+  familyItems,
+  platformLinks,
+  sourceItems,
+  wishlistItems,
+} from '@/server/db/schema'
 import {
   countAchievements,
   forgetOtherProgress,
@@ -48,6 +55,9 @@ const ofLink = (userId: string, source: SyncSource) =>
 
 const ofSource = (userId: string, source: SyncSource) =>
   and(eq(sourceItems.userId, userId), eq(sourceItems.source, source))
+
+const ofFamily = (userId: string, source: SyncSource) =>
+  and(eq(familyItems.userId, userId), eq(familyItems.source, source))
 
 const ofWishlist = (userId: string, source: SyncSource) =>
   and(eq(wishlistItems.userId, userId), eq(wishlistItems.source, source))
@@ -99,13 +109,14 @@ export const saveLink = async (
         set: {
           ...signIn,
           linkedAt: now,
-          ...(another ? { readAt: null, syncedAt: null } : {}),
+          ...(another ? { readAt: null, syncedAt: null, familyReadAt: null } : {}),
         },
       }),
     ...(another
       ? [
           db.delete(sourceItems).where(ofSource(userId, source)),
           db.delete(wishlistItems).where(ofWishlist(userId, source)),
+          db.delete(familyItems).where(ofFamily(userId, source)),
         ]
       : []),
     ...(isAchievementProvider(source) ? [forgetOtherProgress(db, userId, source, externalId)] : []),
@@ -117,6 +128,7 @@ export const forgetLink = (db: Db, userId: string, source: SyncSource) =>
   db.batch([
     db.delete(sourceItems).where(ofSource(userId, source)),
     db.delete(wishlistItems).where(ofWishlist(userId, source)),
+    db.delete(familyItems).where(ofFamily(userId, source)),
     db.delete(platformLinks).where(ofLink(userId, source)),
   ])
 

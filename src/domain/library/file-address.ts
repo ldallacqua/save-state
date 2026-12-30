@@ -6,8 +6,9 @@
  * `SNAPSHOT_FORMAT` instead would make a page still open from before refuse the new file.
  *
  * 2: IGDB's cover for a row's thumbnail (`smallCover`), 11 Nov 2026.
+ * 3: a Steam family's mark on a game (`family`, ADR 015), 29 Dec 2026.
  */
-export const LIBRARY_FILE_REVISION = 2
+export const LIBRARY_FILE_REVISION = 3
 
 /** Where a public library's file lives for a version. The address changes when the library does. */
 export const libraryFilePath = (key: string, version: number): string =>

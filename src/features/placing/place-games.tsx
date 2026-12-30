@@ -297,6 +297,7 @@ function Row({
       {/* As tall without its link, so a status given does not move the rows below under the pointer. */}
       <div className={cn(ROW.known, 'items-baseline')}>
         {shorts.length > 0 ? <p className="text-muted">{shorts.join(' · ')}</p> : null}
+        {game.family ? <p className="text-muted">{library('family')}</p> : null}
         <Played game={game} />
         {/* A game the sync took for the wrong one, while it still waits: given a status, it is placed. */}
         {given ? null : (

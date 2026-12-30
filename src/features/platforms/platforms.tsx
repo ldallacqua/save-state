@@ -2,13 +2,16 @@
 
 import { ExternalLinkIcon, InboxIcon, RefreshCwIcon, UnlinkIcon } from 'lucide-react'
 import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl'
+import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import type { AchievementCounts } from '@/domain/achievements/achievements'
 import type { Answer } from '@/domain/library/adding'
 import type { SyncSource } from '@/domain/library/values'
+import type { FamilyView } from '@/domain/sync/family'
 import type { LinkPage, LinkView, SyncStep } from '@/domain/sync/link'
 import { STEAM_PRIVACY_SETTINGS } from '@/domain/sync/steam'
+import { call, inDesktopApp } from '@/features/desktop/tauri'
 import { SettingsSection } from '@/features/settings/settings-section'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/ui/button'
@@ -28,6 +31,11 @@ import {
   unlink,
   type PlatformRow,
 } from './sync-client'
+
+/** A Steam family's games (ADR 015): most accounts have none, so the code comes when a card asks. */
+const SteamFamily = dynamic(() => import('./steam-family').then((it) => it.SteamFamily), {
+  ssr: false,
+})
 
 /** Said after an action, in the card it belongs to. */
 type Said = { tone: 'done' | 'trouble'; text: string }
@@ -127,11 +135,17 @@ function PlatformCard({
   )
   const [asking, setAsking] = useState(false)
   const [stamp, setStamp] = useState(0)
+  /** The family's games are being read, found or added: a sync waits for them, and they for it. */
+  const [familyBusy, setFamilyBusy] = useState(false)
   /** Reading achievements, after the games are in (issue 72): how far it has got. */
   const [reading, setReading] = useState<AchievementCounts>()
   /** How the last reading of achievements went, when not well. */
   const [unread, setUnread] = useState<'private' | 'unreachable'>()
   const stopped = useRef(false)
+  const latest = useRef(link)
+  useEffect(() => {
+    latest.current = link
+  }, [link])
 
   useEffect(() => {
     stopped.current = false
@@ -245,6 +259,14 @@ function PlatformCard({
     if (answer.ok) onChange(answer.value.find((each) => each.source === source)?.link ?? null)
     setStamp((value) => value + 1)
   }, [onChange, source])
+
+  const onFamily = useCallback(
+    (family: FamilyView) => {
+      if (latest.current) onChange({ ...latest.current, family })
+    },
+    [onChange],
+  )
+  const toPlace = (link?.counts.unsorted ?? 0) + (link?.family?.unsorted ?? 0)
 
   return (
     <article className="grid gap-4 rounded-panel border border-line bg-surface p-5">
@@ -380,19 +402,19 @@ function PlatformCard({
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <Button
               variant="primary"
-              disabled={running !== undefined || reading !== undefined}
+              disabled={running !== undefined || reading !== undefined || familyBusy}
               onClick={sync}
             >
               <RefreshCwIcon aria-hidden="true" />
               {running || reading ? t('syncing') : t('syncNow')}
             </Button>
-            {link.counts.unsorted > 0 && page === 'account' ? (
+            {toPlace > 0 && page === 'account' ? (
               // What it brought in waits for me to say where each game stands (spec 4.5). On the
               // page that sets a shelf up, its next step leads there, for every platform at once.
               <Button asChild>
                 <Link href="/account/unsorted">
                   <InboxIcon aria-hidden="true" />
-                  {placing('toPlace', { count: link.counts.unsorted })}
+                  {placing('toPlace', { count: toPlace })}
                 </Link>
               </Button>
             ) : null}
@@ -415,7 +437,7 @@ function PlatformCard({
             handle={handle}
             counts={link.counts}
             stamp={stamp}
-            busy={running !== undefined}
+            busy={running !== undefined || familyBusy}
             onAnswered={(text) => {
               if (text) setSaid({ tone: 'done', text })
               void refresh()
@@ -428,12 +450,29 @@ function PlatformCard({
             }}
           />
 
+          {source === 'steam' ? (
+            <SteamFamily
+              // Another account's sign-in is another's: nothing of it is carried over.
+              key={link.externalId}
+              account={link.externalId}
+              name={link.name}
+              family={link.family}
+              handle={handle}
+              reads={page === 'account'}
+              waits={running !== undefined || reading !== undefined}
+              onBusy={setFamilyBusy}
+              onFamily={onFamily}
+              onRefresh={refresh}
+            />
+          ) : null}
+
           {asking ? (
             <div className="grid gap-3 border-t border-line pt-4">
               <p className="max-w-xl text-sm text-pretty">
                 {source === 'steam'
                   ? t('steam.disconnectAsk')
                   : t('disconnectAsk', { source: name })}
+                {link.family && link.family.onShelf > 0 ? ` ${t('family.disconnect')}` : null}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button
@@ -444,6 +483,10 @@ function PlatformCard({
                     if (!answer.ok) {
                       setSaid({ tone: 'trouble', text: t('failed') })
                       return
+                    }
+                    // The family's sign-in on this computer is that account's too (ADR 015).
+                    if (source === 'steam' && inDesktopApp()) {
+                      void call('steam_family_sign_out').catch(() => undefined)
                     }
                     onChange(null)
                     setSaid({ tone: 'done', text: t('disconnected', { source: name }) })
@@ -462,7 +505,7 @@ function PlatformCard({
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={running !== undefined}
+                disabled={running !== undefined || familyBusy}
                 onClick={() => setAsking(true)}
               >
                 <UnlinkIcon aria-hidden="true" />

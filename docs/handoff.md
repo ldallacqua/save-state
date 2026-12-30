@@ -2,15 +2,23 @@
 
 > **23 Nov 2026: the product is now Save State** (two words; [ADR 011](adr/011-save-state.md)). "Shelf" in the older text below, and in the decision records and reports, means it. A person's shelf, the Shelf view and the code's internal names keep theirs.
 
+## A Steam family's games (29 Dec 2026)
+
+Branch `feat/steam-family`, [ADR 015](adr/015-steam-family-library.md), spec 4.4. Save State for Windows signs in on
+Steam's own page, keeps that sign-in in Credential Manager, and sends the site the list of games alone. The Steam card
+then offers them to choose from; each goes on the shelf unsorted, with the tag Steam family. Migration 0042.
+
+**It needs the next release of the app.** Until then the site shows what a browser does. Publishing one is the owner's call.
+
+**Not checked with a real account:** the sign-in window, the renewal the next day, and the list itself. They were built
+from what Steam's pages do and tested on made-up answers. The owner signs in: no agent does.
+
 ## The Steam wishlist, and what I own is not wished for (29 Dec 2026)
 
 Branch `feat/steam-wishlist`, from three asks of the owner. Built: a Steam sync brings the Steam wishlist too
 (spec 4.4, [ADR 003](adr/003-platform-sync.md)); a game bought goes from the wishlist to unsorted; and Wishlist
 is greyed out for a game with a copy (spec 7.5). Migration 0041 adds a table and a column. The next daily sync brings
 every linked account's wishlist in, with nothing to press.
-
-**Not built: the Steam family library.** Steam answers 401 to our key for it. Not tried: whether Save State
-for Windows could read it from the Steam client on the person's own computer. The owner's call.
 
 **Not checked on a real account:** which Steam privacy setting hides a wishlist. The card names both, My profile
 and Game details.

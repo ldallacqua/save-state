@@ -190,7 +190,7 @@ describe('the library file', () => {
   })
 
   it('carries that a game is only its owner’s (spec 11.1)', () => {
-    const hidden = { ...bare, private: true as const }
+    const hidden = { ...bare, private: true as const, family: true as const }
     expect(decodeLibrary(encodeLibrary({ ...library, games: [hidden, bare] })).games).toEqual([
       hidden,
       bare,

@@ -7,6 +7,8 @@ import { GET as myGame } from './games/[slug]/route'
 import { POST as achievementStep } from './platforms/[source]/achievements/route'
 import { POST as answerMany } from './platforms/[source]/answers/route'
 import { GET as connect } from './platforms/[source]/connect/route'
+import { GET as listFamily, POST as addFamily } from './platforms/[source]/family/games/route'
+import { POST as sendFamily } from './platforms/[source]/family/route'
 import { POST as answerItem } from './platforms/[source]/items/[id]/route'
 import { GET as listItems } from './platforms/[source]/items/route'
 import { POST as pasteLink } from './platforms/[source]/link/route'
@@ -112,6 +114,22 @@ const reads: [string, () => Promise<Response>][] = [
   [
     'what Steam listed',
     () => listItems(asked('/api/v1/me/platforms/steam/items?list=needs-you'), steamParams),
+  ],
+  [
+    'its Steam family’s games, sent',
+    () => sendFamily(asked('/api/v1/me/platforms/steam/family', post({})), steamParams),
+  ],
+  [
+    'its Steam family’s games',
+    () => listFamily(asked('/api/v1/me/platforms/steam/family/games'), steamParams),
+  ],
+  [
+    'its Steam family’s games, added',
+    () =>
+      addFamily(
+        asked('/api/v1/me/platforms/steam/family/games', post({ apps: ['220'] })),
+        steamParams,
+      ),
   ],
   [
     'an answer about it',

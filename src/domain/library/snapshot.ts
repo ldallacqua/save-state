@@ -114,6 +114,8 @@ const PRIVATE = 4
 const ADULT = 8
 /** The banner has the game's name drawn in. */
 const BANNER_TITLED = 16
+/** A Steam family's game. */
+const FAMILY = 32
 
 const DAY_MS = 86_400_000
 
@@ -160,7 +162,8 @@ const baseRow = (game: LibraryGame): GameRow => [
     (game.hasNotes ? HAS_NOTES : 0) |
     (game.private ? PRIVATE : 0) |
     (game.adult ? ADULT : 0) |
-    (game.bannerTitled ? BANNER_TITLED : 0),
+    (game.bannerTitled ? BANNER_TITLED : 0) |
+    (game.family ? FAMILY : 0),
   game.copies.map((copy): CopyRow => {
     const row: CopyRow = [copy.platform, position(formats, copy.format)]
     if (copy.cover || copy.stores?.length) row.push(copy.cover ?? '')
@@ -247,6 +250,7 @@ const decodeGame = (row: GameRow): LibraryGame => {
   if (row[16] & BANNER_TITLED) game.bannerTitled = true
   if (row[16] & PRIVATE) game.private = true
   if (row[16] & ADULT) game.adult = true
+  if (row[16] & FAMILY) game.family = true
   return game
 }
 

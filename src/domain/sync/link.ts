@@ -1,5 +1,6 @@
 import type { AchievementCounts } from '@/domain/achievements/achievements'
 import type { SyncSource } from '@/domain/library/values'
+import type { FamilyView } from '@/domain/sync/family'
 import type { Decision, ItemState, StoreKind } from '@/domain/sync/items'
 import type { WishlistView } from '@/domain/sync/wishlist'
 
@@ -50,6 +51,8 @@ export type LinkView = {
   achievements?: AchievementCounts
   /** Its wishlist, for a source Shelf reads one from. */
   wishlist?: WishlistView
+  /** Its family's games, once Save State for Windows has read them (ADR 015). */
+  family?: FamilyView
 }
 
 /** One step of a sync. The page asks for steps until nothing is left to add. */

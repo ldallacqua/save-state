@@ -170,6 +170,29 @@ function Tags() {
   )
 }
 
+/** One that comes and goes by itself stands first, outlined, with nothing to take it away. */
+function TagsWithAFixedOne() {
+  const [tags, setTags] = useState(['family', 'co-op'])
+  return (
+    <div className="grid max-w-sm gap-1.5">
+      <label htmlFor="story-fixed-tags" className="text-sm font-medium">
+        Tags
+      </label>
+      <TagInput
+        id="story-fixed-tags"
+        fixed={['Steam family']}
+        value={tags}
+        onChange={setTags}
+        suggestions={[]}
+        placeholder="Add a tag"
+        labels={{ remove: (tag) => `Remove the tag ${tag}`, suggestions: 'Tags you have used' }}
+      />
+    </div>
+  )
+}
+
+export const WithAFixedTag: Story = { render: () => <TagsWithAFixedOne /> }
+
 function Choices() {
   const [status, setStatus] = useState('backlog')
   const [owned, setOwned] = useState(['pc'])
