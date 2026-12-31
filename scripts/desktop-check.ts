@@ -1370,9 +1370,10 @@ try {
       .find((each) => each.url().startsWith(BASE_URL))
   await until('Save State in its window', 60, async () => pageAnew() !== undefined)
   const library = pageAnew()!
-  if (/\/(en|pt-BR)?$/.test(new URL(library.url()).pathname))
-    pass('signed in, it starts past the welcome')
-  else fail(`signed in, it started at ${library.url()}`)
+  await until('the shelf, signed in', 15, async () =>
+    /\/u\/sample$/.test(new URL(library.url()).pathname),
+  )
+  pass('signed in, it starts on the shelf, not the landing page')
   await library.waitForFunction(() => document.documentElement.hasAttribute('data-maximized'))
   await new Promise((done) => setTimeout(done, 1_000))
   const stands = windowOf(reopened.pid)

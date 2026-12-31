@@ -236,7 +236,8 @@ page as before.
   (`shelf_signed_in`: that someone is, never who) from the web view the splash and the main window
   share. The welcome is a page of the site rather than one of the app's own, so it has the site's
   components, words and tests, and changes without a release. With no telling, it opens the first page,
-  which sends whoever is not signed in on.
+  which sends whoever is not signed in on. Since 31 Dec 2026 that page sends someone signed in on too, to their
+  shelf: the app knows that someone is signed in, never who, so the page finds the shelf's address.
 - **Made by hand:** `pnpm desktop:release`, from `main`, publishes the version
   `tauri.conf.json` names. Nothing on GitHub's side runs by itself.
 

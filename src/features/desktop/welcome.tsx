@@ -4,6 +4,7 @@ import { ArrowRightIcon, HardDriveIcon, PlayIcon, TimerIcon, type LucideIcon } f
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 
+import { libraryHref } from '@/features/library/shelf-address'
 import { useAccount } from '@/features/owner/account'
 import { Eyebrow } from '@/features/shell/page'
 import { useRouter, Link } from '@/i18n/navigation'
@@ -74,15 +75,17 @@ export function Welcome() {
 
 /**
  * The page, in the app and signed out alone. Built ahead for everyone, so the marks on `<html>`
- * keep it from showing anywhere else before the first paint; a browser, or someone signed in, is
- * taken home.
+ * keep it from showing anywhere else before the first paint; a browser is taken home, and someone
+ * signed in to their shelf.
  */
 export function WelcomeInApp() {
   const router = useRouter()
-  const { status } = useAccount('checking')
+  const account = useAccount('checking')
+  const handle = account.status === 'signed-in' ? account.handle : undefined
   useEffect(() => {
-    if (!inDesktopApp() || status === 'signed-in') router.replace('/')
-  }, [router, status])
+    if (!inDesktopApp()) router.replace('/')
+    else if (handle !== undefined) router.replace(libraryHref(handle))
+  }, [router, handle])
   return (
     <div className="hidden frameless:block hinted:hidden">
       <Welcome />

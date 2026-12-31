@@ -4,10 +4,11 @@
  * rotation move (spec 14), and under reduced motion every part is simply there.
  */
 /*
- * Save State for Windows shows someone not signed in its welcome in place of this page
- * (features/desktop/welcome-instead.tsx): unseen on the way there.
+ * Save State for Windows shows someone's shelf in place of this page, or its welcome to someone not
+ * signed in (features/desktop/welcome-instead.tsx): unseen on the way there, unless a link asked for
+ * a part of it.
  */
-html[data-window='frameless']:not([data-hinted]) #landing {
+html[data-window='frameless'] #landing:not([data-asked]) {
   visibility: hidden;
 }
 
