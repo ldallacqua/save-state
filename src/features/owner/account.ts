@@ -79,7 +79,8 @@ const set = (next: AccountState) => {
   for (const listener of listeners) listener()
 }
 
-const hinted = (): boolean => document.cookie.split(/;\s*/).includes(`${HINT}=1`)
+/** Whether this browser was signed in, by the hint cookie: the server still has the last word. */
+export const hinted = (): boolean => document.cookie.split(/;\s*/).includes(`${HINT}=1`)
 
 type Answer =
   ({ signedIn: true } & Omit<SignedIn, 'status' | 'hiding' | 'hideFailed'>) | { signedIn: false }

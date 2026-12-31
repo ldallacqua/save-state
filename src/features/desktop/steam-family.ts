@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { postFamily, readPlatforms, syncStep } from '@/features/platforms/sync-client'
+import { hinted } from '@/features/owner/account'
 import { announceChange } from '@/features/owner/library-change'
 
 import { nextFamilyRead, rememberFamilyRead } from './family-memory'
@@ -59,6 +60,8 @@ const SYNCS_HERE = /\/(settings\/platforms|account\/start)\/?$/
  */
 export const readFamilyDaily = async (now = Date.now()) => {
   if (SYNCS_HERE.test(window.location.pathname)) return
+  // Nobody signed in: nothing asked, and no hour spent, so signing in is read at once.
+  if (!hinted()) return
   if (now < (nextFamilyRead() ?? 0)) return
   // Said before, so another page of the app does not read it too; unsaid, every page would.
   if (!rememberFamilyRead(now + HOUR_MS)) return

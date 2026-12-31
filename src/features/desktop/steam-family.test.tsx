@@ -29,6 +29,7 @@ beforeEach(() => {
   app.mockClear()
   setBridgeForTests(app)
   window.localStorage.clear()
+  document.cookie = 'shelf_signed_in=1; path=/'
   window.history.replaceState(null, '', '/en')
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const path = String(input)
@@ -47,6 +48,15 @@ afterEach(() => {
 })
 
 describe('a Steam family’s games, once a day', () => {
+  it('are not asked for before signing in to Save State, and are right after', async () => {
+    document.cookie = 'shelf_signed_in=; path=/; max-age=0'
+    await readFamilyDaily(NOW)
+    expect(sent).toEqual([])
+    document.cookie = 'shelf_signed_in=1; path=/'
+    await readFamilyDaily(NOW + 1000)
+    expect(sent).toEqual(['', '/steam/family', '/steam/sync', '/steam/sync'])
+  })
+
   it('are read and brought in, and left alone until the next day', async () => {
     await readFamilyDaily(NOW)
     expect(sent).toEqual(['', '/steam/family', '/steam/sync', '/steam/sync'])
