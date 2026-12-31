@@ -12,21 +12,27 @@ import { caseShapes, GameCase, plastics, type CaseShape } from '@/ui/game-case'
 import { Cover } from './cover'
 import { SHELF_SIZES } from './opening-covers'
 import type { Density } from './preferences'
-import { StatusTag } from './status-tag'
+import { FamilyTag, StatusTag } from './status-tag'
 
 /** What a box is drawn as when nothing says otherwise: a game with no platform known. */
 const PLAIN_SHAPE: CaseShape = 'keepCase'
 
+/** IGDB's id for PC. */
+const PC = 6
+
 /**
  * The platform whose case a box is drawn in: the copy's; for a game not owned,
- * the first I want it on (spec 7.5), or else the first it came out on.
+ * the first I want it on (spec 7.5), or else the first it came out on. One my Steam family
+ * shares is played on Steam, so it stands in PC's case wherever else it came out.
  */
 export const platformFor = (
   item: ShelfItem,
   platforms: ReadonlyMap<number, LibraryPlatform>,
 ): LibraryPlatform | undefined => {
   if (item.copy) return platforms.get(item.copy.platform)
-  for (const id of [...(item.game.wanted ?? []), ...item.game.platforms]) {
+  const { wanted = [], platforms: cameOutOn, family } = item.game
+  const shared = family && cameOutOn.includes(PC) ? [PC] : []
+  for (const id of [...wanted, ...shared, ...cameOutOn]) {
     const platform = platforms.get(id)
     if (platform) return platform
   }
@@ -218,6 +224,7 @@ export const GameBox = memo(function GameBox({
           {owned}
         </span>
       ) : null}
+      {game.family && density === 'covers' ? <FamilyTag /> : null}
     </button>
   )
 }, sameBox)

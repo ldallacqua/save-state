@@ -272,6 +272,7 @@ Phone:
 | Unsorted | A small matte square tag on the cover's corner, with an inbox, as the wall's mark: brought in by a sync, waiting to be placed (4.5) |
 | Owned only digitally | A cover with no case around it |
 | Owned on more than one platform | A small count on the box's foot |
+| Shared by my Steam family, with no copy | The square tag at the box's foot, with two people; the box stands in PC's case, where the game came out on PC (31 Dec 2026, [ADR 015](adr/015-steam-family-library.md)) |
 
 A box's name says all of it in words. For the eye, "What the marks mean", by the totals on the
 shelf, the wall and the list, opens a key: each state drawn as a box in small stands, or as the wall's mark
@@ -425,7 +426,8 @@ choice, it is not in the address, and it works in both 2D and 3D.
 small status mark sits in each cover's corner, with a lock for a private game, the way Steam's
 library grid carries a small badge; the cover's platforms come up beside it only while it is
 pointed at or reached by the keyboard, leaving out the shelf's own when the wall is grouped by
-platform. No band crosses a cover (the owner, 22 Nov 2026). Shelf labels stay pinned while their games
+platform. A game my Steam family shares has two people beside its status, and **Steam family** where the platforms
+would come up. No band crosses a cover (the owner, 22 Nov 2026). Shelf labels stay pinned while their games
 scroll past, on a phone too. At rest a label sits on the wall like the shelf's and the list's
 headings; only once pinned does it take a band of wall color, so no cover shows through it. The
 trophy wall's year labels do the same.
@@ -457,7 +459,8 @@ Steam's.
 [...] Similar to what hydra, steam, has". Each game a wide card, as Steam's lists and Hydra's
 library show games: the header of its store page on Steam, 460 by 215 with its name drawn in, or,
 for a game not there, IGDB's key art in the same frame. Under it, its title and one line of what is
-mine: status in words beside its mark, the platforms I have it on, my hours and my rating. As many
+mine (a private game's lock stands beside its title): status in words beside its mark, the platforms I have it on (or two people and **Steam family**, for a
+game my family shares), my hours and my rating. As many
 to a row as fit at about 19rem: six or seven on a wide screen, one on a phone. Grouped and folded as
 the wall is, with the same pinned labels; opening one goes to the game's page without the cover
 growing from it, as a wide banner can't become a tall cover. A banner that can't be loaded shows the

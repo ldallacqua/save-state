@@ -6,6 +6,7 @@ import type { AchievementStep } from '@/domain/achievements/achievements'
 import type { ItemView, LinkView, NintendoLinkOutcome, SyncStep } from '@/domain/sync/link'
 import type { WishlistView } from '@/domain/sync/wishlist'
 import { setBridgeForTests } from '@/features/desktop/tauri'
+import { useLibraryChange } from '@/features/owner/library-change'
 import { renderWithIntl } from '@/test/render'
 
 import { Platforms } from './platforms'
@@ -271,6 +272,22 @@ describe('Platforms', () => {
       'Steam keeps your achievements private. Set Game details to Public',
     )
     expect(sent.filter((each) => each.path.endsWith('/achievements'))).toHaveLength(1)
+  })
+
+  it('tells a library still open what the sync changed, up to the last step that worked', async () => {
+    platforms = rows(LINK)
+    const step = { link: LINK, added: 1, wishlisted: 0, bought: 1, remaining: 1, version: 41 }
+    // The step after it is not answered as one: the sync ends there.
+    steps = [step]
+    const Library = () => <output data-testid="library">{useLibraryChange()?.version}</output>
+    renderWithIntl(
+      <>
+        <Platforms handle="ana" />
+        <Library />
+      </>,
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Sync now' }))
+    await waitFor(() => expect(screen.getByTestId('library')).toHaveTextContent('41'))
   })
 
   it('says the rest come with the next sync when the hour’s reading is spent, not that Steam failed', async () => {

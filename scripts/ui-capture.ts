@@ -566,13 +566,14 @@ const familyGame = async (page: Page) => {
   await tag.evaluate((it) => it.scrollIntoView({ block: 'center', behavior: 'instant' }))
 }
 
-/** The list, with a family game first: where its platforms would stand, it says so. */
-const familyInList = async (page: Page) => {
+/** Only the Steam family's games, in every status and some of them private, as the view marks them. */
+const familyGames = async (page: Page) => {
   await page.route('**/api/v1/me/library', async (route) => {
     const file = (await (await route.fetch()).json()) as { games: unknown[][] }
     file.games.forEach((row, at) => {
       if (at % 5 !== 0) return
-      row[16] = Number(row[16]) | 32
+      row[2] = (at / 5) % statusCodes.length
+      row[16] = Number(row[16]) | 32 | (at % 4 === 0 ? 4 : 0)
       row[17] = []
     })
     await route.fulfill({ json: file })
@@ -584,11 +585,22 @@ const familyInList = async (page: Page) => {
     .or(page.getByRole('main').getByRole('combobox', { name: /search|busc/i }))
     .first()
     .fill('is:family')
+  // Its words in the list, the wall and the banners; the shelf has only the mark.
   await page
     .getByRole('main')
     .getByText(/^(Steam family|Família Steam)$/)
+    .or(page.locator('.game-box .game-tag-foot'))
     .first()
     .waitFor({ state: 'attached' })
+}
+
+/** One with a lock too on the wall, pointed at: its words come up beside its marks, or above them. */
+const familyPointedAt = async (page: Page) => {
+  await familyGames(page)
+  await page
+    .locator('.wall-box', { has: page.locator('.lucide-lock') })
+    .first()
+    .hover()
 }
 
 /** The Steam card in Save State for Windows, on a computer with no Steam sign-in of its own. */
@@ -780,7 +792,10 @@ const screens: Screen[] = [
       { name: 'statuses', act: everyStatus },
       { name: 'statuses-wall', path: `${SHELF}?view=wall`, act: everyStatus },
       { name: 'statuses-list', path: `${SHELF}?view=list`, act: everyStatus },
-      { name: 'steam-family', path: `${SHELF}?view=list`, act: familyInList },
+      { name: 'steam-family', path: `${SHELF}?group=none`, act: familyGames },
+      { name: 'steam-family-wall', path: `${SHELF}?view=wall&group=none`, act: familyPointedAt },
+      { name: 'steam-family-banners', path: `${SHELF}?view=banner&group=none`, act: familyGames },
+      { name: 'steam-family-list', path: `${SHELF}?view=list`, act: familyGames },
       {
         name: 'hide-now',
         act: async (page) => {

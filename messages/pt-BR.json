@@ -603,6 +603,7 @@
       "notOwned": "{title}, sem cópia, {status}",
       "wanted": "{title}, sem cópia, {status}, quer em {platform}{more, plural, =0 {} one { e mais #} other { e mais #}}",
       "alsoOn": "{description}, em {count} plataformas",
+      "family": "{description}, Família Steam",
       "private": "{description}, só você vê"
     },
     "list": {
@@ -649,7 +650,8 @@
         "wishlist": "só o contorno, com a capa apagada",
         "unsorted": "uma etiqueta com uma caixa de entrada: veio de uma sincronização e ainda não tem lugar",
         "digital": "só a capa, sem a caixa",
-        "copies": "quantas, no pé da caixa"
+        "copies": "quantas, no pé da caixa",
+        "family": "uma etiqueta com duas pessoas, no pé da caixa: a família compartilha, sem cópia própria"
       },
       "wall": {
         "playing": "um sinal de play",
@@ -662,7 +664,8 @@
         "played": "um controle: sem nada pendente",
         "wishlist": "um marcador; a capa apagada, com contorno tracejado",
         "platforms": "as plataformas em que está, no pé da capa quando você passa o mouse sobre ela ou chega nela com Tab; numa tela de toque, abra o jogo para vê-las",
-        "unsorted": "uma caixa de entrada: veio de uma sincronização e ainda não tem lugar"
+        "unsorted": "uma caixa de entrada: veio de uma sincronização e ainda não tem lugar",
+        "family": "duas pessoas: a família compartilha, sem cópia própria"
       }
     },
     "family": "Família Steam"

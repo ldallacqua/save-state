@@ -46,7 +46,9 @@ chose this instead: "Só pede login se a lista da família ficar mais de 7 dias 
    rest: there is no part, list or button for the family.
 6. **"Steam family" is worked out, never stored as a tag.** A game wears it while the family's list has it and it has
    no copy. So buying it takes it off, and so does the family no longer sharing it, with nothing to clean up, and a tag
-   a person typed, "family" even, is theirs and apart. `is:family` finds these games.
+   a person typed, "family" even, is theirs and apart. `is:family` finds these games. On covers it is a mark, two
+   people (31 Dec 2026): the word on every box was heavy and covered the private lock on a phone, and store logos are not used. Where
+   there is a line for words, they are there. Such a game's box stands in PC's case, as it is played on Steam.
 7. **Only a whole answer takes the tag off:** a list read to its end, or Steam saying the account is in no
    family. Steam not answering and a sign-in that ended change nothing.
 8. **Reading again:** with every sync pressed in the app, and once a day by itself while the app is open, for a link that

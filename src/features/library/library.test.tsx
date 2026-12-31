@@ -141,6 +141,18 @@ describe('describeBox: a box in words', () => {
     expect(platformsOwned(twice)).toBe(2)
   })
 
+  it('says what the Steam family shares, before who sees it (ADR 015)', () => {
+    expect(describeBox(item({ status: 'unsorted', copies: [], family: true }), pc, t)).toBe(
+      'Hades (2020), not owned, Unsorted, Steam family',
+    )
+    expect(describeBox(item({ family: true, copies: [], private: true }), pc, t)).toBe(
+      'Hades (2020), not owned, Backlog, Steam family, only you see it',
+    )
+    expect(
+      describeBox(item({ family: true, copies: [], status: 'wishlist', wanted: [167] }), ps5, tPt),
+    ).toBe('Hades (2020), sem cópia, Lista de desejos, quer em PS5, Família Steam')
+  })
+
   it('leaves the year out when there is none', () => {
     expect(describeBox(item({ year: undefined }), ps5, t)).toBe('Hades, PS5, Physical, Backlog')
   })
@@ -231,6 +243,29 @@ describe('GameBox (spec 3.2: state is never shown by color alone)', () => {
 
   it('has no tag otherwise', () => {
     expect(box(item({ status: 'completed' })).querySelector('.game-tag')).toBeNull()
+  })
+
+  it('wears the family’s tag at its foot beside its status’s, while its Steam family shares it', () => {
+    const shared = box(item({ status: 'unsorted', copies: [], family: true }))
+    expect(shared.querySelectorAll('.game-tag')).toHaveLength(2)
+    expect(shared.querySelector('.game-tag-foot svg')).not.toBeNull()
+    expect(shared).toHaveAccessibleName('Hades (2020), not owned, Unsorted, Steam family')
+    cleanup()
+    expect(box(item({ status: 'unsorted' })).querySelector('.game-tag-foot')).toBeNull()
+  })
+
+  it('draws no family tag on a spine, whose name says it', () => {
+    const spine = box(item({ copies: [], family: true }), 'compact')
+    expect(spine.querySelector('.game-tag-foot')).toBeNull()
+    expect(spine).toHaveAccessibleName('Hades (2020), not owned, Backlog, Steam family')
+  })
+
+  it('stands a family game in PC’s case, unless it is wanted elsewhere or never came out there', () => {
+    const shared: Partial<LibraryGame> = { copies: [], family: true, platforms: [167, 6] }
+    expect(platformFor(item(shared), platforms)).toBe(pc)
+    expect(platformFor(item({ ...shared, family: undefined }), platforms)).toBe(ps5)
+    expect(platformFor(item({ ...shared, wanted: [167] }), platforms)).toBe(ps5)
+    expect(platformFor(item({ ...shared, platforms: [167] }), platforms)).toBe(ps5)
   })
 
   it('stands set back when someday, and says so (spec 3.12)', () => {
@@ -890,6 +925,30 @@ describe('the wall (issue 193)', () => {
     expect(onPs5.querySelector('.wall-mark-platforms')).toHaveTextContent(/^PC$/)
   })
 
+  it('marks what the Steam family shares, in words where the platforms would come up', () => {
+    const items = [
+      item({ slug: 'shared', copies: [], family: true, private: true }),
+      item({ slug: 'mine' }),
+    ]
+    const { container } = renderWithIntl(
+      <WallView
+        shelves={[{ kind: 'all', key: 'all', items, total: items.length }]}
+        platforms={platforms}
+        onOpen={vi.fn()}
+        enter={false}
+        firstBoxes={items.length}
+        size="medium"
+      />,
+    )
+    const [shared, mine] = [...container.querySelectorAll('.wall-box')]
+    // The status, the lock, then the family.
+    expect(shared?.querySelectorAll('.wall-mark svg')).toHaveLength(3)
+    expect(shared?.querySelector('.wall-mark svg:last-child')).toHaveClass('lucide-users')
+    expect(shared?.querySelector('.wall-mark-platforms')).toHaveTextContent(/^Steam family$/)
+    expect(mine?.querySelector('.lucide-users')).toBeNull()
+    expect(mine?.querySelector('.wall-mark-platforms')).toHaveTextContent(/^PS5$/)
+  })
+
   it('stops Tab once a shelf, and moves along it with arrows, Home and End (review 01, 20)', async () => {
     const first = ['Alpha', 'Bravo', 'Charlie'].map((title) =>
       item({ slug: title.toLowerCase(), title }),
@@ -956,6 +1015,14 @@ describe('the banner view', () => {
         rating: 80,
       }),
       item({ slug: 'none', title: 'No Banner' }),
+      item({
+        slug: 'shared',
+        title: 'Shared',
+        copies: [],
+        family: true,
+        private: true,
+        minutes: 600,
+      }),
     ]
     const { container } = renderWithIntl(
       <BannerView
@@ -979,6 +1046,15 @@ describe('the banner view', () => {
     expect(container.querySelectorAll('.banner-title')[1]).toHaveTextContent('No Banner')
     expect(cards[0]?.querySelector('.banner-name')).toHaveTextContent('From Steam')
     expect(cards[0]?.querySelector('.banner-facts')).toHaveTextContent(/Backlog.*PS5.*10 h.*8/)
+    expect(cards[0]?.querySelector('.lucide-users')).toBeNull()
+    // The family stands where the platforms would.
+    expect(cards[2]?.querySelector('.banner-facts')).toHaveTextContent(
+      /Backlog.*Steam family.*10 h/,
+    )
+    expect(cards[2]?.querySelector('.lucide-users')).not.toBeNull()
+    // The lock stands beside the title, as in the list.
+    expect(cards[2]?.querySelector('.banner-name .lucide-lock')).not.toBeNull()
+    expect(cards[2]?.querySelector('.banner-facts .lucide-lock')).toBeNull()
   })
 })
 
@@ -1114,6 +1190,7 @@ describe('the key to the marks (review 01, finding 11)', () => {
       'Unsorted',
       'Digital',
       'More than one platform',
+      'Steam family',
     ])
     expect(within(dialog).getAllByRole('definition')[9]).toHaveTextContent(
       'a tag with an inbox: came in from a sync, not placed yet',
@@ -1125,6 +1202,9 @@ describe('the key to the marks (review 01, finding 11)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'O que as marcas significam' }))
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('um círculo tracejado')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText('duas pessoas: a família compartilha, sem cópia própria'),
+    ).toBeInTheDocument()
     expect(
       within(dialog).getByText(
         /^as plataformas em que está, no pé da capa quando você passa o mouse sobre ela/,

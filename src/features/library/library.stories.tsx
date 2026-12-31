@@ -108,6 +108,8 @@ const states: ShelfItem[] = [
       ],
     }),
   ),
+  stand(game(12, 'unsorted', { copies: [], family: true })),
+  stand(game(13, 'completed', { copies: [], family: true, private: true })),
 ]
 
 const describe = (item: ShelfItem) => `${item.game.title}, ${item.game.status}`
@@ -129,7 +131,7 @@ type Story = StoryObj<typeof meta>
 
 /**
  * Backlog, playing, completed, dropped, wishlist, someday, played, up next, on hold, unsorted, a
- * download, and a game owned twice.
+ * download, a game owned twice, and two my Steam family shares, one of them private.
  */
 export const BoxStates: Story = {
   render: () => (

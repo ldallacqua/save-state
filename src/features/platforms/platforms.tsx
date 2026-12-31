@@ -12,6 +12,7 @@ import { familyIsStale, type LinkPage, type LinkView, type SyncStep } from '@/do
 import { STEAM_PRIVACY_SETTINGS } from '@/domain/sync/steam'
 import type { FamilyRead } from '@/features/desktop/steam-family'
 import { inDesktopApp } from '@/features/desktop/tauri'
+import { announceChange } from '@/features/owner/library-change'
 import { SettingsSection } from '@/features/settings/settings-section'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/ui/button'
@@ -207,8 +208,10 @@ function PlatformCard({
       let wished = 0
       let bought = 0
       let answer = first
+      let version: number | undefined
       while (answer.ok && !stopped.current) {
         const { added, wishlisted, link: now } = answer.value
+        version = answer.value.version
         owned += added
         wished += wishlisted
         bought += answer.value.bought
@@ -218,6 +221,8 @@ function PlatformCard({
         if (answer.value.remaining === 0) break
         answer = await syncStep(source, false)
       }
+      // A library this page still holds reads itself anew: a game bought loses the family's tag there.
+      if (version !== undefined) announceChange({ version })
       if (stopped.current) return
       setRunning(undefined)
       setStamp((value) => value + 1)
