@@ -2006,8 +2006,11 @@ clicando setup setup, next, next. E sim aparecesse uma splashzinha."
   telling someone with a shelf on the site to sign in with the same account, and three cards on what only the app
   does: Play, hours and saves, each with what it needs. It is one screen, with no steps: setting a shelf
   up stays the one place for that, after signing up. It shows on every signed-out start and after signing
-  out in the app, and never to someone signed in or in a browser, which its address takes home. One exception: when the sign-in was ended elsewhere, the app
-  can't tell as it starts, so the landing page may show for the moment it takes the server to say so.
+  out in the app, never to someone signed in, whom its address takes to their shelf, nor in a browser, which it takes home.
+- **Signed in, the app opens on my shelf** (31 Dec 2026, the owner, on the landing page: "essa tela não faz sentido
+  aparecer no app desktop faz? toda santa vez que eu abro ele"). The landing page never shows in the app: its
+  address, and so the header's logo, leads to my shelf. Only a link to a part of it, as "How hours are
+  counted" to its answer, opens it there.
 - **Updates wait for me** (25 Dec 2026, the owner: "não deixa o update automático mais. Coloca um
   botão"). The app looks for a newer version soon after it starts and every hour while it runs, and
   downloads one without a word. Then the header shows **Update** (Atualizar): it names the version, with
@@ -2039,8 +2042,8 @@ clicando setup setup, next, next. E sim aparecesse uma splashzinha."
   closes from the header.
 - Ready to play leaves exactly the games with a file that is still there or a Steam app
   installed, in every view, with counts to match.
-- Signed out, the app opens on the welcome and the landing page never shows, but for the exception above;
-  signing out leads there.
+- Signed in, the app opens on my shelf; signed out, on the welcome, where signing out leads too. The landing page
+  shows in neither, but for a link to a part of it.
 - One press in the installer opens Save State, with no splash between them, and a newer release shows Update in the header and is
   installed only once I press it, there, in Settings or in the tray.
 

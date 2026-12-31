@@ -6,6 +6,7 @@ import { DownloadForWindows } from '@/features/desktop/download-windows'
 import { Eyebrow, Page } from '@/features/shell/page'
 import { Ledge, ShelfLabel } from '@/ui/ledge'
 
+import { AskedAnswer } from './asked-answer'
 import { CreateShelf } from './create-shelf'
 
 const QUESTIONS = [
@@ -72,6 +73,7 @@ export function Closing() {
                 </p>
               </details>
             ))}
+            <AskedAnswer />
           </div>
         </Page>
       </section>
