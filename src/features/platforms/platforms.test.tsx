@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AchievementStep } from '@/domain/achievements/achievements'
 import type { ItemView, LinkView, NintendoLinkOutcome, SyncStep } from '@/domain/sync/link'
 import type { WishlistView } from '@/domain/sync/wishlist'
+import { setBridgeForTests } from '@/features/desktop/tauri'
+import { useLibraryChange } from '@/features/owner/library-change'
 import { renderWithIntl } from '@/test/render'
 
 import { Platforms } from './platforms'
@@ -103,6 +105,7 @@ beforeEach(() => {
     const method = init?.method ?? 'GET'
     sent.push({ path, method, body: init?.body ? JSON.parse(String(init.body)) : undefined })
     if (path === '/api/v1/me/platforms') return Response.json(platforms)
+    if (path.endsWith('/family') || method === 'DELETE') return Response.json({})
     if (path.endsWith('/sync') || path.endsWith('/answers')) return Response.json(steps.shift())
     if (path.endsWith('/achievements')) {
       if (reads.length === 1) await lastReadHeld
@@ -271,6 +274,22 @@ describe('Platforms', () => {
     expect(sent.filter((each) => each.path.endsWith('/achievements'))).toHaveLength(1)
   })
 
+  it('tells a library still open what the sync changed, up to the last step that worked', async () => {
+    platforms = rows(LINK)
+    const step = { link: LINK, added: 1, wishlisted: 0, bought: 1, remaining: 1, version: 41 }
+    // The step after it is not answered as one: the sync ends there.
+    steps = [step]
+    const Library = () => <output data-testid="library">{useLibraryChange()?.version}</output>
+    renderWithIntl(
+      <>
+        <Platforms handle="ana" />
+        <Library />
+      </>,
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Sync now' }))
+    await waitFor(() => expect(screen.getByTestId('library')).toHaveTextContent('41'))
+  })
+
   it('says the rest come with the next sync when the hour’s reading is spent, not that Steam failed', async () => {
     const counts = { games: 25, known: 0, private: 0 }
     platforms = rows({ ...LINK, achievements: counts })
@@ -385,6 +404,194 @@ describe('Platforms', () => {
       within(card!).getByText(/Your games and wishlist stay here, with their hours/),
     ).toBeVisible()
     expect(sent.some((each) => each.method === 'DELETE')).toBe(false)
+  })
+})
+
+/** In Save State for Windows, which reads what the account's Steam family shares (ADR 015). */
+describe('Steam in Save State for Windows', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  /** A family's games, as some computer of mine read them that many days ago. */
+  const shared = (games: number, days = 0) => ({ games, readAt: Date.now() - days * DAY })
+  const step = (family?: LinkView['family']): SyncStep => ({
+    link: { ...LINK, counts: { ...LINK.counts, 'needs-you': 0 }, ...(family ? { family } : {}) },
+    added: 0,
+    wishlisted: 0,
+    bought: 0,
+    remaining: 0,
+    version: 2,
+  })
+  let signedIn: boolean
+  let games: () => Promise<unknown>
+  const asked: [string, unknown][] = []
+
+  beforeEach(() => {
+    signedIn = true
+    games = async () => [{ app: '620', name: 'Portal 2' }]
+    asked.length = 0
+    window.history.replaceState(null, '', '/en/settings/platforms')
+    setBridgeForTests(async (command, args) => {
+      asked.push([command, args])
+      if (command === 'steam_family') return signedIn
+      if (command === 'steam_family_games') return games()
+      return undefined
+    })
+  })
+  afterEach(() => setBridgeForTests(undefined))
+
+  const commands = () => asked.map(([command]) => command)
+  const calls = () => sent.map((each) => each.path.replace('/api/v1/me/platforms', ''))
+  const signInLinks = () => screen.queryAllByRole('link', { name: 'Sign in through Steam' })
+  const syncNow = async () =>
+    userEvent.click(await screen.findByRole('button', { name: 'Sync now' }))
+
+  it('hands over the family’s games first, in the one sync, and says nothing of its own', async () => {
+    platforms = rows(LINK)
+    steps = [step(shared(1))]
+    renderWithIntl(<Platforms handle="ana" />)
+    await syncNow()
+    await screen.findByText('Up to date with Steam.')
+    expect(sent.find((each) => each.path.endsWith('/family'))?.body).toEqual({
+      account: LINK.externalId,
+      games: [{ app: '620', name: 'Portal 2' }],
+    })
+    expect(calls().indexOf('/steam/family')).toBeLessThan(calls().indexOf('/steam/sync'))
+    expect(signInLinks()).toEqual([])
+  })
+
+  it('reads the family as part of linking, with the one sign-in', async () => {
+    window.history.replaceState(null, '', '/en/settings/platforms?steam=linked')
+    platforms = rows(LINK)
+    steps = [step(shared(1))]
+    renderWithIntl(<Platforms handle="ana" />)
+    await screen.findByText('Up to date with Steam.')
+    expect(calls()).toContain('/steam/family')
+    expect(signInLinks()).toEqual([])
+  })
+
+  it('sends an empty list for an account in no family', async () => {
+    games = () => Promise.reject('nofamily')
+    platforms = rows(LINK)
+    steps = [step(shared(0))]
+    renderWithIntl(<Platforms handle="ana" />)
+    await syncNow()
+    await screen.findByText('Up to date with Steam.')
+    expect(sent.find((each) => each.path.endsWith('/family'))?.body).toMatchObject({ games: [] })
+  })
+
+  it('claims no more than the owned games when Steam does not answer for the family', async () => {
+    games = () => Promise.reject('steam')
+    platforms = rows(LINK)
+    steps = [step()]
+    renderWithIntl(<Platforms handle="ana" />)
+    await syncNow()
+    expect(
+      await screen.findByText(
+        'Your owned games are up to date. Your family’s games could not be read this time. They are read again with the next sync.',
+      ),
+    ).toBeInTheDocument()
+    expect(calls()).not.toContain('/steam/family')
+  })
+
+  it('reports no family games missing to an account known to be in no family', async () => {
+    games = () => Promise.reject('steam')
+    platforms = rows(LINK)
+    steps = [step(shared(0))]
+    renderWithIntl(<Platforms handle="ana" />)
+    await syncNow()
+    expect(await screen.findByText('Up to date with Steam.')).toBeInTheDocument()
+    expect(screen.queryByText(/family’s games could not be read/)).toBeNull()
+  })
+
+  it('asks for the sign-in once more where this computer has none, and syncs the rest', async () => {
+    signedIn = false
+    platforms = rows(LINK)
+    steps = [step()]
+    renderWithIntl(<Platforms handle="ana" />)
+    const words = await screen.findByText(/^In a Steam family\?/)
+    expect(signInLinks()).toHaveLength(1)
+    expect(signInLinks()[0]).toHaveAccessibleDescription(words.textContent!)
+    await syncNow()
+    // Never "up to date with Steam" beside words that say some of it is missing.
+    await screen.findByText('Your owned games are up to date.')
+    expect(calls()).not.toContain('/steam/family')
+  })
+
+  it('asks nothing while another computer read the family’s games in the last seven days', async () => {
+    signedIn = false
+    platforms = rows({ ...LINK, family: shared(3, 6) })
+    steps = [step(shared(3, 6))]
+    renderWithIntl(<Platforms handle="ana" />)
+    await waitFor(() => expect(commands()).toContain('steam_family'))
+    await syncNow()
+    expect(await screen.findByText('Up to date with Steam.')).toBeInTheDocument()
+    expect(signInLinks()).toEqual([])
+  })
+
+  it('says why again once they are over seven days old, and nothing when there is no family', async () => {
+    signedIn = false
+    platforms = rows({ ...LINK, family: shared(3, 8) })
+    const { unmount } = renderWithIntl(<Platforms handle="ana" />)
+    expect(await screen.findByText(/family’s games is over a week old/)).toBeVisible()
+    unmount()
+
+    asked.length = 0
+    platforms = rows({ ...LINK, family: shared(0, 8) })
+    renderWithIntl(<Platforms handle="ana" />)
+    await waitFor(() => expect(commands()).toContain('steam_family'))
+    expect(signInLinks()).toEqual([])
+  })
+
+  it.each([
+    ['never read', undefined, true],
+    ['read eight days ago', 8, true],
+    ['read six days ago', 6, false],
+  ])('back from a sign-in not kept, with the list %s', async (_, days, says) => {
+    const family = days === undefined ? undefined : shared(3, days)
+    signedIn = false
+    window.history.replaceState(null, '', '/en/settings/platforms?steam=linked')
+    platforms = rows({ ...LINK, ...(family ? { family } : {}) })
+    steps = [step(family)]
+    renderWithIntl(<Platforms handle="ana" />)
+    if (says) {
+      expect(await screen.findByText(/couldn’t keep your Steam sign-in/)).toBeInTheDocument()
+    } else {
+      expect(await screen.findByText('Up to date with Steam.')).toBeInTheDocument()
+      expect(signInLinks()).toEqual([])
+    }
+  })
+
+  it('forgets the sign-in when I disconnect, and when Steam is no longer linked', async () => {
+    platforms = rows({ ...LINK, family: shared(3) })
+    const { unmount } = renderWithIntl(<Platforms handle="ana" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    expect(screen.getByText(/The Steam family tag comes off/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(commands()).toContain('steam_family_sign_out'))
+    unmount()
+
+    asked.length = 0
+    platforms = rows(null)
+    renderWithIntl(<Platforms handle="ana" />)
+    await waitFor(() => expect(commands()).toContain('steam_family_sign_out'))
+  })
+})
+
+describe('Steam, back from its sign-in', () => {
+  it('says nothing changed when a linked account signs in again and Steam does not confirm it', async () => {
+    window.history.replaceState(null, '', '/en/settings/platforms?steam=failed')
+    platforms = rows(LINK)
+    renderWithIntl(<Platforms handle="ana" />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('so nothing changed. Try again.')
+  })
+
+  it('says another account changed nothing, and starts no sync', async () => {
+    window.history.replaceState(null, '', '/en/settings/platforms?steam=other')
+    platforms = rows(LINK)
+    renderWithIntl(<Platforms handle="ana" />)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That is a different Steam account, so nothing changed. Your shelf is linked to Ana on Steam. Sign in as Ana on Steam',
+    )
+    expect(sent.some((each) => each.path.endsWith('/sync'))).toBe(false)
   })
 })
 

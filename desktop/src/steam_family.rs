@@ -1,8 +1,9 @@
 //! Steam's family library (ADR 015), the only code that knows its addresses. Steam gives a family's games
 //! to the person's own sign-in alone, so it runs on this computer: Steam's own page takes the password or
-//! the QR code (`steam_window.rs`), and what that gives, which can do far more than read a list, is kept in
-//! Windows' Credential Manager and never reaches a page, a log or Shelf's server. A page is told whether
-//! someone is signed in, and is given the games: their apps and names, and not whose each one is.
+//! the QR code as they link Steam, and what that leaves in the window (`steam_cookies.rs`), which can do far
+//! more than read a list, is kept in Windows' Credential Manager and never reaches a page, a log or Shelf's
+//! server. A page is told whether the account it names is signed in, and is given the games: their apps and
+//! names, and not whose each one is.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -38,28 +39,12 @@ const A_GAME: i64 = 1;
 pub enum Refusal {
     /// What was named is not a Steam account.
     Invalid,
-    /// A sign-in is already open in its window.
-    Busy,
-    /// The person closed the window, or left it open too long.
-    Closed,
-    /// They signed in to another Steam account than the one linked.
-    Other,
-    /// Nobody is signed in, or Steam ended the sign-in.
+    /// Nobody is signed in as that account, or Steam ended the sign-in.
     Signedout,
     /// The account is in no Steam family.
     Nofamily,
     /// Steam did not answer, or not in words this knows.
     Steam,
-    /// This computer could not open the window or keep the sign-in.
-    Failed,
-}
-
-/// All a page is told about the sign-in.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(tag = "state", rename_all = "lowercase")]
-pub enum Account {
-    Out,
-    In { account: String },
 }
 
 /// A game the family shares with the person.
@@ -70,7 +55,7 @@ pub struct Game {
 }
 
 /// What Steam's page gave, as its cookies hold it.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct SignIn {
     pub renews: Option<String>,
     pub opens: Option<String>,
@@ -248,47 +233,45 @@ impl SteamFamily {
         })
     }
 
-    pub fn account(&self) -> Account {
-        let kept = self.kept.lock().unwrap().as_ref().map(|kept| kept.account.clone());
-        let open = || self.open.lock().unwrap().as_ref().map(|open| open.account.clone());
-        match kept.or_else(open) {
-            Some(account) => Account::In { account },
-            None => Account::Out,
-        }
+    /// Whether this computer holds `account`'s sign-in.
+    pub fn signed_in(&self, account: &str) -> bool {
+        let kept = self.kept.lock().unwrap().as_ref().map(|kept| kept.account == account);
+        let open = || self.open.lock().unwrap().as_ref().map(|open| open.account == account);
+        kept.or_else(open).unwrap_or(false)
     }
 
-    /// Takes what Steam's page gave, when it is the account asked for. Another's is dropped, not kept.
-    pub fn take(&self, given: &SignIn, account: &str) -> Result<Account, Refusal> {
+    /// Takes what Steam's page left, when it is `account`'s: another's is dropped, not kept, and nothing
+    /// left changes nothing.
+    pub fn take(&self, given: &SignIn, account: &str) {
         let renews = given
             .renews
+            .clone()
+            .filter(|cookie| parts(cookie).is_some_and(|(whose, _)| whose == account));
+        let open = given
+            .opens
             .as_deref()
-            .and_then(|cookie| parts(cookie).map(|(whose, _)| (whose, cookie.to_string())));
-        let open = given.opens.as_deref().and_then(open_of);
-        let mut whose = renews
-            .iter()
-            .map(|(whose, _)| whose.as_str())
-            .chain(open.iter().map(|open| open.account.as_str()))
-            .peekable();
-        if whose.peek().is_none() {
-            return Err(Refusal::Failed);
+            .and_then(open_of)
+            .filter(|open| open.account == account);
+        if let Some(renews) = renews {
+            let kept = Kept {
+                account: account.to_string(),
+                renews,
+            };
+            // Windows refusing it, it is good until the app closes.
+            self.keep(&kept);
+            *self.kept.lock().unwrap() = Some(kept);
+        } else if open.is_none() {
+            return;
+        } else if !self.signed_in(account) {
+            // Good for the day, with nothing to keep; and what was kept was another's.
+            self.vault.clear();
+            *self.kept.lock().unwrap() = None;
         }
-        if whose.any(|whose| whose != account) {
-            return Err(Refusal::Other);
-        }
-        let kept = renews.map(|(account, renews)| Kept { account, renews });
-        match &kept {
-            Some(kept) => self.keep(kept)?,
-            // Good for the day, with nothing to keep.
-            None => self.vault.clear(),
-        }
-        *self.kept.lock().unwrap() = kept;
         *self.open.lock().unwrap() = open;
-        Ok(self.account())
     }
 
-    fn keep(&self, kept: &Kept) -> Result<(), Refusal> {
-        let text = serde_json::to_string(kept).map_err(|_| Refusal::Failed)?;
-        self.vault.save(&text).then_some(()).ok_or(Refusal::Failed)
+    fn keep(&self, kept: &Kept) -> bool {
+        serde_json::to_string(kept).is_ok_and(|text| self.vault.save(&text))
     }
 
     /// Forgets the sign-in on this computer, for good.
@@ -301,10 +284,8 @@ impl SteamFamily {
     /// The games the family shares with `account`, as Steam lists them now.
     pub async fn read(&self, account: &str) -> Result<Vec<Game>, Refusal> {
         let _turn = self.turn.lock().await;
-        match self.account() {
-            Account::Out => return Err(Refusal::Signedout),
-            Account::In { account: held } if held != account => return Err(Refusal::Other),
-            Account::In { .. } => {}
+        if !self.signed_in(account) {
+            return Err(Refusal::Signedout);
         }
         let held = self.open.lock().unwrap().clone();
         if let Some(open) = held.filter(|open| open.ends_at > now() + ENDS_SOON_MS) {
@@ -380,9 +361,8 @@ impl SteamFamily {
                 account: kept.account.clone(),
                 renews,
             };
-            if self.keep(&newer).is_ok() {
-                *self.kept.lock().unwrap() = Some(newer);
-            }
+            self.keep(&newer);
+            *self.kept.lock().unwrap() = Some(newer);
         }
         let said = json_of(first).await?;
         if said.get("success").and_then(Value::as_bool) != Some(true) {
@@ -592,12 +572,14 @@ mod tests {
     fn a_sign_in_is_kept_and_read_again() {
         let vault = memory(None);
         let steam = with("http://127.0.0.1:9", vault.clone());
-        assert_eq!(steam.account(), Account::Out);
-        assert_eq!(steam.take(&signed_in(ME), ME), Ok(Account::In { account: ME.into() }));
+        assert!(!steam.signed_in(ME));
+        steam.take(&signed_in(ME), ME);
+        assert!(steam.signed_in(ME));
         let again = with("http://127.0.0.1:9", vault.clone());
-        assert_eq!(again.account(), Account::In { account: ME.into() });
+        assert!(again.signed_in(ME));
+        assert!(!again.signed_in(SOMEONE));
         again.sign_out();
-        assert_eq!(again.account(), Account::Out);
+        assert!(!again.signed_in(ME));
         assert_eq!(*vault.0.lock().unwrap(), None);
     }
 
@@ -605,8 +587,38 @@ mod tests {
     fn another_accounts_sign_in_is_not_kept() {
         let vault = memory(None);
         let steam = with("http://127.0.0.1:9", vault.clone());
-        assert_eq!(steam.take(&signed_in(SOMEONE), ME), Err(Refusal::Other));
-        assert_eq!(steam.account(), Account::Out);
+        steam.take(&signed_in(SOMEONE), ME);
+        assert!(!steam.signed_in(ME));
+        assert!(!steam.signed_in(SOMEONE));
+        assert_eq!(*vault.0.lock().unwrap(), None);
+    }
+
+    #[test]
+    fn nothing_left_in_the_window_changes_nothing() {
+        let before = kept();
+        let vault = memory(Some(&before));
+        let steam = with("http://127.0.0.1:9", vault.clone());
+        steam.take(&SignIn::default(), ME);
+        assert!(steam.signed_in(ME));
+        // Nor does a day's sign-in alone put the long one out.
+        let day = SignIn {
+            renews: None,
+            opens: Some(cookie(ME, far_off())),
+        };
+        steam.take(&day, ME);
+        assert_eq!(*vault.0.lock().unwrap(), Some(before));
+    }
+
+    #[test]
+    fn a_days_sign_in_alone_is_good_for_the_day_and_kept_nowhere() {
+        let vault = memory(None);
+        let steam = with(&serve(|asked| list(asked).unwrap()), vault.clone());
+        let day = SignIn {
+            renews: None,
+            opens: Some(cookie(ME, far_off())),
+        };
+        steam.take(&day, ME);
+        assert_eq!(block(steam.read(ME)).unwrap().len(), 2);
         assert_eq!(*vault.0.lock().unwrap(), None);
     }
 
@@ -616,7 +628,7 @@ mod tests {
         let steam = with("http://127.0.0.1:9", vault.clone());
         let mut given = signed_in(ME);
         given.opens = Some(format!("{ME}%7C%7C{}.open", token(far_off())));
-        steam.take(&given, ME).unwrap();
+        steam.take(&given, ME);
         let text = vault.0.lock().unwrap().clone().unwrap();
         assert!(!text.contains(".open"));
         // An entry holds 2,560 bytes, two to a letter.
@@ -626,9 +638,9 @@ mod tests {
     #[test]
     fn the_list_is_read_with_the_days_sign_in() {
         let steam = with(&serve(|asked| list(asked).unwrap()), memory(None));
-        steam.take(&signed_in(ME), ME).unwrap();
+        steam.take(&signed_in(ME), ME);
         assert_eq!(block(steam.read(ME)).unwrap().len(), 2);
-        assert_eq!(block(steam.read(SOMEONE)), Err(Refusal::Other));
+        assert_eq!(block(steam.read(SOMEONE)), Err(Refusal::Signedout));
     }
 
     #[test]
@@ -680,7 +692,7 @@ mod tests {
             vault.clone(),
         );
         assert_eq!(block(steam.read(ME)), Err(Refusal::Signedout));
-        assert_eq!(steam.account(), Account::Out);
+        assert!(!steam.signed_in(ME));
         assert_eq!(*vault.0.lock().unwrap(), None);
     }
 
@@ -689,7 +701,7 @@ mod tests {
         let vault = memory(Some(&kept()));
         let steam = with(&serve(|_| answer("503 Service Unavailable", "")), vault.clone());
         assert_eq!(block(steam.read(ME)), Err(Refusal::Steam));
-        assert_eq!(steam.account(), Account::In { account: ME.into() });
+        assert!(steam.signed_in(ME));
         assert!(vault.0.lock().unwrap().is_some());
     }
 
@@ -723,7 +735,7 @@ mod tests {
             }),
             memory(None),
         );
-        steam.take(&signed_in(ME), ME).unwrap();
+        steam.take(&signed_in(ME), ME);
         assert_eq!(block(steam.read(ME)).unwrap().len(), 2);
         assert_eq!(refused.load(Ordering::SeqCst), 2);
     }

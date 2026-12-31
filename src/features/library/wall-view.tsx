@@ -1,6 +1,6 @@
 'use client'
 
-import { LockIcon } from 'lucide-react'
+import { LockIcon, UsersIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 
@@ -131,12 +131,15 @@ const WallCell = memo(function WallCell({
           <span className="wall-mark">
             <StatusMark status={game.status} label={t(`status.${game.status}`)} iconOnly />
             {game.private ? <LockIcon className="size-3.5 flex-none" /> : null}
+            {game.family ? <UsersIcon className="size-3.5 flex-none" /> : null}
           </span>
           {owned.length > 0 ? (
             // Each name kept whole, and each dot with the name before it: a long list wraps between platforms.
             <span className="wall-mark wall-mark-platforms">
               {owned.map((short) => short.replaceAll(' ', '\u00a0')).join('\u00a0· ')}
             </span>
+          ) : game.family ? (
+            <span className="wall-mark wall-mark-platforms">{t('family')}</span>
           ) : null}
         </span>
       </button>

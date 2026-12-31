@@ -51,5 +51,6 @@ export const describeBox = (
         ? t('box.wanted', { title, status, platform: platform.short, more: game.wanted.length - 1 })
         : t('box.notOwned', { title, status })
   const described = owned > 1 ? t('box.alsoOn', { description: base, count: owned }) : base
-  return game.private ? t('box.private', { description: described }) : described
+  const shared = game.family ? t('box.family', { description: described }) : described
+  return game.private ? t('box.private', { description: shared }) : shared
 }

@@ -92,18 +92,6 @@ beforeEach(() => {
     }
     if (path.endsWith('/sync')) return Response.json(steps.shift())
     if (path.includes('/items?list=')) return Response.json([])
-    if (path.endsWith('/family/games')) {
-      const family = { readAt: 1, onShelf: 1, unsorted: 1, toChoose: 0, looking: 0, notFound: 0 }
-      return init?.method === 'POST'
-        ? Response.json({
-            added: 1,
-            already: 0,
-            undo: [{ entryId: 'e1', slug: 'tunic', title: 'Tunic' }],
-            family,
-            version: 2,
-          })
-        : Response.json([{ app: '1', title: 'Tunic', year: 2022, cover: null }])
-    }
     return new Response(null, { status: 404 })
   })
 })
@@ -379,23 +367,6 @@ describe('SetUpShelf', () => {
     await user.click(await screen.findByRole('button', { name: 'Sync now' }))
 
     expect(await screen.findByText('20 games on your shelf.')).toBeInTheDocument()
-  })
-
-  it('reads it again too when only a Steam family’s games go on', async () => {
-    const user = userEvent.setup()
-    const counts = { ...STEAM.counts, 'on-shelf': 0, unsorted: 0 }
-    const family = { readAt: 1, onShelf: 0, unsorted: 0, toChoose: 1, looking: 0, notFound: 0 }
-    platforms = rowsOf({ ...STEAM, counts, family })
-    at('/en/account/start#bring')
-    renderWithIntl(<SetUpShelf />)
-    await screen.findByText('No games on your shelf yet.')
-
-    standing = { version: 2, tally: { ...EMPTY, unsorted: 1 } }
-    await user.click(await screen.findByRole('button', { name: 'Choose games' }))
-    await user.click(await screen.findByRole('checkbox', { name: /Tunic/ }))
-    await user.click(screen.getByRole('button', { name: 'Add 1 game' }))
-
-    expect(await screen.findByText('1 game on your shelf.')).toBeInTheDocument()
   })
 
   it('says so when the tally cannot be read, and reads it again on Try again', async () => {

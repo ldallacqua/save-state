@@ -4,14 +4,18 @@
 
 ## A Steam family's games (29 Dec 2026)
 
-Branch `feat/steam-family`, [ADR 015](adr/015-steam-family-library.md), spec 4.4. Save State for Windows signs in on
-Steam's own page, keeps that sign-in in Credential Manager, and sends the site the list of games alone. The Steam card
-then offers them to choose from; each goes on the shelf unsorted, with the tag Steam family. Migration 0042.
+Branch `feat/steam-one-connection`, [ADR 015](adr/015-steam-family-library.md), spec 4.4. One connection: linking Steam in
+Save State for Windows leaves its sign-in on the computer, in Credential Manager, and every sync there then brings the
+family's games in with the rest, unsorted, with the tag Steam family. It replaces the first version (merged the same
+day, never in a released app), which had a part of the card, a second sign-in and a list to choose from. Migration 0043.
+One computer signed in is enough: another asks only when no computer has read the list for over seven days.
 
-**It needs the next release of the app.** Until then the site shows what a browser does. Publishing one is the owner's call.
+**It needs the next release of the app.** Until then the site syncs as before. Publishing one is the owner's call.
 
-**Not checked with a real account:** the sign-in window, the renewal the next day, and the list itself. They were built
-from what Steam's pages do and tested on made-up answers. The owner signs in: no agent does.
+**Not checked with a real account:** that Steam's linking page leaves the long sign-in, its renewal the next day, and the
+list itself. They were built from what Steam's pages do and tested on made-up answers. The owner signs in: no agent does.
+
+**Later:** drop the four columns of `family_items` nothing reads (ADR 015).
 
 ## The Steam wishlist, and what I own is not wished for (29 Dec 2026)
 

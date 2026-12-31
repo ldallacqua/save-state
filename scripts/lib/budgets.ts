@@ -143,7 +143,10 @@ export const javascriptBudgets: { path: string; name: string; kilobytes: number 
   // Steam's statuses (28 Dec 2026): measured 301.1 KB, on CI's runner, from 300.5. Up Next and On
   // Hold: their names, two more icons, and their tag on a box. The shelf and the status row draw
   // them on the first screen, so none of it can be fetched later. The owner asked for them.
-  { path: '/en/u/sample', name: 'Library', kilobytes: 301.4 },
+  // The Steam family's mark (31 Dec 2026): measured 301.6 KB, on the owner's Windows computer, from
+  // 301.2. One icon (lucide's Users), the tag on a box, its words in a box's name, and PC's case for
+  // such a game. The shelf draws them on the first screen. The owner asked for it on every view.
+  { path: '/en/u/sample', name: 'Library', kilobytes: 301.9 },
   // Step 3: measured 191.3 KB. Shell only.
   // Accounts: measured 201.4 KB, from 196.5. The header's 3 KB, and the shelf
   // pages' error boundary, which now covers this page too (1.9 KB).

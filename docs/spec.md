@@ -272,6 +272,7 @@ Phone:
 | Unsorted | A small matte square tag on the cover's corner, with an inbox, as the wall's mark: brought in by a sync, waiting to be placed (4.5) |
 | Owned only digitally | A cover with no case around it |
 | Owned on more than one platform | A small count on the box's foot |
+| Shared by my Steam family, with no copy | The square tag at the box's foot, with two people; the box stands in PC's case, where the game came out on PC (31 Dec 2026, [ADR 015](adr/015-steam-family-library.md)) |
 
 A box's name says all of it in words. For the eye, "What the marks mean", by the totals on the
 shelf, the wall and the list, opens a key: each state drawn as a box in small stands, or as the wall's mark
@@ -425,7 +426,8 @@ choice, it is not in the address, and it works in both 2D and 3D.
 small status mark sits in each cover's corner, with a lock for a private game, the way Steam's
 library grid carries a small badge; the cover's platforms come up beside it only while it is
 pointed at or reached by the keyboard, leaving out the shelf's own when the wall is grouped by
-platform. No band crosses a cover (the owner, 22 Nov 2026). Shelf labels stay pinned while their games
+platform. A game my Steam family shares has two people beside its status, and **Steam family** where the platforms
+would come up. No band crosses a cover (the owner, 22 Nov 2026). Shelf labels stay pinned while their games
 scroll past, on a phone too. At rest a label sits on the wall like the shelf's and the list's
 headings; only once pinned does it take a band of wall color, so no cover shows through it. The
 trophy wall's year labels do the same.
@@ -457,7 +459,8 @@ Steam's.
 [...] Similar to what hydra, steam, has". Each game a wide card, as Steam's lists and Hydra's
 library show games: the header of its store page on Steam, 460 by 215 with its name drawn in, or,
 for a game not there, IGDB's key art in the same frame. Under it, its title and one line of what is
-mine: status in words beside its mark, the platforms I have it on, my hours and my rating. As many
+mine (a private game's lock stands beside its title): status in words beside its mark, the platforms I have it on (or two people and **Steam family**, for a
+game my family shares), my hours and my rating. As many
 to a row as fit at about 19rem: six or seven on a wide screen, one on a phone. Grouped and folded as
 the wall is, with the same pinned labels; opening one goes to the game's page without the cover
 growing from it, as a wide banner can't become a tall cover. A banner that can't be loaded shows the
@@ -1058,16 +1061,15 @@ owners do not allow, beyond Valve's own sign-in button.
      is left as it is, whatever its status. A DLC, a demo or software on it is left out, and so, without a
      word, is a game neither IGDB nor our catalog has: it is looked for again each week. The card
      counts them: "12 games on your wishlist from Steam".
-   - **The Steam family's games** (29 Dec 2026, [ADR 015](adr/015-steam-family-library.md)) are not part of a
-     sync: Steam gives them only to a person signed in, so Save State for Windows reads them. The Steam card has a
-     part for them. **Sign in to Steam** opens Steam's own page in a window; the sign-in stays on that computer,
-     encrypted by Windows, and only the list of games is sent. **Choose games** then lists the ones not on my shelf,
-     to search and tick, none ticked at first; it works in a browser too, once the app has read the list. What I add
-     is **Unsorted**, with no copy, so it is not owned, and wears the tag **Steam family** (7.1), with one Undo for all
-     of them, which stays in the card. A page left while they are added stops nothing: a notice says how it went, with the
-     same Undo. The app reads the list again when I ask, and by itself when this page is open and the last reading is over
-     a day old. **Sign out on this computer** deletes the sign-in and keeps the list. The card says how many are on
-     my shelf, how many are left to choose, and when it was read.
+   - **The Steam family's games** (29 Dec 2026, [ADR 015](adr/015-steam-family-library.md)) come last, in the
+     same sync and the same progress. Steam gives them only to a person signed in, so Save State for Windows reads the
+     list, with the sign-in that linked Steam there; it stays on that computer, encrypted by Windows, and only the
+     list of games is sent. Each goes on as **Unsorted**, with no copy, so it is not owned, and wears the tag
+     **Steam family** (7.1). One on my shelf already, or on my wishlist, is left as it is; one I take off is not put back.
+     The card counts them with the rest and has no part for them. The app reads the list again with every sync I
+     press, and once a day while it is open and **Sync once a day** is on. One computer signed in is enough for every device: a
+     card in the app, on a computer with no Steam sign-in, asks for one only when no computer has ever read the list, or
+     none has for over seven days (the owner, 31 Dec 2026). A browser says nothing of it.
 3. **What IGDB has nothing for** is read from Steam's store and put on the shelf as a game of
    its own (4.2a), once a game is all Steam says it is. **What is left** (no store page, not a
    game) waits under "2 games need you": **Find it** (IGDB searched by the title, which I can
@@ -1079,7 +1081,7 @@ owners do not allow, beyond Valve's own sign-in button.
    game I take off my shelf stays off, one from the Steam wishlist too while Steam still lists it. A game
    taken off the Steam wishlist without being bought stays on mine. A game Steam stops listing stays on the shelf, under
    "No longer on Steam", for me to decide. **Disconnect** forgets what Steam listed and my
-   answers about it; the games stay, with their hours, and so do their achievements, as they
+   answers about it, takes the **Steam family** tag off, and deletes the Steam sign-in the app keeps on that computer; the games stay, with their hours, and so do their achievements, as they
    were when last read.
 5. **Achievements** are read once the games are in, the latest played first, while the games
    are already on the shelf: "Reading achievements: 120 of 480…". Steam counts a hundred
@@ -1101,8 +1103,9 @@ owners do not allow, beyond Valve's own sign-in button.
 | --- | --- |
 | Steam's game details are private | "Steam is not showing your games", with a link to where to change it |
 | Steam's wishlist is private, or does not answer | The owned games sync all the same; the card says so of the wishlist alone, with the same link when it is private |
-| Steam does not answer about the family, or ended the sign-in | Said there; no game loses its tag. Only a whole list, or Steam saying the account is in no family, takes a tag off |
-| Steam's window is closed, or another account signs in there | Said there; nothing is read or kept |
+| Steam does not answer about the family | The rest syncs all the same, and the card says so. No game loses its tag: only a whole list, or Steam saying the account is in no family, takes a tag off |
+| The app has no Steam sign-in on this computer, or Steam ended it | The rest syncs. The card asks, in a few words, to sign in through Steam there, only when the family's list was never read or is over seven days old |
+| Another Steam account signs in than the one linked | Refused and said: nothing changes until the linked one is disconnected |
 | Steam keeps the achievements private | "Steam keeps your achievements private", with the same link; no game is shown as having none unlocked |
 | Steam keeps one game's achievements from Save State (a game no longer owned) | That game is read as none unlocked, as Steam counts it; the others are read, and nothing says the account is private |
 | Steam keeps a game's own list from Save State for its content (adult games, some mature ones) | Its unlocks are read from Steam's count of them, each "Unlocked, day not known": Steam gives no days there |
@@ -1117,8 +1120,8 @@ owners do not allow, beyond Valve's own sign-in button.
 - A game already on the shelf gains a copy, never a second entry, and keeps its status, unless that
   was Wishlist: then it is unsorted.
 - A game on the Steam wishlist is on mine after a sync, and a private wishlist stops nothing else.
-- A family game goes on the shelf only when I choose it, wears **Steam family** with no copy, and loses the tag when I
-  buy it or the family stops sharing it. Nothing of the Steam sign-in reaches a page or the server.
+- After one sign-in in the app, a sync brings the family's games too: each wears **Steam family** with no copy, and loses
+  the tag when I buy it or the family stops sharing it. Nothing of the Steam sign-in reaches a page or the server.
 - A game I removed is not put back by the next sync.
 - Steam's hours never overwrite or add to the hours I typed.
 - The sign-in links nothing for an answer the browser did not ask for, or one used before.
@@ -1321,7 +1324,7 @@ The page:
      your hours"; "Added by title for now"). A platform already linked ticks its place.
   2. **Bring your games in:** the platform cards of 4.4 for the places chosen (Steam for a PC,
      Nintendo for a Switch; both when neither is chosen; a linked one always), working as in
-     Settings, but that a Steam family's list is read again here only when asked, and **Add games
+     Settings, and **Add games
      by title**, which opens the Add dialog itself (4.1, 4.2) on its search or its pasted list. It leads, as the primary action, when every place chosen is one
      no sync reaches. Done once the shelf has a game and no platform waits for an answer.
   3. **Make it yours:** the lights (the theme picker) and the colors (the colorway picker of 9),

@@ -25,8 +25,8 @@ use crate::shortcut::{self, Pointed};
 use crate::source_window::{self, ReadingAll, SourceWindow};
 use crate::sources::{self, Arrived, Reading, Source, Sources, Waited};
 use crate::steam;
+use crate::steam_cookies;
 use crate::steam_family::{self, SteamFamily};
-use crate::steam_window;
 use crate::tracker::{Session, Tracker};
 use crate::updates::{self, ReadyView, Updates, UpdatesView};
 
@@ -1080,45 +1080,43 @@ pub async fn real_debrid_sign_out(
 // A page names the Steam account its shelf is linked to, and is given games. It is never given the
 // sign-in, nor told whose each game is.
 
-/// Whether someone is signed in to Steam for their family's games, and which account.
+/// Whether this computer holds the account's Steam sign-in, with what linking Steam here left picked up.
 #[tauri::command]
-pub fn steam_family(steam: State<'_, SteamFamily>) -> steam_family::Account {
-    steam.account()
-}
-
-/// Opens Steam's own sign-in in a window titled with the page's words, and answers once the person is in,
-/// or has closed it.
-#[tauri::command]
-pub async fn steam_family_sign_in(
+pub async fn steam_family(
     app: AppHandle,
     account: String,
-    title: String,
     steam: State<'_, SteamFamily>,
-) -> Result<steam_family::Account, steam_family::Refusal> {
+) -> Result<bool, steam_family::Refusal> {
     if !steam_family::steam_account(&account) {
         return Err(steam_family::Refusal::Invalid);
     }
-    let title: String = title.chars().filter(|c| !c.is_control()).take(80).collect();
-    let given = steam_window::sign_in(&app, &title).await?;
-    steam.take(&given, &account)
+    steam.take(&steam_cookies::take(&app), &account);
+    Ok(steam.signed_in(&account))
 }
 
 /// The games the account's Steam family shares with it, as Steam lists them now.
 #[tauri::command]
 pub async fn steam_family_games(
+    app: AppHandle,
     account: String,
     steam: State<'_, SteamFamily>,
 ) -> Result<Vec<steam_family::Game>, steam_family::Refusal> {
     if !steam_family::steam_account(&account) {
         return Err(steam_family::Refusal::Invalid);
     }
+    steam.take(&steam_cookies::take(&app), &account);
     steam.read(&account).await
 }
 
-/// Forgets the sign-in on this computer.
+/// Forgets the sign-in on this computer, in the window and out of it.
 #[tauri::command]
-pub fn steam_family_sign_out(steam: State<'_, SteamFamily>) {
+pub async fn steam_family_sign_out(
+    app: AppHandle,
+    steam: State<'_, SteamFamily>,
+) -> Result<(), steam_family::Refusal> {
+    steam_cookies::take(&app);
     steam.sign_out();
+    Ok(())
 }
 
 // --- A game's saves (ADR 008) ---------------------------------------------------------------------

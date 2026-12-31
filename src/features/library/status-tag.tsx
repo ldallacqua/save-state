@@ -3,6 +3,7 @@ import {
   Gamepad2Icon,
   InboxIcon,
   PauseIcon,
+  UsersIcon,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -25,4 +26,16 @@ export function StatusTag({ status }: { status: Status }) {
       <Icon />
     </span>
   ) : null
+}
+
+/**
+ * The same tag at a box's foot, on a game my Steam family shares and I have no copy of (ADR 015).
+ * It stands where the count of platforms would: a game with no copy has none.
+ */
+export function FamilyTag() {
+  return (
+    <span className="game-tag game-tag-foot" aria-hidden="true">
+      <UsersIcon />
+    </span>
+  )
 }

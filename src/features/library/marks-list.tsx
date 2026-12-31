@@ -1,13 +1,13 @@
 'use client'
 
-import { CheckIcon, LockIcon } from 'lucide-react'
+import { CheckIcon, LockIcon, UsersIcon } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import { statuses, type Status } from '@/domain/library/values'
 
 import { StatusMark } from './status-mark'
-import { StatusTag } from './status-tag'
+import { FamilyTag, StatusTag } from './status-tag'
 
 /** A box in small, standing as a box of that status stands, with the shelf's own marks on it. */
 function Swatch({ status, loose }: { status?: Status; loose?: boolean }) {
@@ -75,6 +75,15 @@ export default function MarksList({
             t('marks.copies'),
             t('marks.shelf.copies'),
           )}
+          {row(
+            <span className="marks-swatch" aria-hidden="true">
+              <span className="marks-box">
+                <FamilyTag />
+              </span>
+            </span>,
+            t('family'),
+            t('marks.shelf.family'),
+          )}
         </>
       ) : (
         <>
@@ -88,6 +97,15 @@ export default function MarksList({
               t(`marks.wall.${status}`),
             ),
           )}
+          {view === 'wall'
+            ? row(
+                <span className="marks-swatch" aria-hidden="true">
+                  <UsersIcon className="size-3.5" />
+                </span>,
+                t('family'),
+                t('marks.wall.family'),
+              )
+            : null}
           {view === 'wall'
             ? row(
                 <span className="readout text-[0.625rem] whitespace-nowrap" aria-hidden="true">

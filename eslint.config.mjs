@@ -50,6 +50,7 @@ const deviceStores = [
   'src/features/theme/theme-script.tsx',
   'src/features/start/setup-memory.ts',
   'src/features/duel/duel-memory.ts',
+  'src/features/desktop/family-memory.ts',
   'src/features/owner/hide-memory.ts',
   'src/features/owner/hide-waits.ts',
 ]

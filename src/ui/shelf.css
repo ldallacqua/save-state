@@ -304,6 +304,15 @@
       0 1px 3px rgb(0 0 0 / 0.5);
   }
 
+  /* My Steam family shares it, and I have no copy: at the foot, where the count of platforms would be. */
+  .game-tag-foot {
+    top: auto;
+    right: auto;
+    bottom: -0.375rem;
+    left: 50%;
+    translate: -50% 0;
+  }
+
   .game-tag svg {
     width: 0.75rem;
     height: 0.75rem;
@@ -894,7 +903,9 @@
     inset: auto 0 0;
     z-index: 1;
     display: flex;
-    align-items: flex-end;
+    /* Words with no room beside the chip stand above it; reversed, a line starts at the foot. */
+    flex-wrap: wrap-reverse;
+    align-items: flex-start;
     gap: 0.25rem;
     padding: 0.3125rem;
     color: #fff;
@@ -928,6 +939,7 @@
   .wall-mark-platforms {
     flex: 0 1 auto;
     min-width: 0;
+    max-width: 100%;
     margin-inline-start: auto;
     padding: 0.125rem 0.3125rem;
     border-radius: 0.4375rem;
@@ -1056,18 +1068,19 @@
   }
 
   .banner-name {
-    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--text);
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
 
   .banner-facts {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.5rem;
     min-width: 0;
     overflow: hidden;
     font-size: 0.75rem;

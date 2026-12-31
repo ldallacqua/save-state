@@ -1,6 +1,5 @@
 import type { AchievementCounts } from '@/domain/achievements/achievements'
 import type { SyncSource } from '@/domain/library/values'
-import type { FamilyView } from '@/domain/sync/family'
 import type { Decision, ItemState, StoreKind } from '@/domain/sync/items'
 import type { WishlistView } from '@/domain/sync/wishlist'
 
@@ -51,14 +50,24 @@ export type LinkView = {
   achievements?: AchievementCounts
   /** Its wishlist, for a source Shelf reads one from. */
   wishlist?: WishlistView
-  /** Its family's games, once Save State for Windows has read them (ADR 015). */
-  family?: FamilyView
+  /** Its Steam family's games, once Save State for Windows has read them on any computer (ADR 015). */
+  family?: { games: number; readAt: number }
 }
+
+/** A family's list read on any of my computers is good on all of them for this long (ADR 015). */
+export const FAMILY_FRESH_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * Whether an account's family's games are waiting for a computer to read them: never read, or not for
+ * over a week. Never for an account Steam said is in no family.
+ */
+export const familyIsStale = (family: LinkView['family'], now: number) =>
+  family === undefined || (family.games !== 0 && now - family.readAt > FAMILY_FRESH_MS)
 
 /** One step of a sync. The page asks for steps until nothing is left to add. */
 export type SyncStep = {
   link: LinkView
-  /** Games I own put on the shelf by this step. */
+  /** Games I own, and those my Steam family shares, put on the shelf by this step. */
   added: number
   /** Games from the source's wishlist put on mine. */
   wishlisted: number

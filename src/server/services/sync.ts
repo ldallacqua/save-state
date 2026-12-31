@@ -18,7 +18,7 @@ import {
   type StoreKindOf,
 } from '@/domain/sync/items'
 import { runDaily, type DailyLink } from '@/domain/sync/daily'
-import { FAMILY_AT_ONCE, MAX_FAMILY_GAMES } from '@/domain/sync/family'
+import { MAX_FAMILY_GAMES } from '@/domain/sync/family'
 import { chooseByStoreId } from '@/domain/sync/ladder'
 import {
   itemLists,
@@ -832,13 +832,18 @@ const forLibrary = (
     const owned = titlesLeft + pagesLeft + fromIgdb.remaining
     // What I own first: a wish is then looked for on a shelf that has all of it.
     const wishes = owned === 0 ? await addWishes(source, now, allow) : { added: 0, remaining: 0 }
-    const left = owned + wishes.remaining
+    // Last, so a game I both wish for and could play as the family's stays on the wishlist.
+    const shared =
+      source === 'steam' && owned + wishes.remaining === 0
+        ? await family.step(allow, now)
+        : { added: 0, remaining: 0 }
+    const left = owned + wishes.remaining + shared.remaining
     if (left === 0 && link.problem === null && link.readAt !== null) {
       await noteSynced(db, libraryId, source, now)
     }
     return {
       link: await shown(await linkOf(source)),
-      added: recognized.added + fromSteam.added + fromIgdb.added,
+      added: recognized.added + fromSteam.added + fromIgdb.added + shared.added,
       wishlisted: wishes.added,
       bought: recognized.bought + fromSteam.bought + fromIgdb.bought + settled,
       remaining: left,
@@ -1027,11 +1032,23 @@ const forLibrary = (
 
   const family = createFamily({ db, api, records, libraryId, own, byTitles, linkOf })
 
-  /** A link as the page shows it, with its family's games once the app has read them. */
+  /** A link as the page shows it, its family's games counted with the rest (ADR 015). */
   const shown = async (link: Link): Promise<LinkView> => {
     const view = await viewOf(db, link, own)
-    const shared = link.familyReadAt === null ? undefined : await family.view()
-    return shared ? { ...view, family: shared } : view
+    const readAt = link.familyReadAt
+    const shared = readAt === null ? undefined : await family.counts()
+    if (readAt === null || !shared) return view
+    const { counts } = view
+    return {
+      ...view,
+      family: { games: shared.games, readAt },
+      counts: {
+        ...counts,
+        'on-shelf': counts['on-shelf'] + shared.onShelf,
+        unsorted: counts.unsorted + shared.unsorted,
+        adding: counts.adding + shared.adding,
+      },
+    }
   }
 
   const links = async () => Promise.all((await readLinks(db, libraryId)).map(shown))
@@ -1078,6 +1095,12 @@ export const myPlatforms = () =>
       link: links.find((link) => link.source === source) ?? null,
     }))
   })
+
+/** The id at a source of the account linked there, or null. */
+export const linkedAccount = (source: SyncSource) =>
+  forAccount(
+    async (account) => (await readLink(database(), account.id, source))?.externalId ?? null,
+  )
 
 /**
  * Links the account to the account at a source that the source's own
@@ -1224,45 +1247,23 @@ const steamApp = z
   .regex(/^[1-9][0-9]{0,9}$/)
   .refine((app) => Number(app) < 2 ** 32)
 
-const familyShape = z.union([
-  /** The list as Save State for Windows just read it, for one Steam account. */
-  z.object({
-    account: z.string().regex(/^[0-9]{17}$/),
-    games: z
-      .array(z.object({ app: steamApp, name: z.string().trim().max(300) }))
-      .max(MAX_FAMILY_GAMES),
-  }),
-  /** Another step of matching the list kept. */
-  z.strictObject({}),
-])
+/** The list as Save State for Windows just read it, for one Steam account. */
+const familyShape = z.object({
+  account: z.string().regex(/^[0-9]{17}$/),
+  games: z
+    .array(z.object({ app: steamApp, name: z.string().trim().max(300) }))
+    .max(MAX_FAMILY_GAMES),
+})
 
-/** The family's list kept (ADR 015), or one step of matching it. */
+/** The family's list kept (ADR 015), for the next steps of a sync to put on the shelf. */
 export const familyMine = (source: unknown, body: unknown) => {
   const parsed = familyShape.safeParse(body)
   if (ready(source) !== 'steam' || !parsed.success) return invalid()
   return forAccount(async (account) => {
-    const { family } = syncFor(account.id, account)
-    if (!('games' in parsed.data)) return family.match(() => spend(account, 'match'))
     await spend(account, 'read')
-    return family.record(parsed.data.account, parsed.data.games)
-  }, true)
-}
-
-export const listFamilyMine = (source: unknown) => {
-  if (ready(source) !== 'steam') return invalid()
-  return forAccount((account) => syncFor(account.id, account).family.choices())
-}
-
-const chosenShape = z.object({ apps: z.array(steamApp).min(1).max(FAMILY_AT_ONCE) })
-
-/** Games chosen from the family's list, onto the shelf. */
-export const addFamilyMine = (source: unknown, body: unknown) => {
-  const parsed = chosenShape.safeParse(body)
-  if (ready(source) !== 'steam' || !parsed.success) return invalid()
-  return forAccount(async (account) => {
-    const put = await syncFor(account.id, account).family.add(parsed.data.apps, allowance(account))
-    if (put.added > 0) askSteamAfterAdding()
-    return put
+    const sync = syncFor(account.id, account)
+    await sync.family.record(parsed.data.account, parsed.data.games)
+    return sync.shown(await sync.linkOf('steam'))
   }, true)
 }
 

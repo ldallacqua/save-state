@@ -302,6 +302,13 @@
       "when": 1798588201079,
       "tag": "0042_steam-family",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1798596073177,
+      "tag": "0043_steam-family-sync",
+      "breakpoints": true
     }
   ]
 }

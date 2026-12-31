@@ -1,6 +1,6 @@
 'use client'
 
-import { LockIcon, StarIcon } from 'lucide-react'
+import { LockIcon, StarIcon, UsersIcon } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { memo, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 
@@ -108,11 +108,20 @@ const BannerCell = memo(function BannerCell({
         </span>
         {/* All of it is in the button's name: this is for the eye. */}
         <span className="banner-info" aria-hidden="true">
-          <span className="banner-name">{game.title}</span>
+          {/* The lock beside the title, as in the list: the line below needs the room. */}
+          <span className="banner-name">
+            <span className="truncate">{game.title}</span>
+            {game.private ? <LockIcon className="size-3.5 flex-none text-muted" /> : null}
+          </span>
           <span className="banner-facts">
             <StatusMark status={game.status} label={t(`status.${game.status}`)} />
-            {game.private ? <LockIcon className="size-3.5 flex-none" /> : null}
             {owned.length > 0 ? <span className="truncate">{owned.join(' · ')}</span> : null}
+            {game.family ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <UsersIcon className="size-3.5 flex-none" />
+                <span className="truncate">{t('family')}</span>
+              </span>
+            ) : null}
             {game.minutes > 0 ? (
               <span className="tabular-nums">
                 <Duration minutes={game.minutes} />

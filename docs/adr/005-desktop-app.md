@@ -112,10 +112,9 @@ a command line. What the app may do is the list below, nothing more:
 | `game_state` | Whether a game is running (section 11), for an entry and its Steam apps installed here |
 | `stop_game` | Asks that game to close, whichever processes are identified as it now |
 | `force_stop_game` | Ends those processes at once. The page has asked the person first |
-| `steam_family` | Whether someone is signed in to Steam here for their family's games, and as which account ([ADR 015](015-steam-family-library.md)) |
-| `steam_family_sign_in` | Opens Steam's own sign-in page in a private window, for the one account the page names, and keeps that sign-in in Credential Manager. No page is given it |
+| `steam_family` | Whether this computer holds the Steam sign-in of the one account the page names. First takes what linking Steam left in the window into Credential Manager ([ADR 015](015-steam-family-library.md)). No page is given it |
 | `steam_family_games` | The games that account's family shares with it: their Steam apps and names, not whose each is |
-| `steam_family_sign_out` | Deletes that sign-in from this computer |
+| `steam_family_sign_out` | Deletes that sign-in from this computer, and Steam's cookies from the window |
 
 - **Only Shelf's origins may call them.** Tauri allows a remote page no command unless a
   capability names its address (`remote.urls`); Shelf's capability names the address the build
@@ -160,8 +159,8 @@ added again, or a version separated, is a new entry and asks for its file again.
 Shelf's own pages open in the window, at either of its addresses (section 2), and so do the
 sign-in pages Settings' Platforms page sends to for linking (Steam's OpenID, Nintendo's accounts),
 whose way back is Shelf. Any other web address opens in the default browser, a lookalike of
-Shelf's among them. Signing in for a Steam family's games opens a second window, which goes nowhere but Steam's
-pages and may call no command ([ADR 015](015-steam-family-library.md)). Of the other schemes, only `steam://rungameid/` and `steam://install/` are
+Shelf's among them. What signing in on Steam's leaves in the window's cookies, the app takes out
+and keeps itself ([ADR 015](015-steam-family-library.md)). Of the other schemes, only `steam://rungameid/` and `steam://install/` are
 passed to Windows.
 
 ### 7. Hours, for the games started from a file

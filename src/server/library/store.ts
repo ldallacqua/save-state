@@ -1654,7 +1654,7 @@ export const rematchEntry = (
       ]
       await tx
         .update(familyItems)
-        .set({ igdbId: record.data.igdbId, entryId: null, name: null, year: null, cover: null })
+        .set({ igdbId: record.data.igdbId, entryId: null })
         .where(and(eq(familyItems.userId, libraryId), or(...named)))
 
       if (!into) {
