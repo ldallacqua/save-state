@@ -760,9 +760,9 @@ export const wishlistItems = sqliteTable(
 )
 
 /**
- * The games a Steam family shares with an account, as Save State for Windows last read them (ADR 015):
- * the IGDB record each was matched to, and what a list to choose from shows of it. None is owned, and
- * whose each one is was never sent. One the family drops is dropped here, and its mark goes with it.
+ * The games a Steam family shares with an account, as Save State for Windows last read them (ADR 015),
+ * and the IGDB record each was matched to. None is owned, and whose each one is was never sent. One
+ * the family drops loses its mark, and is remembered only if it was on the shelf.
  */
 export const familyItems = sqliteTable(
   'family_items',
@@ -776,7 +776,7 @@ export const familyItems = sqliteTable(
     /** As the source names it. */
     title: text().notNull(),
     igdbId: integer(),
-    /** IGDB's, once matched: for the list, so opening it asks IGDB nothing. */
+    /** These four fed the list to choose from (migration 0042). Unused since 0043: the next one drops them. */
     name: text(),
     year: integer(),
     cover: text(),
@@ -786,6 +786,10 @@ export const familyItems = sqliteTable(
     firstSeenAt: integer().notNull(),
     /** The entry it was found to be, when that holds another version of the game. No foreign key: Undo. */
     entryId: text(),
+    /** When a sync first saw it on the shelf. Not there any more, I took it off: it is not added again. */
+    placedAt: integer(),
+    /** When the family stopped sharing it. Null while it does. */
+    goneAt: integer(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.source, table.storeId] })],
 )

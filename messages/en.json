@@ -254,7 +254,7 @@
     "sync": {
       "eyebrow": "Steam and Nintendo",
       "title": "Bring your Steam and Switch games with you.",
-      "body": "Sign in through Steam, and every game you own there lands on your shelf with your hours and achievements. Your Steam wishlist comes too. With Save State for Windows, you can also add games your Steam family shares, the ones you choose. Link Nintendo, and the games you played on a Switch or a Switch 2 come too, once you say cartridge or download. Both keep in step by themselves once a day, and a game already on your shelf gains a copy, never a second box. PlayStation and Xbox come next.",
+      "body": "Sign in through Steam, and every game you own there lands on your shelf with your hours and achievements. Your Steam wishlist comes too, and with Save State for Windows, so do the games your Steam family shares. Link Nintendo, and the games you played on a Switch or a Switch 2 join them, once you say cartridge or download. Both keep in step by themselves once a day, and a game already on your shelf gains a copy, never a second box. PlayStation and Xbox come next.",
       "organize": "New games wait, unsorted, on one page where you rate them and say where each stands, one tap at a time or many at once.",
       "card": "Steam and Nintendo, syncing",
       "where": "PC · Steam",
@@ -422,7 +422,7 @@
       },
       "sync": {
         "q": "Can it bring in the games I already own?",
-        "a": "From Steam and Nintendo, yes: link them right after signing up, or later in Settings. Every game you own on Steam comes onto your shelf with its hours and achievements, and your Steam wishlist comes too, as Wishlist games; from Nintendo, every game you played on a Switch or a Switch 2, once you say whether each is a cartridge or a download. Both sync again once a day. With Save State for Windows, you can also add games your Steam family shares, the ones you choose. New games come in unsorted, and one page lets you rate them, give each a status, and put right one taken for the wrong game. PlayStation and Xbox are next. Until then, paste a list of titles, one a line."
+        "a": "From Steam and Nintendo, yes: link them right after signing up, or later in Settings. Every game you own on Steam comes onto your shelf with its hours and achievements, and your Steam wishlist comes too, as Wishlist games; from Nintendo, every game you played on a Switch or a Switch 2, once you say whether each is a cartridge or a download. Both sync again once a day. With Save State for Windows, the games your Steam family shares come too. New games come in unsorted, and one page lets you rate them, give each a status, and put right one taken for the wrong game. PlayStation and Xbox are next. Until then, paste a list of titles, one a line."
       },
       "duel": {
         "q": "Can Save State help me choose what to play next?",
@@ -2030,10 +2030,15 @@
     "intro": "Bring your games from a platform onto your shelf, and keep them in step.",
     "later": "PlayStation and Xbox come next.",
     "steam": {
-      "about": "Sign in through Steam, and every game you own there goes onto your shelf as a PC copy, with Steam’s hours on it, and its achievements on its page. Your Steam wishlist comes too, as Wishlist games. Save State syncs again once a day. Your Steam password never reaches it.",
+      "about": "Sign in through Steam, and every game you own there goes onto your shelf as a PC copy, with Steam’s hours on it, and its achievements on its page. Your Steam wishlist comes too, as Wishlist games. In Save State for Windows, the games your Steam family shares come in as well, read with a sign-in that stays on your computer. Save State syncs again once a day. Your Steam password never reaches it.",
       "public": "Steam has to show your games and wishlist: open <settings>your Steam privacy settings</settings> and set My profile and Game details to Public.",
       "signIn": "Sign in through Steam",
-      "disconnectAsk": "Disconnect Steam? Your games and wishlist stay here, with their hours. Save State forgets what Steam listed, and your answers about it."
+      "disconnectAsk": "Disconnect Steam? Your games and wishlist stay here, with their hours. Save State forgets what Steam listed, and your answers about it.",
+      "other": "That is a different Steam account, so nothing changed. Your shelf is linked to {name}. Sign in as {name}, or disconnect Steam first to link the other.",
+      "otherUnnamed": "That is a different Steam account from the one linked here, so nothing changed. Sign in with the linked one, or disconnect it first.",
+      "disconnectFamily": "The Steam family tag comes off the games that have it.",
+      "againFailed": "Steam did not confirm the sign-in, so nothing changed. Try again.",
+      "familyMissed": "Your family’s games could not be read this time. They are read again with the next sync."
     },
     "nintendo": {
       "about": "Save State reads the play history Nintendo keeps for your account: every game you have played on a Switch or a Switch 2, with your hours. Nintendo lists what you played, not what you own, so it asks once whether each game is a cartridge or a download. Your Nintendo password never reaches it.",
@@ -2145,35 +2150,7 @@
     "lastSeen": "Last listed {date}",
     "added": "On your shelf as {title}.",
     "failed": "That did not work. Try again.",
-    "tooMany": "That is a lot at once. The rest come in with the next sync.",
-    "family": {
-      "title": "Steam family",
-      "offer": "In a Steam family? Save State for Windows can bring its games too.",
-      "onShelf": "{count, plural, =0 {No Steam family games on your shelf yet} one {# Steam family game on your shelf} other {# Steam family games on your shelf}}",
-      "toChoose": "{count, plural, other {# to choose from}}",
-      "allHere": "Every family game Save State could find is on your shelf.",
-      "nothing": "No Steam family games to add.",
-      "read": "Read {when} by Save State for Windows",
-      "choose": "Choose games",
-      "pickTitle": "Choose family games",
-      "pickHelp": "What you add goes on your shelf as Unsorted, tagged Steam family. It doesn’t count as owned.",
-      "keys": "Arrow keys move through the list, and Space selects a game.",
-      "list": "Family games",
-      "search": "Search these games",
-      "matching": "{count, plural, =0 {No games match} one {# game matches} other {# games match}}",
-      "noneFound": "No family game here matches “{search}”.",
-      "unfound": "{count, plural, one {# family game wasn’t found on IGDB, so it can’t be added.} other {# family games weren’t found on IGDB, so they can’t be added.}}",
-      "finding": "Finding your family’s games on IGDB: {done} of {total}…",
-      "added": "{count, plural, one {Added # family game. It waits in Unsorted.} other {Added # family games. They wait in Unsorted.}}",
-      "notAdded": "{count, plural, other {# could not be added.}}",
-      "stillChosen": "{count, plural, one {It is still selected: choose games to try again.} other {They are still selected: choose games to try again.}}",
-      "stillOn": "{count, plural, one {# is still on it. Undo again to take it off.} other {# are still on it. Undo again to take them off.}}",
-      "clear": "Clear",
-      "hiddenHere": "{count, plural, one {# game for adults is hidden on this device.} other {# games for adults are hidden on this device.}}",
-      "tooMany": "That is a lot at once. Try the rest in an hour.",
-      "progressLabel": "Steam family games",
-      "disconnect": "The Steam family tag comes off the games that have it."
-    }
+    "tooMany": "That is a lot at once. The rest come in with the next sync."
   },
   "Privacy": {
     "metaTitle": "Privacy",
@@ -2196,7 +2173,7 @@
       },
       "steam": {
         "title": "Steam",
-        "body": "If you link Steam, Save State keeps your Steam account’s id and name, and the games Steam lists for it, with the hours played, when each was last played, and what Steam’s store calls each one (a game, a demo, software). It also keeps which games are on your Steam wishlist. For the games you own, it keeps their achievements as Steam lists them, which of them you unlocked and when, and how many of Steam’s players unlocked each; their artwork is shown from Steam’s own servers. It reads them when you link Steam or press Sync now, and once a day while daily sync is on. Your Steam password never reaches it. Disconnecting Steam deletes what Steam listed; the games it put on your shelf and your wishlist stay, as your own, with their achievements as last read. Linking another Steam account deletes those. If you bring in your Steam family’s games, Save State for Windows keeps that sign-in on your computer, encrypted by Windows, and sends only the list of games: each one’s Steam id and name. Not who owns each."
+        "body": "If you link Steam, Save State keeps your Steam account’s id and name, and the games Steam lists for it, with the hours played, when each was last played, and what Steam’s store calls each one (a game, a demo, software). It also keeps which games are on your Steam wishlist. For the games you own, it keeps their achievements as Steam lists them, which of them you unlocked and when, and how many of Steam’s players unlocked each; their artwork is shown from Steam’s own servers. It reads them when you link Steam or press Sync now, and once a day while daily sync is on. Your Steam password never reaches it. Disconnecting Steam deletes what Steam listed; the games it put on your shelf and your wishlist stay, as your own, with their achievements as last read. Linking another Steam account deletes those. When you sign in through Steam in Save State for Windows, it keeps that sign-in on your computer, encrypted by Windows, to read the games your Steam family shares. It sends only the list: each one’s Steam id and name. Not who owns each. Disconnecting Steam in the app deletes that sign-in."
       },
       "nintendo": {
         "title": "Nintendo",

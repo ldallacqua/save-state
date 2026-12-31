@@ -1,17 +1,17 @@
 'use client'
 
 import { ExternalLinkIcon, InboxIcon, RefreshCwIcon, UnlinkIcon } from 'lucide-react'
-import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl'
+import { useFormatter, useNow, useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import type { AchievementCounts } from '@/domain/achievements/achievements'
 import type { Answer } from '@/domain/library/adding'
 import type { SyncSource } from '@/domain/library/values'
-import type { FamilyView } from '@/domain/sync/family'
-import type { LinkPage, LinkView, SyncStep } from '@/domain/sync/link'
+import { familyIsStale, type LinkPage, type LinkView, type SyncStep } from '@/domain/sync/link'
 import { STEAM_PRIVACY_SETTINGS } from '@/domain/sync/steam'
-import { call, inDesktopApp } from '@/features/desktop/tauri'
+import type { FamilyRead } from '@/features/desktop/steam-family'
+import { inDesktopApp } from '@/features/desktop/tauri'
 import { SettingsSection } from '@/features/settings/settings-section'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/ui/button'
@@ -22,9 +22,9 @@ import { Ghosts } from '@/ui/ghosts'
 
 import { ItemLists } from './item-lists'
 import { NintendoSignIn } from './nintendo-sign-in'
+import { SteamSignIn } from './steam-sign-in'
 import {
   achievementStep,
-  connectAddress,
   readPlatforms,
   setDaily,
   syncStep,
@@ -32,10 +32,12 @@ import {
   type PlatformRow,
 } from './sync-client'
 
-/** A Steam family's games (ADR 015): most accounts have none, so the code comes when a card asks. */
-const SteamFamily = dynamic(() => import('./steam-family').then((it) => it.SteamFamily), {
-  ssr: false,
-})
+/** What only Save State for Windows does with a Steam card (ADR 015), so only it fetches the code. */
+const inTheApp = () => import('@/features/desktop/steam-family')
+const SteamSignInHere = dynamic(
+  () => import('@/features/desktop/steam-sign-in-here').then((it) => it.SteamSignInHere),
+  { ssr: false },
+)
 
 /** Said after an action, in the card it belongs to. */
 type Said = { tone: 'done' | 'trouble'; text: string }
@@ -73,13 +75,13 @@ const steamSettings = (chunks: ReactNode) => (
   </a>
 )
 
-type Outcome = 'linked' | 'failed'
+type Outcome = 'linked' | 'failed' | 'other'
 
 /** What "Sign in through Steam" opened with, read once from the address and then taken off it. */
 const takeOutcome = (): Outcome | undefined => {
   const address = new URL(window.location.href)
   const outcome = address.searchParams.get('steam')
-  if (outcome !== 'linked' && outcome !== 'failed') return undefined
+  if (outcome !== 'linked' && outcome !== 'failed' && outcome !== 'other') return undefined
   address.searchParams.delete('steam')
   window.history.replaceState(window.history.state, '', address)
   return outcome
@@ -116,7 +118,6 @@ function PlatformCard({
   const format = useFormatter()
   // "Last synced 3 minutes ago" moves on by itself.
   const now = useNow({ updateInterval: 60_000 })
-  const locale = useLocale()
   const dailyId = useId()
   const source: SyncSource = row.source
   const name = t(`source.${source}`)
@@ -128,24 +129,26 @@ function PlatformCard({
   )
   const [said, setSaid] = useState<Said | undefined>(
     outcome === 'failed'
-      ? { tone: 'trouble', text: t('linkFailed') }
-      : starting
-        ? { tone: 'done', text: t('linked') }
-        : undefined,
+      ? { tone: 'trouble', text: link ? t('steam.againFailed') : t('linkFailed') }
+      : outcome === 'other'
+        ? {
+            tone: 'trouble',
+            text: link?.name ? t('steam.other', { name: link.name }) : t('steam.otherUnnamed'),
+          }
+        : starting
+          ? { tone: 'done', text: t('linked') }
+          : undefined,
   )
   const [asking, setAsking] = useState(false)
   const [stamp, setStamp] = useState(0)
-  /** The family's games are being read, found or added: a sync waits for them, and they for it. */
-  const [familyBusy, setFamilyBusy] = useState(false)
+  /** In Save State for Windows, whether this computer holds the linked account's Steam sign-in. */
+  const [signedInHere, setSignedInHere] = useState<boolean>()
   /** Reading achievements, after the games are in (issue 72): how far it has got. */
   const [reading, setReading] = useState<AchievementCounts>()
   /** How the last reading of achievements went, when not well. */
   const [unread, setUnread] = useState<'private' | 'unreachable'>()
   const stopped = useRef(false)
-  const latest = useRef(link)
-  useEffect(() => {
-    latest.current = link
-  }, [link])
+  const steamId = source === 'steam' ? link?.externalId : undefined
 
   useEffect(() => {
     stopped.current = false
@@ -182,9 +185,24 @@ function PlatformCard({
     [onChange, source, t],
   )
 
+  /**
+   * The games the account's Steam family shares, read by Save State for Windows and handed to the
+   * server, whose steps bring them in with the rest (ADR 015). Anywhere else, nothing.
+   */
+  const handFamily = useCallback((): Promise<FamilyRead> => {
+    if (!steamId || !inDesktopApp()) return Promise.resolve('none')
+    return inTheApp()
+      .then(({ sendFamily }) => sendFamily(steamId))
+      .catch(() => 'missed' as const)
+      .then((read) => {
+        if (read === 'sent' || read === 'signed-out') setSignedInHere(read === 'sent')
+        return read
+      })
+  }, [steamId])
+
   /** After the first step, the rest until nothing is left, the progress shown as they come. */
   const steps = useCallback(
-    async (first: Answer<SyncStep>) => {
+    async (first: Answer<SyncStep>, family: FamilyRead = 'none') => {
       let owned = 0
       let wished = 0
       let bought = 0
@@ -219,25 +237,40 @@ function PlatformCard({
           bought > 0 ? t('bought', { count: bought }) : undefined,
           waiting > 0 ? t('waiting', { count: waiting }) : undefined,
         ].filter((line) => line !== undefined)
+        // Its wishlist or its family unread, not all of it is up to date. An account in no family
+        // misses nothing, nor does a computer with no sign-in while another one reads the list.
+        const shares = answer.value.link.family
+        const missed = family === 'missed' && shares?.games !== 0
+        const partly =
+          answer.value.link.wishlist?.problem ||
+          missed ||
+          (family === 'signed-out' && familyIsStale(shares, Date.now()))
+        if (news.length === 0) {
+          news.push(partly ? t('upToDateOwned') : t('done', { count: 0, source: name }))
+        }
+        if (missed) news.push(t('steam.familyMissed'))
         setSaid({
           tone: 'done',
-          text:
-            news.length > 0
-              ? news.join(' ')
-              : // Its wishlist unread, not all of it is up to date: the notice above says why.
-                answer.value.link.wishlist?.problem
-                ? t('upToDateOwned')
-                : t('done', { count: 0, source: name }),
+          text: news.join(' '),
         })
       }
     },
     [name, onChange, readAchievements, source, t],
   )
 
+  /** The family's list first, so the steps bring it in with the rest and the progress counts it. */
+  const read = useCallback(
+    () =>
+      handFamily().then(async (family) => {
+        if (!stopped.current) await steps(await syncStep(source, true), family)
+      }),
+    [handFamily, source, steps],
+  )
+
   const sync = () => {
     setSaid(undefined)
     setRunning({ done: 0, total: 0 })
-    void syncStep(source, true).then(steps)
+    void read()
   }
 
   /** Signed in on Nintendo's page and pasted back: the link as it is now, then its first sync. */
@@ -249,8 +282,15 @@ function PlatformCard({
   }
 
   useEffect(() => {
-    if (starting) void syncStep(source, true).then(steps)
-    // Once, as the card opens back from Steam.
+    if (starting) void read()
+    else if (source === 'steam' && inDesktopApp()) {
+      void inTheApp().then(async ({ forgetSteamSignIn, steamSignedIn }) => {
+        if (steamId) setSignedInHere(await steamSignedIn(steamId))
+        // Disconnected somewhere else: its sign-in goes from this computer too.
+        else if (outcome !== 'failed') await forgetSteamSignIn()
+      })
+    }
+    // Once, as the card opens, back from Steam or not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -260,13 +300,11 @@ function PlatformCard({
     setStamp((value) => value + 1)
   }, [onChange, source])
 
-  const onFamily = useCallback(
-    (family: FamilyView) => {
-      if (latest.current) onChange({ ...latest.current, family })
-    },
-    [onChange],
-  )
-  const toPlace = (link?.counts.unsorted ?? 0) + (link?.family?.unsorted ?? 0)
+  const toPlace = link?.counts.unsorted ?? 0
+  const shared = link?.family?.games
+  // One request at a time, and none while any of my computers keeps the family's list fresh.
+  const asksSteamHere =
+    signedInHere === false && link?.problem === null && familyIsStale(link.family, now.getTime())
 
   return (
     <article className="grid gap-4 rounded-panel border border-line bg-surface p-5">
@@ -297,33 +335,7 @@ function PlatformCard({
           <p className="max-w-xl text-sm text-pretty text-muted">
             {t.rich('steam.public', { settings: steamSettings })}
           </p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            {/*
-             * A plain link: the browser leaves for Steam's own page and comes back.
-             * Valve asks for its own button where its sign-in is offered: this is
-             * sits_01.png from steamcommunity.com/dev, served from here, as the
-             * pages' rules allow images only from our own origin and IGDB's.
-             */}
-            <a
-              href={connectAddress(source, locale, page)}
-              className="inline-flex rounded-[3px] transition-[filter] duration-quick ease-settle hover:brightness-125"
-            >
-              {/* Valve's fixed artwork at its own size: next/image would only add a request. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/platforms/sign-in-through-steam.png"
-                width={180}
-                height={35}
-                alt={t('steam.signIn')}
-              />
-            </a>
-            <Link
-              href="/privacy"
-              className="text-sm underline decoration-1 underline-offset-4 hover:decoration-2"
-            >
-              {t('kept')}
-            </Link>
-          </div>
+          <SteamSignIn page={page} />
           <Message said={said} />
         </>
       ) : (
@@ -399,37 +411,50 @@ function PlatformCard({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Button
-              variant="primary"
-              disabled={running !== undefined || reading !== undefined || familyBusy}
-              onClick={sync}
-            >
-              <RefreshCwIcon aria-hidden="true" />
-              {running || reading ? t('syncing') : t('syncNow')}
-            </Button>
-            {toPlace > 0 && page === 'account' ? (
-              // What it brought in waits for me to say where each game stands (spec 4.5). On the
-              // page that sets a shelf up, its next step leads there, for every platform at once.
-              <Button asChild>
-                <Link href="/account/unsorted">
-                  <InboxIcon aria-hidden="true" />
-                  {placing('toPlace', { count: toPlace })}
-                </Link>
+          <div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <Button
+                variant="primary"
+                disabled={running !== undefined || reading !== undefined}
+                onClick={sync}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                {running || reading ? t('syncing') : t('syncNow')}
               </Button>
-            ) : null}
-            <label htmlFor={dailyId} className="inline-flex items-center gap-3 text-sm">
-              <Switch
-                id={dailyId}
-                checked={link.daily}
-                onChange={async (event) => {
-                  const answer = await setDaily(source, event.target.checked)
-                  if (answer.ok) onChange(answer.value)
-                  else setSaid({ tone: 'trouble', text: t('failed') })
-                }}
-              />
-              {t('daily')}
-            </label>
+              {toPlace > 0 && page === 'account' ? (
+                // What it brought in waits for me to say where each game stands (spec 4.5). On the
+                // page that sets a shelf up, its next step leads there, for every platform at once.
+                <Button asChild>
+                  <Link href="/account/unsorted">
+                    <InboxIcon aria-hidden="true" />
+                    {placing('toPlace', { count: toPlace })}
+                  </Link>
+                </Button>
+              ) : null}
+              <label htmlFor={dailyId} className="inline-flex items-center gap-3 text-sm">
+                <Switch
+                  id={dailyId}
+                  checked={link.daily}
+                  onChange={async (event) => {
+                    const answer = await setDaily(source, event.target.checked)
+                    if (answer.ok) onChange(answer.value)
+                    else setSaid({ tone: 'trouble', text: t('failed') })
+                  }}
+                />
+                {t('daily')}
+              </label>
+            </div>
+            {/* Always here, so what comes into it is read out. */}
+            <div aria-live="polite">
+              {asksSteamHere ? (
+                <div className="mt-4">
+                  <SteamSignInHere
+                    why={outcome === 'linked' ? 'not-kept' : shared ? 'known' : 'offer'}
+                    page={page}
+                  />
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <ItemLists
@@ -437,7 +462,7 @@ function PlatformCard({
             handle={handle}
             counts={link.counts}
             stamp={stamp}
-            busy={running !== undefined || familyBusy}
+            busy={running !== undefined}
             onAnswered={(text) => {
               if (text) setSaid({ tone: 'done', text })
               void refresh()
@@ -450,29 +475,13 @@ function PlatformCard({
             }}
           />
 
-          {source === 'steam' ? (
-            <SteamFamily
-              // Another account's sign-in is another's: nothing of it is carried over.
-              key={link.externalId}
-              account={link.externalId}
-              name={link.name}
-              family={link.family}
-              handle={handle}
-              reads={page === 'account'}
-              waits={running !== undefined || reading !== undefined}
-              onBusy={setFamilyBusy}
-              onFamily={onFamily}
-              onRefresh={refresh}
-            />
-          ) : null}
-
           {asking ? (
             <div className="grid gap-3 border-t border-line pt-4">
               <p className="max-w-xl text-sm text-pretty">
                 {source === 'steam'
                   ? t('steam.disconnectAsk')
                   : t('disconnectAsk', { source: name })}
-                {link.family && link.family.onShelf > 0 ? ` ${t('family.disconnect')}` : null}
+                {shared ? ` ${t('steam.disconnectFamily')}` : null}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button
@@ -484,9 +493,10 @@ function PlatformCard({
                       setSaid({ tone: 'trouble', text: t('failed') })
                       return
                     }
-                    // The family's sign-in on this computer is that account's too (ADR 015).
+                    // Its sign-in goes from this computer too (ADR 015).
                     if (source === 'steam' && inDesktopApp()) {
-                      void call('steam_family_sign_out').catch(() => undefined)
+                      setSignedInHere(undefined)
+                      void inTheApp().then(({ forgetSteamSignIn }) => forgetSteamSignIn())
                     }
                     onChange(null)
                     setSaid({ tone: 'done', text: t('disconnected', { source: name }) })
@@ -505,7 +515,7 @@ function PlatformCard({
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={running !== undefined || familyBusy}
+                disabled={running !== undefined}
                 onClick={() => setAsking(true)}
               >
                 <UnlinkIcon aria-hidden="true" />

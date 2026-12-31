@@ -423,7 +423,8 @@ const steamLinked =
       problem?: 'private' | null
       onShelf?: number
       wishlist: { games: number; adding: number; problem: 'private' | 'unreachable' | null }
-      family?: Record<string, number>
+      /** `days` since a computer last read them. */
+      family?: { games: number; days?: number }
     },
     synced?: { added: number; wishlisted: number; bought: number },
     unsorted = 0,
@@ -449,9 +450,17 @@ const steamLinked =
       },
       wishlist: link.wishlist,
       ...(link.family
-        ? { family: { ...link.family, readAt: now - (link.family.readAt ?? 0) } }
+        ? {
+            family: {
+              games: link.family.games,
+              readAt: now - (link.family.days ?? 0) * 864e5 - 36e5,
+            },
+          }
         : {}),
     }
+    await page.route('**/api/v1/me/platforms/steam/family', (route) =>
+      route.fulfill({ json: steam }),
+    )
     await page.route('**/api/v1/me/platforms', (route) =>
       route.fulfill({
         json: [
@@ -494,7 +503,7 @@ const platformScenes: Scene[] = [
   {
     name: 'steam-disconnect',
     act: async (page) => {
-      await steamLinked({ wishlist: WISHED })(page)
+      await withFamily(48)(page)
       await page
         .getByRole('button', { name: /^(Disconnect|Desconectar)$/ })
         .first()
@@ -533,71 +542,8 @@ const gamesToPlace = async (page: Page) => {
   await page.getByRole('checkbox').nth(1).waitFor()
 }
 
-const FAMILY = {
-  onShelf: 42,
-  unsorted: 6,
-  toChoose: 312,
-  looking: 0,
-  notFound: 7,
-  readAt: 3 * 864e5,
-}
-const withFamily = (family?: Record<string, number>) =>
-  steamLinked({ wishlist: WISHED, ...(family ? { family } : {}) })
-
-/** A family's games to choose from: hundreds, one with a title that has to wrap. */
-const openFamilyPicker =
-  (answer: 'games' | 'waiting' | 'failed' = 'games') =>
-  async (page: Page) => {
-    const games = Array.from({ length: 312 }, (_, at) => ({
-      app: String(1000 + at),
-      title:
-        at === 1
-          ? 'The Made-Up Adventures of a Game Whose Title Is Far Too Long for One Line of the List'
-          : `Made-up Game ${String(at + 1).padStart(3, '0')}`,
-      year: at % 7 === 0 ? null : 1998 + (at % 28),
-      cover: null,
-    }))
-    await page.route('**/api/v1/me/platforms/steam/family/games', async (route) => {
-      if (answer === 'waiting') return
-      await (answer === 'failed'
-        ? route.fulfill({ status: 500, json: { error: { code: 'failed' } } })
-        : route.fulfill({ json: games }))
-    })
-    await withFamily(FAMILY)(page)
-    await page.getByRole('button', { name: /^(Choose games|Escolher jogos)$/ }).click()
-    const dialog = page.getByRole('dialog')
-    await dialog.waitFor()
-    if (answer === 'games') await dialog.getByRole('checkbox').first().waitFor()
-    if (answer === 'failed') await dialog.getByRole('alert').waitFor()
-  }
-
-const familyInBrowserScenes: Scene[] = [
-  { name: 'steam-family', act: withFamily(FAMILY) },
-  { name: 'steam-family-all-here', act: withFamily({ ...FAMILY, toChoose: 0 }) },
-  { name: 'steam-family-picker', act: openFamilyPicker() },
-  {
-    name: 'steam-family-picker-selected',
-    act: async (page) => {
-      await openFamilyPicker()(page)
-      const dialog = page.getByRole('dialog')
-      for (const at of [0, 1, 3]) await dialog.getByRole('checkbox').nth(at).click()
-    },
-  },
-  {
-    name: 'steam-family-picker-none',
-    act: async (page) => {
-      await openFamilyPicker()(page)
-      await page.getByRole('dialog').getByRole('searchbox').fill('zzzz')
-      await page.getByText(/“zzzz”/).waitFor()
-    },
-  },
-  { name: 'steam-family-picker-loading', act: openFamilyPicker('waiting') },
-  {
-    name: 'steam-family-picker-failed',
-    expectedErrors: 'The list answers 500, which the browser logs.',
-    act: openFamilyPicker('failed'),
-  },
-]
+const withFamily = (games?: number, days = 0) =>
+  steamLinked({ wishlist: WISHED, ...(games === undefined ? {} : { family: { games, days } }) })
 
 /** A game my Steam family shares, with no copy, as its editor has it, beside a tag typed "family". */
 const familyGame = async (page: Page) => {
@@ -645,90 +591,85 @@ const familyInList = async (page: Page) => {
     .waitFor({ state: 'attached' })
 }
 
-/** The faked app answers `command` with a refusal, or never. */
-const appAnswers = (page: Page, command: string, refusal?: string) =>
-  page.evaluate(
-    ([command, refusal]) => {
-      type Invoke = (command: string) => Promise<unknown>
-      const { core } = (window as unknown as { __TAURI__: { core: { invoke: Invoke } } }).__TAURI__
-      const answer = core.invoke
-      core.invoke = (asked) =>
-        asked !== command
-          ? answer(asked)
-          : refusal
-            ? Promise.reject(refusal)
-            : new Promise(() => undefined)
-    },
-    [command, refusal] as const,
-  )
-const signInButton = (page: Page) =>
-  page.getByRole('button', { name: /^(Sign in to Steam|Entrar na Steam)$/ })
-const signsIn =
-  (family: Record<string, number> | undefined, refusal?: string) => async (page: Page) => {
-    await withFamily(family)(page)
-    await signInButton(page).waitFor()
-    await appAnswers(page, 'steam_family_sign_in', refusal)
-    await signInButton(page).click()
-    await page.getByRole('main').locator('article section [role]').first().waitFor()
+/** The Steam card in Save State for Windows, on a computer with no Steam sign-in of its own. */
+const signInHere = (games?: number, days?: number) => async (page: Page) => {
+  await withFamily(games, days)(page)
+  await page
+    .getByRole('main')
+    .getByRole('img', { name: /^(Sign in through Steam|Entrar pela Steam)$/ })
+    .first()
+    .waitFor()
+}
+/** As that card comes back from Steam's sign-in. */
+const backFromSteam =
+  (outcome: 'linked' | 'other' | 'failed', games?: number, days?: number) => async (page: Page) => {
+    await withFamily(games, days)(page)
+    await page.evaluate(
+      (outcome) => window.history.replaceState(null, '', `?steam=${outcome}`),
+      outcome,
+    )
+    await page.reload()
+    await page
+      .getByRole('main')
+      .locator('article [role="status"], article [role="alert"]')
+      .waitFor()
+    await page.waitForTimeout(600)
   }
 
-const familySignedOutScenes: Scene[] = [
-  { name: 'first', act: withFamily() },
-  { name: 'window-open', act: signsIn(undefined) },
-  { name: 'closed', act: signsIn(undefined, 'closed') },
-  { name: 'other-account', act: signsIn(undefined, 'other') },
-  { name: 'read-before', act: withFamily(FAMILY) },
+const steamOutScenes: Scene[] = [
+  { name: 'unlinked' },
+  { name: 'sign-in-here', act: signInHere() },
+  { name: 'sign-in-here-known', act: signInHere(48, 8) },
+  {
+    // Another computer read the family's games within the week: nothing to ask here.
+    name: 'read-elsewhere',
+    act: steamLinked(
+      { wishlist: WISHED, family: { games: 48, days: 3 } },
+      { added: 0, wishlisted: 0, bought: 0 },
+    ),
+  },
+  { name: 'not-kept', act: backFromSteam('linked') },
+  { name: 'not-kept-known', act: backFromSteam('linked', 48, 8) },
+  { name: 'other-account', act: backFromSteam('other') },
+  { name: 'not-confirmed', act: backFromSteam('failed') },
+  {
+    name: 'syncing',
+    act: async (page) => {
+      await signInHere()(page)
+      await page.route('**/api/v1/me/platforms/steam/sync', () => undefined)
+      await page.getByRole('button', { name: /^(Sync now|Sincronizar agora)$/ }).click()
+      await page.getByRole('progressbar').first().waitFor()
+    },
+  },
+  { name: 'no-family', act: withFamily(0) },
 ]
-const familySignedInScenes: Scene[] = [
-  { name: 'read', act: withFamily({ ...FAMILY, readAt: 36e5 }) },
+const steamInScenes: Scene[] = [
   {
-    name: 'finding',
-    act: async (page) => {
-      const step = {
-        family: { ...FAMILY, looking: 180, readAt: Date.now() },
-        unmarked: 0,
-        version: 999_999,
-      }
-      let asked = 0
-      await page.route('**/api/v1/me/platforms/steam/family', async (route) => {
-        asked += 1
-        if (asked < 3) await route.fulfill({ json: { ...step, remaining: 300 - asked * 60 } })
-      })
-      await withFamily({ ...FAMILY, readAt: 36e5 })(page)
-      await page.getByRole('button', { name: /^(Read again|Ler de novo)$/ }).click()
-      await page.getByRole('progressbar').waitFor()
-    },
+    // Nothing answers `steam_family_games`: Steam did not, about the family.
+    name: 'family-missed',
+    answers: { steam_family: true, steam_family_games: null },
+    act: steamLinked(
+      { wishlist: WISHED, family: { games: 48 } },
+      { added: 0, wishlisted: 0, bought: 0 },
+    ),
+  },
+  { name: 'linked', act: withFamily(48) },
+  {
+    name: 'synced',
+    act: steamLinked(
+      { onShelf: 176, wishlist: WISHED, family: { games: 48 } },
+      { added: 48, wishlisted: 0, bought: 0 },
+      48,
+    ),
   },
   {
-    name: 'no-family',
+    name: 'disconnect',
     act: async (page) => {
-      const none = {
-        ...FAMILY,
-        onShelf: 0,
-        unsorted: 0,
-        toChoose: 0,
-        notFound: 0,
-        readAt: Date.now(),
-      }
-      await page.route('**/api/v1/me/platforms/steam/family', (route) =>
-        route.fulfill({ json: { family: none, remaining: 0, unmarked: 42, version: 999_999 } }),
-      )
-      await withFamily({ ...FAMILY, readAt: 36e5 })(page)
-      const again = page.getByRole('button', { name: /^(Read again|Ler de novo)$/ })
-      await again.waitFor()
-      await appAnswers(page, 'steam_family_games', 'nofamily')
-      await again.click()
-      await page.getByRole('main').locator('article [role="alert"]').waitFor()
-    },
-  },
-  {
-    name: 'sign-out',
-    act: async (page) => {
-      await withFamily({ ...FAMILY, readAt: 36e5 })(page)
+      await withFamily(48)(page)
       await page
-        .getByRole('button', { name: /^(Sign out on this computer|Sair neste computador)$/ })
+        .getByRole('button', { name: /^(Disconnect|Desconectar)$/ })
+        .first()
         .click()
-      await page.getByRole('alertdialog').waitFor()
     },
   },
 ]
@@ -1071,27 +1012,32 @@ const screens: Screen[] = [
       page === 'privacy'
         ? privacyScenes
         : page === 'platforms'
-          ? [...platformScenes, ...familyInBrowserScenes]
+          ? [...platformScenes, { name: 'steam-with-family', act: withFamily(48) }]
           : undefined,
   })),
   {
-    name: 'steam-family-out',
+    name: 'steam-app-out',
     path: '/settings/platforms',
     who: 'owner',
     app: true,
-    answers: { steam_family: { state: 'out' } },
-    scenes: familySignedOutScenes,
+    answers: { steam_family: false },
+    scenes: steamOutScenes,
   },
   {
-    name: 'steam-family-in',
+    name: 'steam-app-in',
     path: '/settings/platforms',
     who: 'owner',
     app: true,
-    answers: {
-      steam_family: { state: 'in', account: '76561190000000001' },
-      steam_family_games: [],
-    },
-    scenes: familySignedInScenes,
+    answers: { steam_family: true, steam_family_games: [{ app: '620', name: 'Portal 2' }] },
+    scenes: steamInScenes,
+  },
+  {
+    name: 'start-app',
+    path: '/account/start#bring',
+    who: 'new',
+    app: true,
+    answers: { steam_family: false },
+    scenes: [{ name: 'sign-in-here', act: signInHere() }],
   },
   { name: 'shelf', path: `${SHELF}/shelves/short-ones` },
   { name: 'trophies', path: `${SHELF}/trophies` },

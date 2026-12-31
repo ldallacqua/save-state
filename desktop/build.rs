@@ -43,7 +43,6 @@ fn main() {
             "real_debrid_cancel_sign_in",
             "real_debrid_sign_out",
             "steam_family",
-            "steam_family_sign_in",
             "steam_family_games",
             "steam_family_sign_out",
             "saves",

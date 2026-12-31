@@ -14,7 +14,7 @@ import { checkAccount } from '@/server/auth/account'
 import { mocksRequested, onVercel } from '@/server/env'
 import { MOCK_NINTENDO } from '@/server/mocks/owner'
 import { mockSteamAnswer } from '@/server/mocks/steam-answer'
-import { linkMine } from '@/server/services/sync'
+import { linkedAccount, linkMine } from '@/server/services/sync'
 import { newRoundTrip, nintendo, signInAddressFor, type RoundTrip } from '@/server/sync/nintendo'
 import { canSeal } from '@/server/sync/sealed'
 import { SourceError } from '@/server/sync/source-error'
@@ -64,7 +64,12 @@ const go = (location: string, cookies: string[] = []) => {
 }
 
 /** Where the browser lands with how linking went: back on the page it began on. */
-const pageAfter = (origin: string, locale: Locale, page: LinkPage, outcome: 'linked' | 'failed') =>
+const pageAfter = (
+  origin: string,
+  locale: Locale,
+  page: LinkPage,
+  outcome: 'linked' | 'failed' | 'other',
+) =>
   page === 'start'
     ? `${origin}/${locale}/account/start?steam=${outcome}`
     : `${origin}/${locale}/settings/platforms?steam=${outcome}`
@@ -119,6 +124,12 @@ export const finishSteamLink = async (request: Request): Promise<Response> => {
     if (!(error instanceof SourceError)) throw error
   }
   if (!steamId) return failed()
+  // Signed in again with another account than the one linked: linking it would forget the first
+  // one's games, so it is refused, and disconnecting is the way to change.
+  const held = await linkedAccount('steam')
+  if (held.ok && held.value !== null && held.value !== steamId) {
+    return go(pageAfter(address.origin, locale, page, 'other'), [cleared])
+  }
   const name = await steam()
     .playerName(steamId)
     .catch(() => undefined)

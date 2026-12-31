@@ -166,11 +166,9 @@ function Setup({
     return () => abort.abort()
   }, [change])
 
-  // The tally, read again whenever a card's counts move, its wishlist's and its family's too, or something was added.
+  // The tally, read again whenever a card's counts move, its wishlist's too, or something was added.
   const moving = rows
-    ? JSON.stringify(
-        rows.map((row) => [row.link?.counts, row.link?.wishlist?.games, row.link?.family?.onShelf]),
-      )
+    ? JSON.stringify(rows.map((row) => [row.link?.counts, row.link?.wishlist?.games]))
     : ''
   useEffect(() => {
     const abort = new AbortController()

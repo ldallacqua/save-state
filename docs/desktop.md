@@ -80,7 +80,7 @@ before each restore in `save-backups\{entry}\`, those waiting for a folder that 
 `saves-waiting\{entry}\`, what was read of OneDrive or Google Drive in `saves-cloud\`, and while a restore
 runs, `save-restore.json`. In a folder you chose, Save State keeps its own, `Shelf saves`; in OneDrive, `Apps ›
 Shelf`; in Google Drive, `Shelf saves`. A sign-in to either is in Windows' Credential Manager, as
-Real-Debrid's is, and as Steam's is, when you signed in for your family's games.
+Real-Debrid's is, and as Steam's is, once you link Steam in the app.
 Uninstalling leaves those, and everything downloaded, in the folders you chose; delete the app's folder
 to forget the rest.
 
@@ -108,6 +108,9 @@ to forget the rest.
 
 The first build compiles Tauri and its dependencies, about five minutes; later ones take
 seconds. `desktop/target/` is the build's own and is not committed.
+
+**A real sign-in in a trial build:** with `SHELF_DATA_DIR`, sign-ins are kept in plain files in that folder.
+`SHELF_REAL_VAULT=steam-family` keeps the one named in Credential Manager instead, as the installed app does.
 
 **Another address:** `SHELF_URL=https://… pnpm desktop:dev` opens that one. A release build
 ignores `SHELF_URL` and opens production only, `https://savestate.gg`. It takes production's
@@ -146,7 +149,7 @@ desktop/
     extract.rs           Opening what arrived: zip, 7z, rar, every path checked before anything is written
     real_debrid.rs       Real-Debrid: its device sign-in, kept in Credential Manager, and its API
     steam_family.rs      A Steam family's games (ADR 015): the sign-in, kept in Credential Manager, and the list
-    steam_window.rs      Steam's own sign-in page, in a private window that goes nowhere else
+    steam_cookies.rs     What linking Steam leaves in the window, taken out of it for steam_family.rs
     launch.rs            Starting a file as Explorer does, or Steam
     quit.rs              Quitting when an installer asks, once no saves are being written
     steam.rs             Steam's folders: which apps are installed, asked or all

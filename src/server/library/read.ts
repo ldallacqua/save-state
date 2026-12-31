@@ -652,7 +652,7 @@ const familyOf = (db: Executor, libraryId: string) =>
       entryId: familyItems.entryId,
     })
     .from(familyItems)
-    .where(eq(familyItems.userId, libraryId))
+    .where(and(eq(familyItems.userId, libraryId), isNull(familyItems.goneAt)))
 
 /**
  * A game as its owner edits it: the ids the edits need, the notes whether or

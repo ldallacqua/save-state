@@ -511,32 +511,9 @@
     "signInAgain": "Entrar de novo",
     "openSettings": "Abrir Configurações"
   },
-  "SteamFamily": {
-    "intro": "Traga os jogos que sua família Steam compartilha com você. Você escolhe quais vão para a estante.",
-    "why": "A Steam só mostra os jogos da família a quem entrou na conta, então é preciso entrar mais uma vez, na página da própria Steam. O acesso fica neste computador, criptografado pelo Windows. O site do Save State recebe só a lista de jogos.",
-    "signIn": "Entrar na Steam",
-    "windowTitle": "store.steampowered.com: entrar na Steam",
-    "waiting": "Entre na sua conta Steam na janela que abriu. Ela se fecha sozinha.",
-    "showWindow": "Mostrar a janela da Steam",
-    "reading": "Lendo os jogos da família…",
-    "readAgain": "Ler de novo",
-    "news": "{count, plural, =0 {Nada novo para escolher.} one {# jogo novo para escolher.} other {# jogos novos para escolher.}}",
-    "gone": "{count, plural, =0 {# jogos não são mais compartilhados e perderam a tag Família Steam.} one {# jogo não é mais compartilhado e perdeu a tag Família Steam.} other {# jogos não são mais compartilhados e perderam a tag Família Steam.}}",
-    "notSignedIn": "A conexão com a Steam continua sincronizando. Para ler de novo os jogos da família, entre na página da própria Steam. Esse acesso fica neste computador.",
-    "signOut": "Sair neste computador",
-    "signOutTitle": "Sair da Steam neste computador?",
-    "signOutBody": "Os jogos da família continuam na sua estante, com a tag. Para ler a lista de novo, é preciso entrar de novo.",
-    "signOutConfirm": "Sair",
-    "signOutCancel": "Continuar conectado",
-    "errors": {
-      "closed": "A janela da Steam se fechou antes de você entrar, então nada foi lido.",
-      "signedout": "A Steam encerrou o acesso neste computador. Entre de novo para ler os jogos da família.",
-      "other": "Essa conta Steam é diferente da conectada aqui, então nada foi lido.",
-      "as": "Entre com a conta {name}.",
-      "linked": "Entre com a conta conectada.",
-      "nofamily": "Esta conta não está em uma família Steam, então não há jogos para trazer.",
-      "nofamilyNow": "Esta conta não está mais em uma família Steam, então a tag Família Steam saiu. Os jogos continuam na sua estante.",
-      "failed": "Este computador não conseguiu abrir a página da Steam ou guardar o acesso. Tente de novo."
-    }
+  "SteamHere": {
+    "offer": "Está numa família Steam? Entre pela Steam neste computador, e os jogos da família vêm junto com os seus. Um computador basta para todos os seus aparelhos.",
+    "known": "A lista de jogos da sua família Steam tem mais de uma semana. Entre pela Steam neste computador para atualizá-la.",
+    "not-kept": "Este computador não conseguiu guardar seu acesso à Steam, então não lê os jogos que uma família Steam compartilha. Entre de novo para tentar outra vez."
   }
 }

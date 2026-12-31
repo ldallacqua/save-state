@@ -22,8 +22,8 @@ mod shortcut;
 mod source_window;
 mod sources;
 mod steam;
+mod steam_cookies;
 mod steam_family;
-mod steam_window;
 mod tracker;
 mod tray;
 mod updates;
@@ -130,10 +130,14 @@ fn vault() -> Box<dyn vault::Vault> {
 }
 
 /// The vault named `name`: an entry of Windows' Credential Manager, or a file in a development build's
-/// own profile.
+/// own profile. `SHELF_REAL_VAULT` names one such a build keeps in Windows' all the same, for trying a real
+/// sign-in, which belongs in no plain file.
 pub(crate) fn vault_named(name: &'static str) -> Box<dyn vault::Vault> {
     #[cfg(debug_assertions)]
-    if let Some(dir) = data_dir() {
+    if let (Some(dir), false) = (
+        data_dir(),
+        std::env::var("SHELF_REAL_VAULT").is_ok_and(|real| real == name),
+    ) {
         return Box::new(vault::FileVault(dir.join(format!("{name}.json"))));
     }
     Box::new(vault::CredentialManager(name))
@@ -355,7 +359,7 @@ pub fn run() {
     }));
     let mut window_state = tauri_plugin_window_state::Builder::default()
         .with_state_flags(kept_state())
-        .with_denylist(&["splash", source_window::LABEL, steam_window::LABEL])
+        .with_denylist(&["splash", source_window::LABEL])
         .skip_initial_state("main");
     // Where the window was is the installed app's to keep: a development build with a profile of
     // its own (`pnpm desktop:check`) keeps its window's there, and never touches the other.
@@ -416,7 +420,6 @@ pub fn run() {
             commands::real_debrid_cancel_sign_in,
             commands::real_debrid_sign_out,
             commands::steam_family,
-            commands::steam_family_sign_in,
             commands::steam_family_games,
             commands::steam_family_sign_out,
             commands::saves,
@@ -492,7 +495,6 @@ pub fn run() {
                     .permission("allow-real-debrid-cancel-sign-in")
                     .permission("allow-real-debrid-sign-out")
                     .permission("allow-steam-family")
-                    .permission("allow-steam-family-sign-in")
                     .permission("allow-steam-family-games")
                     .permission("allow-steam-family-sign-out")
                     .permission("allow-saves")

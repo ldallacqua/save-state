@@ -6,7 +6,7 @@ import type { Db } from '@/server/db/client'
 import { MOCK_STEAM } from '@/server/mocks/owner'
 import { mockSteamAnswer } from '@/server/mocks/steam-answer'
 import { createSteamHandlers } from '@/server/mocks/steam'
-import { readLink } from '@/server/sync/memory'
+import { readLink, saveLink } from '@/server/sync/memory'
 import { createTestAccount, createTestDatabase } from '@/test/database'
 import { network } from '@/test/network'
 
@@ -85,6 +85,21 @@ describe('linking Steam', () => {
     expect(response.headers.get('Location')).toBe(`${ORIGIN}/en/settings/platforms?steam=linked`)
     expect((await readLink(state.db!, state.signedIn!, 'steam'))?.externalId).toBe(
       MOCK_STEAM.steamId,
+    )
+  })
+
+  it('takes the same account again, and refuses another, keeping the one linked', async () => {
+    await saveLink(state.db!, state.signedIn!, 'steam', { externalId: MOCK_STEAM.steamId })
+    const again = await start()
+    const same = await comeBack(again.returnTo, mockSteamAnswer(again.returnTo), again.cookie)
+    expect(same.headers.get('Location')).toBe(`${ORIGIN}/en/settings/platforms?steam=linked`)
+
+    await saveLink(state.db!, state.signedIn!, 'steam', { externalId: '76561190000000099' })
+    const other = await start()
+    const refused = await comeBack(other.returnTo, mockSteamAnswer(other.returnTo), other.cookie)
+    expect(refused.headers.get('Location')).toBe(`${ORIGIN}/en/settings/platforms?steam=other`)
+    expect((await readLink(state.db!, state.signedIn!, 'steam'))?.externalId).toBe(
+      '76561190000000099',
     )
   })
 

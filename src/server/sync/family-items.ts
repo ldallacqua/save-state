@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import type { Status, SyncSource } from '@/domain/library/values'
 import type { Db, Executor } from '@/server/db/client'
@@ -33,22 +33,28 @@ const inChunks = <T>(items: readonly T[]): T[][] => {
   return out
 }
 
-/** By name, as a list to choose from reads. */
+/** What the family shares now, by name. */
 export const readFamilyItems = async (
   db: Executor,
   userId: string,
   source: SyncSource,
 ): Promise<FamilyItem[]> => {
-  const rows = await db.select().from(familyItems).where(ofFamily(userId, source))
-  const nameOf = (item: FamilyItem) => item.name ?? item.title
+  const rows = await db
+    .select()
+    .from(familyItems)
+    .where(and(ofFamily(userId, source), isNull(familyItems.goneAt)))
   return rows.sort(
     (a, b) =>
-      nameOf(a).localeCompare(nameOf(b), 'en', { sensitivity: 'base', numeric: true }) ||
+      a.title.localeCompare(b.title, 'en', { sensitivity: 'base', numeric: true }) ||
       a.storeId.localeCompare(b.storeId),
   )
 }
 
-/** The list as the family has it now: what is new to it kept, and what it dropped forgotten. */
+/**
+ * The list as the family has it now: what is new to it kept, and what it dropped forgotten, but for
+ * one that was on the shelf. That one is remembered as gone, so if the family shares it again after I
+ * took it off, it stays off.
+ */
 export const recordFamily = async (
   db: Db,
   userId: string,
@@ -56,11 +62,19 @@ export const recordFamily = async (
   listed: ReadonlyMap<string, string>,
   now = Date.now(),
 ) => {
-  const before = new Map(
-    (await readFamilyItems(db, userId, source)).map((item) => [item.storeId, item]),
-  )
+  const known = await db.select().from(familyItems).where(ofFamily(userId, source))
+  const before = new Set(known.map((item) => item.storeId))
   const fresh = [...listed].filter(([storeId]) => !before.has(storeId))
-  const gone = [...before.keys()].filter((storeId) => !listed.has(storeId))
+  const back = known.filter((item) => item.goneAt !== null && listed.has(item.storeId))
+  const gone = known.filter((item) => item.goneAt === null && !listed.has(item.storeId))
+  const idsOf = (items: readonly FamilyItem[]) => inChunks(items.map((item) => item.storeId))
+  const saying = (items: readonly FamilyItem[], goneAt: number | null) =>
+    idsOf(items).map((ids) =>
+      db
+        .update(familyItems)
+        .set({ goneAt })
+        .where(and(ofFamily(userId, source), inArray(familyItems.storeId, ids))),
+    )
   await db.batch([
     db
       .update(platformLinks)
@@ -74,7 +88,12 @@ export const recordFamily = async (
         )
         .onConflictDoNothing(),
     ),
-    ...inChunks(gone).map((ids) =>
+    ...saying(back, null),
+    ...saying(
+      gone.filter((item) => item.placedAt !== null),
+      now,
+    ),
+    ...idsOf(gone.filter((item) => item.placedAt === null)).map((ids) =>
       db
         .delete(familyItems)
         .where(and(ofFamily(userId, source), inArray(familyItems.storeId, ids))),
@@ -82,26 +101,18 @@ export const recordFamily = async (
   ])
 }
 
-export type FamilyMatch = {
-  igdbId: number
-  name: string
-  year: number | null
-  cover: string | null
-  adult: boolean
-}
-
-/** The IGDB records these were matched to, and what a list shows of each. */
+/** The IGDB records these were matched to. */
 export const saveFamilyMatches = async (
   db: Db,
   userId: string,
   source: SyncSource,
-  matches: ReadonlyMap<string, FamilyMatch>,
+  matches: ReadonlyMap<string, number>,
 ) => {
   for (const some of inChunks([...matches])) {
-    const [first, ...rest] = some.map(([storeId, match]) =>
+    const [first, ...rest] = some.map(([storeId, igdbId]) =>
       db
         .update(familyItems)
-        .set(match)
+        .set({ igdbId })
         .where(and(ofFamily(userId, source), eq(familyItems.storeId, storeId))),
     )
     if (first) await db.batch([first, ...rest])
@@ -113,7 +124,7 @@ export const patchFamilyItems = async (
   userId: string,
   source: SyncSource,
   storeIds: readonly string[],
-  patch: { igdbId?: null; triedAt?: number; entryId?: string },
+  patch: { igdbId?: null; triedAt?: number; entryId?: string; placedAt?: number },
 ) => {
   const [first, ...rest] = inChunks(storeIds).map((ids) =>
     db

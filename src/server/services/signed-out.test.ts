@@ -31,12 +31,10 @@ import { myDevices, renameDevice } from '@/server/services/devices'
 import { keepPlaySessions } from '@/server/services/play-sessions'
 import { removeMyShelf, saveMyShelf } from '@/server/services/shelves'
 import {
-  addFamilyMine,
   answerMine,
   confirmManyMine,
   familyMine,
   linkMine,
-  listFamilyMine,
   listMine,
   myPlatforms,
   setMyDaily,
@@ -141,9 +139,6 @@ const requests: [string, () => Promise<{ ok: boolean; reason?: string }>][] = [
     'send its Steam family’s games',
     () => familyMine('steam', { account: '76561190000000001', games: [] }),
   ],
-  ['match its Steam family’s games', () => familyMine('steam', {})],
-  ['list its Steam family’s games', () => listFamilyMine('steam')],
-  ['add its Steam family’s games', () => addFamilyMine('steam', { apps: ['220'] })],
   ['switch the daily sync', () => setMyDaily('steam', { daily: false })],
   ['unlink Steam', () => unlinkMine('steam')],
   [

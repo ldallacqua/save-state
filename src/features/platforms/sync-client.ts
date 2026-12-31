@@ -3,7 +3,6 @@
 import type { AchievementStep } from '@/domain/achievements/achievements'
 import type { Answer } from '@/domain/library/adding'
 import type { Format, SyncSource } from '@/domain/library/values'
-import type { FamilyAdded, FamilyGame, FamilyStep } from '@/domain/sync/family'
 import type {
   ItemList,
   ItemView,
@@ -69,18 +68,8 @@ export const confirmMany = (source: SyncSource, ids: readonly string[], format: 
   })
 
 /** The games a Steam family shares, as Save State for Windows read them for this account (ADR 015). */
-export const sendFamily = (account: string, games: readonly { app: string; name: string }[]) =>
-  callApi<FamilyStep>('POST', `${base('steam')}/family`, { account, games })
-
-/** One step of finding them on IGDB. */
-export const matchFamily = () => callApi<FamilyStep>('POST', `${base('steam')}/family`, {})
-
-export const readFamilyGames = (signal?: AbortSignal) =>
-  callApi<FamilyGame[]>('GET', `${base('steam')}/family/games`, undefined, signal)
-
-/** Games chosen from the family's, onto the shelf: `FAMILY_AT_ONCE` at most. */
-export const addFamily = (apps: readonly string[]) =>
-  callApi<FamilyAdded>('POST', `${base('steam')}/family/games`, { apps })
+export const postFamily = (account: string, games: readonly { app: string; name: string }[]) =>
+  callApi<LinkView>('POST', `${base('steam')}/family`, { account, games })
 
 export const setDaily = (source: SyncSource, daily: boolean) =>
   callApi<LinkView>('PATCH', base(source), { daily })

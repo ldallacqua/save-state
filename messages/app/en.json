@@ -511,32 +511,9 @@
     "signInAgain": "Sign in again",
     "openSettings": "Open Settings"
   },
-  "SteamFamily": {
-    "intro": "Bring in games your Steam family shares with you. You choose which ones go on your shelf.",
-    "why": "Steam shows a family’s games only to someone signed in, so this asks you to sign in once more, on Steam’s own page. The sign-in stays on this computer, encrypted by Windows. Save State’s site gets only the list of games.",
-    "signIn": "Sign in to Steam",
-    "windowTitle": "store.steampowered.com: sign in to Steam",
-    "waiting": "Sign in to Steam in the window that opened. It closes by itself.",
-    "showWindow": "Show Steam’s window",
-    "reading": "Reading your family’s games…",
-    "readAgain": "Read again",
-    "news": "{count, plural, =0 {Nothing new to choose from.} one {# new game to choose from.} other {# new games to choose from.}}",
-    "gone": "{count, plural, one {# game is no longer shared, so its Steam family tag came off.} other {# games are no longer shared, so their Steam family tag came off.}}",
-    "notSignedIn": "Your Steam link still syncs. To read your family’s games again, sign in on Steam’s own page. That sign-in stays on this computer.",
-    "signOut": "Sign out on this computer",
-    "signOutTitle": "Sign out of Steam on this computer?",
-    "signOutBody": "Your family games stay on your shelf, with their tag. To read the list again, you sign in again.",
-    "signOutConfirm": "Sign out",
-    "signOutCancel": "Stay signed in",
-    "errors": {
-      "closed": "Steam’s window closed before you were signed in, so nothing was read.",
-      "signedout": "Steam ended the sign-in on this computer. Sign in again to read your family’s games.",
-      "other": "That is a different Steam account from the one linked here, so nothing was read.",
-      "as": "Sign in as {name}.",
-      "linked": "Sign in with the linked one.",
-      "nofamily": "This Steam account isn’t in a Steam family, so there are no games to bring.",
-      "nofamilyNow": "This Steam account isn’t in a Steam family now, so the Steam family tag came off. The games stay on your shelf.",
-      "failed": "This computer couldn’t open Steam’s page or keep the sign-in. Try again."
-    }
+  "SteamHere": {
+    "offer": "In a Steam family? Sign in through Steam on this computer, and the family’s games come in with yours. One computer is enough for all your devices.",
+    "known": "The list of your Steam family’s games is over a week old. Sign in through Steam on this computer to update it.",
+    "not-kept": "This computer couldn’t keep your Steam sign-in, so the games a Steam family shares can’t be read here. Sign in again to retry."
   }
 }

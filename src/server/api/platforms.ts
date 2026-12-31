@@ -7,7 +7,6 @@ import { syncSources } from '@/domain/library/values'
 import { decisions, storeKinds } from '@/domain/sync/items'
 import { linkProblems, nintendoLinkOutcomes } from '@/domain/sync/link'
 import { wishlistProblems } from '@/domain/sync/wishlist'
-import { apiAddUndo } from '@/server/api/writes'
 
 /**
  * What the account page's Platforms section is answered with (ADR 003):
@@ -32,17 +31,6 @@ const achievementCounts = z.object({
   known: z.int().describe('Of those, games whose achievements are read, or that have none'),
   private: z.int().describe('Of those, games whose achievements the source keeps private'),
 })
-
-export const apiFamily = z
-  .object({
-    readAt: z.int().describe('When Save State for Windows last sent the list'),
-    onShelf: z.int().describe('On the shelf with the family’s mark'),
-    unsorted: z.int().describe('Of those, the ones waiting for a status'),
-    toChoose: z.int().describe('Found, and not on the shelf: GET the list to choose from'),
-    looking: z.int().describe('Still to be looked for on IGDB'),
-    notFound: z.int().describe('Not found on IGDB'),
-  })
-  .meta({ id: 'SteamFamily' })
 
 export const apiLink = z
   .object({
@@ -71,9 +59,13 @@ export const apiLink = z
       })
       .optional()
       .describe('Its wishlist, for a source Save State reads one from'),
-    family: apiFamily
+    family: z
+      .object({
+        games: z.int().describe('Games it shares now; `counts` has them with the rest'),
+        readAt: z.int().describe('When Save State for Windows last read the list, on any computer'),
+      })
       .optional()
-      .describe('Its Steam family’s games, once Save State for Windows has read them'),
+      .describe('Its Steam family, once Save State for Windows has read the list'),
   })
   .meta({ id: 'PlatformLink' })
 
@@ -104,7 +96,9 @@ export const apiSyncStep = z
     link: apiLink,
     added: z
       .int()
-      .describe('Games you own that this step put on the shelf, but for those in `bought`'),
+      .describe(
+        'Games you own, or your Steam family shares, that this step put on the shelf, but for those in `bought`',
+      ),
     wishlisted: z.int().describe('Games from the source’s wishlist this step put on yours'),
     bought: z
       .int()
@@ -149,40 +143,6 @@ export const apiSourceItem = z
       ),
   })
   .meta({ id: 'SourceItem' })
-
-export const apiFamilyStep = z
-  .object({
-    family: apiFamily,
-    remaining: z.int().describe('Games still to look for: ask for another step while above 0'),
-    unmarked: z.int().describe('Games the family shares no more, whose mark this step took off'),
-    version: z.int().describe('The library’s version after this step'),
-  })
-  .meta({ id: 'SteamFamilyStep' })
-
-export const apiFamilyGames = z
-  .array(
-    z.object({
-      app: z.string().describe('Its Steam app id'),
-      title: z.string(),
-      year: z.int().nullable(),
-      cover: z
-        .string()
-        .nullable()
-        .describe('An image id: IGDB’s, or its path on Steam’s image servers'),
-      adult: z.literal(true).optional().describe('For adults alone'),
-    }),
-  )
-  .meta({ id: 'SteamFamilyGames' })
-
-export const apiFamilyAdded = z
-  .object({
-    added: z.int().describe('Games put on the shelf: unsorted, with no copy'),
-    already: z.int().describe('Of those asked for, on the shelf already or no longer listed'),
-    undo: z.array(apiAddUndo).describe('What was added, for POST /additions/undo to take back'),
-    family: apiFamily,
-    version: z.int().describe('The library’s version after the change'),
-  })
-  .meta({ id: 'SteamFamilyAdded' })
 
 export const apiSourceItems = z.array(apiSourceItem)
 
